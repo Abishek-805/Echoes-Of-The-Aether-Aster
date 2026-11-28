@@ -150,8 +150,8 @@ func _physics_process(dt: float) -> void:
 		heal_timer = 0.0
 		blade_timer = 0.5
 		blade.emit(global_position, facing)
-	if position.y > 450:
-		damage(100)
+	if global_position.y > float(get_meta("fall_limit_y", 450.0)):
+		defeat()
 	if is_instance_valid(art):
 		art.flip_h = facing < 0
 		art.modulate = Color(1,0.6,0.6) if hurt_flash > 0 else Color.WHITE
@@ -212,16 +212,22 @@ func damage(amount: float) -> void:
 	immunity = 0.7
 	hurt_flash = 0.15
 	if hp <= 0.0:
-		position = spawn
-		velocity = Vector2.ZERO
-		rewind.clear_history(self)
-		hp = max_hp
-		energy = maxf(50.0, energy)
-		heat = 0.0
-		overheated = false
-		# The world owns the final checkpoint restoration. Notify it after the
-		# fallback reset so its restored state is not overwritten on return.
-		died.emit()
+		defeat()
+
+func defeat() -> void:
+	# A void fall is lethal even with health upgrades, armor or dodge immunity.
+	# Worlds may supply a global fall plane for geography below the legacy screen.
+	heal_timer = 0.0
+	dodge_timer = 0.0
+	buffer = 0.0
+	position = spawn
+	velocity = Vector2.ZERO
+	rewind.clear_history(self)
+	hp = max_hp
+	energy = maxf(50.0, energy)
+	heat = 0.0
+	overheated = false
+	died.emit()
 func _draw() -> void:
 	if is_instance_valid(art):
 		return

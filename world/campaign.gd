@@ -433,7 +433,7 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
         update_sluice_labels()
     spawn_collectibles()
     field_mechanism = null
-    if id in ["CAM03","REL02","SUR02","WAR02","RES02","REW01"]:
+    if id in ["CAM03","REL02","SUR02","WAR02","RES02","REW01","REW03","FOL03","FIN01","FIN02","GAT03"]:
         field_mechanism = load("res://world/field_mechanism.gd").new()
         field_mechanism.game = self
         room.add_child(field_mechanism)
@@ -975,12 +975,7 @@ func open_console() -> void:
         commit()
         return
     if current=="FIN01":
-        panel("Approach stabilizers","Activate all three maintenance stabilizers; the broken transit gate remains isolated.")
-        for i in range(3):
-            var key: String = "STABILIZER_%d" % i
-            choice("Stabilizer %d: %s" % [i+1,"ON" if state.flags.get(key,false) else "OFF"],func() -> void:
-                state.flags[key]=true
-                open_console())
+        panel("Approach stabilizers","Operate the three marked stabilizers nearby. Each locks independently; then visit Anchor Control. Broken transit remains isolated.")
         choice("Return",close_panel)
         return
     if current=="ROT03":
@@ -1140,7 +1135,7 @@ func answer_minor_puzzle(value: int) -> void:
 
 func show_puzzle() -> void:
     var id: String = active_puzzle.id
-    if id in ["P02","P03","P04","P05","P06","P07"] and is_instance_valid(field_mechanism):
+    if id in ["P02","P03","P04","P05","P06","P07","P08","P10","P11","P12"] and is_instance_valid(field_mechanism):
         panel(id+" · Field evidence",PUZZLE_PROMPTS[id]+"\nOperate the devices nearby. "+str(active_puzzle.goal_clues))
         choice("Request hint",advance_puzzle_hint)
         choice("Return to devices",close_panel)

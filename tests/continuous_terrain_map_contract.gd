@@ -30,6 +30,13 @@ func run_checks() -> void:
 	check(map.terrain_segments.size() == 2, "Distant discovered points reveal only isolated surveyed ground")
 	for rect: Rect2 in map.terrain_segments:
 		check(not rect.has_point(Vector2(1500,300)), "Unknown terrain between discoveries must remain hidden")
+	points["d"] = [Vector2(5100, -120), "Hunter tower"]
+	map.configure({"a":true,"d":true}, points, Vector2(5100,-120), false)
+	check(map.world_bounds.end.x > 5100, "Extended world bounds must fit distant landmarks")
+	check(map.terrain_segments[1].position.y == -102, "Elevated survey ground must follow landmark elevation")
+	var projected: Vector2 = map.project_point(Vector2(5100,-120))
+	check(projected.x < map.size.x and projected.x > 0 and projected.y > 60, "Extended elevated landmark must fit viewport")
+	check(map.project_point(Vector2(5100,-120)).y < map.project_point(Vector2(100,282)).y, "Projection must preserve elevation")
 	await process_frame
 	print("CONTINUOUS_TERRAIN_MAP_CONTRACT failures=", failures)
 	quit(1 if failures else 0)

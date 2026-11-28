@@ -13,6 +13,7 @@ var pinch_distance := 0.0
 var font: Font
 var terrain_segments: Array[Rect2] = []
 var selected := ""
+var world_bounds := Rect2(0, 182, 3200, 200)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -43,6 +44,13 @@ func _ready() -> void:
 
 func configure(discovered: Dictionary, world_points: Dictionary, player_pos: Vector2, flow: bool) -> void:
 	points = world_points.duplicate(true)
+	# Fit the authored coordinates, including elevated/deep extensions. Bounds
+	# size the canvas only; undiscovered geometry is never drawn.
+	world_bounds = Rect2(player_pos, Vector2.ONE)
+	for id: String in points:
+		var location: Vector2 = points[id][0]
+		world_bounds = world_bounds.expand(location)
+	world_bounds = world_bounds.grow(100)
 	known.clear()
 	for id: String in discovered:
 		if bool(discovered[id]) and points.has(id):
@@ -56,20 +64,14 @@ func configure(discovered: Dictionary, world_points: Dictionary, player_pos: Vec
 	# nor the maintenance loop is exposed merely because the valve flag is set.
 	terrain_segments.clear()
 	for id: String in known:
-		var x: float = known[id][0].x
-		if x < 1800 or x >= 2040:
-			var left := maxf(0, x - 90)
-			var right := minf(3200, x + 90)
-			if x < 1800:
-				right = minf(right, 1800)
-			else:
-				left = maxf(left, 2040)
-			terrain_segments.append(Rect2(left, 300, right-left, 12))
+		var location: Vector2 = known[id][0]
+		terrain_segments.append(Rect2(location.x-90, location.y+18, 180, 12))
 	queue_redraw()
 
 func project_point(at: Vector2) -> Vector2:
-	var scale_factor := maxf(0.01, (size.x - 40) / 3200.0) * zoom
-	return Vector2(20, size.y * 0.56) + Vector2(at.x, at.y - 282) * scale_factor + pan
+	var available := Vector2(maxf(1,size.x-40), maxf(1,size.y-130))
+	var scale_factor := minf(available.x / world_bounds.size.x, available.y / world_bounds.size.y) * zoom
+	return Vector2(size.x/2, 80+available.y/2) + (at-world_bounds.get_center()) * scale_factor + pan
 
 func set_zoom(value: float) -> void:
 	zoom = clampf(value, 1, 6)

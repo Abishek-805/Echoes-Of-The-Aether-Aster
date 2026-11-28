@@ -40,6 +40,20 @@ func run_checks() -> void:
 	check(game.load_progress(path), "Released ledger must reload")
 	check(not is_instance_valid(game.enemy) and game.pending_echo.is_empty(), "Reload cannot duplicate reward")
 	game.persistence_enabled = false
+	game.released_echoes.clear()
+	game.spawn_enemy()
+	game.player.position = Vector2(2565,282)
+	game.player.energy = 0.0
+	game.player.facing = 1.0
+	Input.action_press("melee")
+	for frame in range(3): await get_tree().physics_frame
+	Input.action_release("melee")
+	check(is_instance_valid(game.enemy) and game.enemy.hp == 12.0, "Zero energy blade must hit live enemy")
+	game.checkpoint = "OUT-TRAIL"
+	game.player.immunity = 0.0
+	game.player.damage(1000)
+	check(game.player.position.distance_to(game.POINTS["OUT-TRAIL"][0]) < 1, "Death restores geographic checkpoint")
+	check(game.player.heal_charges == 3 and is_instance_valid(game.enemy) and game.enemy.hp == 30.0, "Death resets healing and unfinished encounter")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path+".bak")
 	print("CONTINUOUS_COMBAT failures=", failures)

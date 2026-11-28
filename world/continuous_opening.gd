@@ -12,7 +12,16 @@ const POINTS := {
 	"OUT-TRAIL": [Vector2(1250, 282), "Trailhead Shelter"],
 	"OUT-BROOK": [Vector2(1750, 282), "Brook Crossing"],
 	"OUT-BELL": [Vector2(2400, 282), "Bell Overlook"],
-	"OUT-AQUA": [Vector2(2920, 282), "Broken Aqueduct"]}
+	"OUT-AQUA": [Vector2(2920, 282), "Broken Aqueduct"],
+	"HUN-TRAIL": [Vector2(3380, 282), "Hunter Trail"],
+	"HUN-SPLIT": [Vector2(3720, 250), "Split Walk"],
+	"HUN-TOWER": [Vector2(4000, 218), "Skyhunt Tower"],
+	"HUN-FRACT": [Vector2(4240, 250), "Fracture Crossing"],
+	"HUN-DESC": [Vector2(4550, 282), "Camp Descent"],
+	"CAM-SHELTER": [Vector2(4800, 282), "Camp Shelter"],
+	"CAM-TENT": [Vector2(5100, 282), "Map Tent"]}
+var warp_occurred: bool = false
+var surface_cut: StaticBody2D
 var player: CharacterBody2D
 var camera: Camera2D
 var discovered: Dictionary = {}
@@ -22,8 +31,7 @@ var persistence_enabled: bool = true
 var bridge: StaticBody2D
 var shortcut: StaticBody2D
 var hud: Label
-var map_panel: PanelContainer
-var map_text: Label
+var map_panel: Control
 var day_seconds: float = 480.0
 var tint: CanvasModulate
 var combat_enabled: bool = true
@@ -41,7 +49,14 @@ func _ready() -> void:
 	solid(Rect2(1800, 360, 240, 40))
 	solid(Rect2(2040, 300, 1160, 80))
 	solid(Rect2(-32, -150, 32, 550))
-	solid(Rect2(3200, -150, 32, 550))
+	solid(Rect2(3200, 300, 2200, 100))
+	# Hunter lookout terraces rise with the cliff; the lower service trail remains
+	# visible beneath them. Required rises are 32px, below a single jump's apex.
+	solid(Rect2(3500, 268, 350, 32))
+	solid(Rect2(3850, 236, 300, 64))
+	solid(Rect2(4150, 268, 250, 32))
+	solid(Rect2(5400, -180, 32, 600))
+	surface_cut = solid(Rect2(3180, -300, 24, 750))
 	# Recovery stairs let a failed bridge jump return to either bank.
 	solid(Rect2(1800, 330, 48, 30))
 	solid(Rect2(1992, 330, 48, 30))
@@ -58,7 +73,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "eldara-opening")
-	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 3168, 550))
+	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 5368, 550))
 	add_child(player)
 	player.position = POINTS[checkpoint][0]
 	player.spawn = player.position
@@ -67,7 +82,7 @@ func _ready() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
 	camera.limit_left = 0
-	camera.limit_right = 3200
+	camera.limit_right = 5400
 	camera.limit_top = -100
 	camera.limit_bottom = 420
 	camera.drag_horizontal_enabled = true
@@ -111,12 +126,13 @@ func make_ui() -> void:
 	hud.position = Vector2(10, 8)
 	hud.add_theme_font_size_override("font_size", 12)
 	layer.add_child(hud)
-	map_panel = PanelContainer.new()
+	map_panel = load("res://ui/continuous_terrain_map.gd").new()
 	map_panel.position = Vector2(50, 60)
 	map_panel.size = Vector2(540, 240)
-	map_text = Label.new()
-	map_text.add_theme_font_size_override("font_size", 14)
-	map_panel.add_child(map_text)
+	map_panel.close_requested.connect(func() -> void:
+		map_panel.hide()
+		get_tree().paused = false
+		PlatformInput.release_actions())
 	map_panel.hide()
 	layer.add_child(map_panel)
 	for id: String in POINTS:
@@ -136,14 +152,17 @@ func _process(dt: float) -> void:
 		map_panel.visible = not map_panel.visible
 		get_tree().paused = map_panel.visible
 		PlatformInput.release_actions()
-		var lines := PackedStringArray(["Surveyed opening — only visited landmarks", ""])
-		for id: String in POINTS:
-			if discovered.has(id):
-				lines.append("%s · %s" % [id, POINTS[id][1]])
-		lines.append("\nM / Escape: return")
-		map_text.text = "\n".join(lines)
+		map_panel.configure(discovered, POINTS, player.position, flow_restored)
 	if get_tree().paused:
 		return
+	if not warp_occurred and player.position.x > 4180:
+		warp_occurred = true
+		# The passage to the surface is lost, but the sanctuary-side trail stays
+		# traversable. Move the recovery anchor before committing this world change.
+		checkpoint = "HUN-TRAIL"
+		player.spawn = POINTS[checkpoint][0]
+		apply_flow()
+		save_progress()
 	if is_instance_valid(enemy):
 		enemy.set_physics_process(absf(enemy.position.x-player.position.x) < 300)
 	if is_instance_valid(echo_marker):
@@ -166,16 +185,20 @@ func _process(dt: float) -> void:
 			flow_restored = true
 			apply_flow()
 			save_progress()
-		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA"]:
+		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL", "CAM-SHELTER"]:
 			if player.position.distance_to(POINTS[id][0]) < 65:
 				checkpoint = id
 				player.spawn = POINTS[id][0]
 				player.hp = player.max_hp
 				player.heal_charges = 3
 				save_progress()
-	hud.text = "Continuous terrain pilot · %s\nE: nearby rest/valve · M: discovered landmarks · %s" % ["Outer Wilds" if player.position.x > 1050 else "Guild Town", "Flow restored: bridge + shortcut open" if flow_restored else "Find the service bypass valve"]
+	var region := "Survey Camp" if player.position.x > 4650 else ("Hunter's Reach" if player.position.x > 3200 else ("Outer Wilds" if player.position.x > 1050 else "Guild Town"))
+	hud.text = "Continuous terrain pilot · %s\nE: nearby rest/valve · M: discovered landmarks · %s" % [region, "Warp cut the surface passage; sanctuary trail remains open" if warp_occurred else ("Flow restored: bridge + shortcut open" if flow_restored else "Find the service bypass valve")]
 
 func apply_flow() -> void:
+	if is_instance_valid(surface_cut):
+		surface_cut.visible = warp_occurred
+		surface_cut.get_child(0).set_deferred("disabled", not warp_occurred)
 	bridge.visible = flow_restored
 	bridge.get_child(0).set_deferred("disabled", not flow_restored)
 	shortcut.visible = not flow_restored
@@ -193,13 +216,20 @@ func _restore_checkpoint() -> void:
 func save_progress(path: String = SAVE_PATH) -> Error:
 	if not persistence_enabled:
 		return OK
-	return Save.write_state({"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "day_seconds": day_seconds, "pending_echo":pending_echo, "released_echoes":released_echoes}, path)
+	return Save.write_state({"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "warp_occurred":warp_occurred, "day_seconds": day_seconds, "pending_echo":pending_echo, "released_echoes":released_echoes}, path)
 
 func load_progress(path: String = SAVE_PATH) -> bool:
 	for state: Dictionary in Save.read_candidates(path):
 		if not POINTS.has(state.get("checkpoint", "")) or not state.get("discovered") is Dictionary or not state.get("flow_restored") is bool:
 			continue
 		var valid := true
+		var warped: Variant = state.get("warp_occurred", false)
+		if not warped is bool:
+			continue
+		if warped and str(state.checkpoint).begins_with("TOW"):
+			continue
+		if warped and str(state.checkpoint).begins_with("OUT"):
+			continue
 		for id: String in state.discovered:
 			valid = valid and POINTS.has(id) and state.discovered[id] is bool
 		if not valid:
@@ -216,6 +246,7 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 		if released.keys().any(func(key: Variant) -> bool: return key != ENEMY_TOKEN or released[key] != true):
 			continue
 		checkpoint = state.checkpoint
+		warp_occurred = warped
 		pending_echo = {} if released.has(ENEMY_TOKEN) else pending.duplicate()
 		released_echoes = released.duplicate()
 		player.released = released_echoes.duplicate()

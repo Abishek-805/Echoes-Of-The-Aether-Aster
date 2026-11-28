@@ -18,6 +18,11 @@ var speaker_label: Label
 var body_label: RichTextLabel
 var continue_button: Button
 var skip_button: Button
+var history_button: Button
+var history_panel: PanelContainer
+var history_text: RichTextLabel
+var history_open: bool = false
+var transcript: Array[Dictionary] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -59,6 +64,10 @@ func _build_ui() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	stack.add_child(buttons)
+	history_button = Button.new()
+	history_button.text = "Dialogue log"
+	history_button.pressed.connect(open_history)
+	buttons.add_child(history_button)
 	skip_button = Button.new()
 	skip_button.text = "Skip scene"
 	skip_button.pressed.connect(finish_scene)
@@ -67,6 +76,28 @@ func _build_ui() -> void:
 	continue_button.text = "Continue"
 	continue_button.pressed.connect(advance)
 	buttons.add_child(continue_button)
+	history_panel = PanelContainer.new()
+	history_panel.anchor_left = 0.06
+	history_panel.anchor_right = 0.94
+	history_panel.anchor_top = 0.06
+	history_panel.anchor_bottom = 0.94
+	add_child(history_panel)
+	var history_stack := VBoxContainer.new()
+	history_panel.add_child(history_stack)
+	var heading := Label.new()
+	heading.text = "Dialogue log · spoken lines"
+	history_stack.add_child(heading)
+	history_text = RichTextLabel.new()
+	history_text.bbcode_enabled = false
+	history_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	history_text.custom_minimum_size = Vector2(480, 180)
+	history_text.add_theme_font_size_override("normal_font_size", 15)
+	history_stack.add_child(history_text)
+	var back := Button.new()
+	back.text = "Return to dialogue"
+	back.pressed.connect(close_history)
+	history_stack.add_child(back)
+	history_panel.hide()
 
 func play(scene_id: String) -> bool:
 	if busy or not scenes.has(scene_id):
@@ -92,10 +123,15 @@ func _show_line() -> void:
 	title_label.text = scene_data.get("title", "")
 	speaker_label.text = line.get("speaker", "")
 	body_label.text = line.get("text", "")
+	transcript.append({"scene": active_scene_id, "line": line_index,
+		"speaker": str(line.get("speaker", "")), "text": str(line.get("text", ""))})
+	# Keep a bounded session log; skipped/unseen lines are never fabricated.
+	if transcript.size() > 200:
+		transcript.pop_front()
 	continue_button.text = "Continue" if line_index < active_lines.size() - 1 else "Finish"
 
 func advance() -> void:
-	if not busy:
+	if not busy or history_open:
 		return
 	line_index += 1
 	if line_index >= active_lines.size():
@@ -113,13 +149,42 @@ func finish_scene() -> void:
 	if not complete_flag.is_empty():
 		flags[complete_flag] = true
 	busy = false
+	history_open = false
+	continue_button.disabled = false
+	skip_button.disabled = false
+	history_panel.hide()
 	active_scene_id = ""
 	hide()
 	get_tree().paused = prior_paused
 	sequence_finished.emit(scene_id, flags)
 
+func open_history() -> void:
+	if not busy:
+		return
+	history_open = true
+	continue_button.disabled = true
+	skip_button.disabled = true
+	var entries: PackedStringArray = []
+	for entry: Dictionary in transcript:
+		entries.append(str(entry.speaker) + ": " + str(entry.text))
+	history_text.text = "\n\n".join(entries)
+	history_panel.show()
+	history_panel.get_child(0).get_child(2).grab_focus()
+
+func close_history() -> void:
+	history_open = false
+	continue_button.disabled = false
+	skip_button.disabled = false
+	history_panel.hide()
+	continue_button.grab_focus()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not busy:
+		return
+	if history_open:
+		if event.is_action_pressed("ui_cancel"):
+			close_history()
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_accept") or event is InputEventMouseButton and event.pressed:
 		advance()

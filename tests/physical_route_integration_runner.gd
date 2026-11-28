@@ -1,6 +1,8 @@
 extends Node
 
 var failures: int = 0
+var stage: String = "startup"
+var started_ms: int = 0
 
 func check(ok: bool, message: String) -> void:
 	if not ok:
@@ -8,6 +10,14 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func _ready() -> void:
+	# Keep the test supervisor alive while the map pauses gameplay. A hung
+	# coroutine must fail rather than rely on --quit-after's successful exit.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	started_ms = Time.get_ticks_msec()
+	get_tree().create_timer(90.0, true).timeout.connect(func() -> void:
+		push_error("Physical route timed out during " + stage)
+		print("PHYSICAL_ROUTE_INTEGRATION failures=", failures + 1, " timeout_stage=", stage)
+		get_tree().quit(1))
 	call_deferred("run_checks")
 
 func run_checks() -> void:
@@ -19,6 +29,7 @@ func run_checks() -> void:
 		await get_tree().physics_frame
 	check(game.current == "TOW01", "Physical route test should start in Memorial Street")
 	check(game.player.is_on_floor(), "Player should settle on the authored room floor before moving")
+	stage = "map pause and resume"
 	Input.action_press("map")
 	for index in range(3):
 		await get_tree().process_frame
@@ -26,6 +37,7 @@ func run_checks() -> void:
 	check(game.map_view.known_points.size() == 1 and game.map_view.known_points.has("TOW-MEM"), "Map should show only the starting geographic landmark before exploration")
 	Input.action_release("map")
 	game.close_panel()
+	stage = "double jump and airborne fire"
 	Input.action_press("jump")
 	for index in range(2):
 		await get_tree().physics_frame
@@ -48,6 +60,7 @@ func run_checks() -> void:
 		await get_tree().physics_frame
 	check(game.player.is_on_floor(), "Player should land before beginning doorway traversal")
 	var max_x: float = game.player.position.x
+	stage = "town doorways and guild briefing"
 	Input.action_press("right")
 	for index in range(300):
 		await get_tree().physics_frame
@@ -87,6 +100,7 @@ func run_checks() -> void:
 			break
 	Input.action_release("right")
 	check(game.current == "TOW04", "The Guild briefing should unlock a physical route into the Artificer Yard")
+	stage = "artificer and dungeon approach"
 	Input.action_press("right")
 	for index in range(140):
 		await get_tree().physics_frame
@@ -112,6 +126,7 @@ func run_checks() -> void:
 			break
 	Input.action_release("right")
 	check(game.current == "OUT02", "The approach route should physically lead to the first Forager encounter")
+	stage = "Forager combat and physical Echo collection"
 	var forager: Node2D
 	for actor: CharacterBody2D in game.actors:
 		if str(actor.get("archetype")) == "E01":
@@ -145,6 +160,6 @@ func run_checks() -> void:
 			check(game.state.released.has(echo_drop.id), "Released Echo should be recorded with a stable token")
 			check(not game.state.pending.has(echo_drop.id), "Collected Echo should leave the pending-drop ledger")
 			check(game.player.energy > energy_before_release, "The Collector should store energy when the Echo is released")
-	print("PHYSICAL_ROUTE_INTEGRATION failures=", failures, " room=", game.current, " position=", game.player.position)
+	print("PHYSICAL_ROUTE_INTEGRATION failures=", failures, " room=", game.current, " position=", game.player.position, " elapsed_seconds=", float(Time.get_ticks_msec()-started_ms)/1000.0)
 	game.queue_free()
 	get_tree().quit(1 if failures else 0)

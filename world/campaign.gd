@@ -311,8 +311,9 @@ func open_pause() -> void:
     if modal.visible or map_view.visible:
         close_panel()
         return
-    panel("Expedition paused","Explore, read landmarks, open routes. M: map · J: records · I: gear\nSpace: double jump · Shift: dodge · Q: heal · F: Rewind after discovery")
+    panel("Expedition paused","Explore, read landmarks, open routes.\n%s: map · %s: records · %s: gear\n%s: double jump · %s: dodge · %s: heal · %s: Rewind after discovery" % [PlatformInput.binding_label("map"),PlatformInput.binding_label("journal"),PlatformInput.binding_label("inventory"),PlatformInput.binding_label("jump"),PlatformInput.binding_label("dodge"),PlatformInput.binding_label("heal"),PlatformInput.binding_label("rewind")])
     choice("Resume",close_panel)
+    choice("Controls",PlatformInput.open_controls)
     choice("Title",func() -> void:
         close_panel()
         get_tree().change_scene_to_file("res://ui/title.tscn"))
@@ -741,6 +742,8 @@ func encounter_position(enemy_id: String, fallback_x: float, index: int, count: 
     return Vector2(fallback_x+float(index)*64.0,y)
 
 func _process(dt: float) -> void:
+    if is_instance_valid(PlatformInput.controls_menu):
+        return
     if Input.is_action_just_pressed("map"):
         toggle_map()
     if Input.is_action_just_pressed("pause"):
@@ -808,7 +811,7 @@ func _process(dt: float) -> void:
             m16_latch_armed = false
             hint.text = "M16 complete · the shutter remains open, revealing the shortcut to the Diagnostic Annex."
             commit()
-    hud.text = "%s HP%d EE%d/%d HEAT%d%s Q:%d  %02d:%02d" % [current,player.hp,player.energy,player.capacity,player.heat," HOT" if player.overheated else "",player.heal_charges,int(state.day_seconds/60),int(state.day_seconds)%60]
+    hud.text = "%s HP%d EE%d/%d HEAT%d%s HEALS:%d  %02d:%02d" % [current,player.hp,player.energy,player.capacity,player.heat," HOT" if player.overheated else "",player.heal_charges,int(state.day_seconds/60),int(state.day_seconds)%60]
     combat_status_hud.text = "%s   %s" % [rewind_status_text(),weapon_status_text()]
     queue_redraw()
 
@@ -828,6 +831,8 @@ func rewind_status_text() -> String:
     return "REWIND: READY · %d EE" % int(player.rewind_cost)
 
 func weapon_status_text() -> String:
+    if player.heal_timer > 0.0:
+        return "HEALING %.1fs" % player.heal_timer
     return "WEAPON HOT · COOLING" if player.overheated else "WEAPON READY"
 
 func interact() -> void:

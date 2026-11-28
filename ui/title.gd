@@ -32,6 +32,10 @@ func _ready() -> void:
     touch.button_pressed = PlatformInput.touch_override
     touch.toggled.connect(func(enabled: bool) -> void: PlatformInput.touch_override = enabled)
     stack.add_child(touch)
+    var controls := Button.new()
+    controls.text = "Controls"
+    controls.pressed.connect(PlatformInput.open_controls)
+    stack.add_child(controls)
     var note := Label.new()
     note.text = "Keyboard / mouse · Gamepad · Touch\nNo Rewind in the opening. No ammunition or reload."
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -88,9 +88,10 @@ func _physics_process(dt: float) -> void:
 	if rewind.tick(self,dt):
 		return
 	if Input.is_action_just_pressed("rewind") and rewind.begin(self):
+		heal_timer = 0.0
 		return
-	if Input.is_action_just_pressed("heal") and heal_charges>0 and hp<max_hp:
-		heal_timer = 0.8
+	if Input.is_action_just_pressed("heal"):
+		begin_heal()
 	if heal_timer>0:
 		heal_timer = maxf(0,heal_timer-dt)
 		if heal_timer==0:
@@ -115,6 +116,7 @@ func _physics_process(dt: float) -> void:
 	if direction != 0.0:
 		facing = signf(direction)
 	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0:
+		heal_timer = 0.0
 		dodge_timer = 0.25
 		dodge_cooldown = 0.60
 		immunity = 0.15
@@ -145,6 +147,7 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_pressed("fire") and heal_timer<=0:
 		try_fire()
 	if Input.is_action_just_pressed("melee") and blade_timer <= 0.0:
+		heal_timer = 0.0
 		blade_timer = 0.5
 		blade.emit(global_position, facing)
 	if position.y > 450:
@@ -156,6 +159,16 @@ func _physics_process(dt: float) -> void:
 	changed.emit()
 	queue_redraw()
 
+func begin_heal() -> bool:
+	# Repeated input must not restart an in-progress charge. Damage, dodge,
+	# blade attacks and Rewind interrupt it without consuming a charge.
+	if heal_timer > 0.0 or heal_charges <= 0 or hp >= max_hp or hp <= 0.0:
+		return false
+	if rewind.playing or dodge_timer > 0.0 or blade_timer > 0.0:
+		return false
+	heal_timer = 0.8
+	return true
+
 func begin_drop_through() -> void:
 	if not is_on_floor():
 		return
@@ -166,7 +179,7 @@ func begin_drop_through() -> void:
 	coyote = 0.0
 
 func try_fire() -> bool:
-	if overheated or shot_timer > 0.0 or energy < weapon_cost:
+	if hp <= 0.0 or rewind.playing or heal_timer > 0.0 or overheated or shot_timer > 0.0 or energy < weapon_cost:
 		return false
 	energy -= weapon_cost
 	heat = minf(100.0, heat+weapon_heat)
@@ -199,7 +212,6 @@ func damage(amount: float) -> void:
 	immunity = 0.7
 	hurt_flash = 0.15
 	if hp <= 0.0:
-		died.emit()
 		position = spawn
 		velocity = Vector2.ZERO
 		rewind.clear_history(self)
@@ -207,6 +219,9 @@ func damage(amount: float) -> void:
 		energy = maxf(50.0, energy)
 		heat = 0.0
 		overheated = false
+		# The world owns the final checkpoint restoration. Notify it after the
+		# fallback reset so its restored state is not overwritten on return.
+		died.emit()
 func _draw() -> void:
 	if is_instance_valid(art):
 		return

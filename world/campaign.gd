@@ -317,6 +317,7 @@ func open_pause() -> void:
     panel("Expedition paused","Explore, read landmarks, open routes.\n%s: map · %s: records · %s: gear\n%s: double jump · %s: dodge · %s: heal · %s: Rewind after discovery" % [PlatformInput.binding_label("map"),PlatformInput.binding_label("journal"),PlatformInput.binding_label("inventory"),PlatformInput.binding_label("jump"),PlatformInput.binding_label("dodge"),PlatformInput.binding_label("heal"),PlatformInput.binding_label("rewind")])
     choice("Resume",close_panel)
     choice("Controls",PlatformInput.open_controls)
+    choice("Dialogue settings",func() -> void: preload("res://ui/accessibility_menu.gd").open_menu(get_tree()))
     choice("Title",func() -> void:
         close_panel()
         get_tree().change_scene_to_file("res://ui/title.tscn"))
@@ -761,7 +762,7 @@ func encounter_position(enemy_id: String, fallback_x: float, index: int, count: 
     return Vector2(fallback_x+float(index)*64.0,y)
 
 func _process(dt: float) -> void:
-    if is_instance_valid(PlatformInput.controls_menu):
+    if is_instance_valid(PlatformInput.controls_menu) or get_tree().root.has_node("AccessibilityMenu"):
         return
     if Input.is_action_just_pressed("map"):
         toggle_map()

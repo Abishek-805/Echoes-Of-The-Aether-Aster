@@ -55,6 +55,8 @@ var m16_shutter: StaticBody2D
 var m16_gate_activated: bool = false
 var m16_rewind_seen: bool = false
 var m16_latch_armed: bool = false
+var sluice_labels: Array[Label] = []
+const SLUICE_CONDUCTORS := [Vector2(160,282),Vector2(500,282),Vector2(320,282)]
 
 const PUZZLE_STEPS := {
 "P01":[["Root Arch","Hanging Bell","Split Stone"],[0,1,2]],
@@ -364,6 +366,7 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
     room_landmarks.clear()
     hazards.clear()
     sequence.clear()
+    sluice_labels.clear()
     predator_latch_activated = false
     predator_rewind_seen = false
     m16_gate_activated = false
@@ -416,6 +419,16 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
     player.set_collision_mask_value(4,true)
     player.immunity = maxf(player.immunity,0.4)
     spawn_room_landmarks()
+    if id == "SLU02":
+        for index in range(3):
+            var label := Label.new()
+            label.position = SLUICE_CONDUCTORS[index] + Vector2(-55,-50)
+            label.size = Vector2(110,35)
+            label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+            label.add_theme_font_size_override("font_size",10)
+            room.add_child(label)
+            sluice_labels.append(label)
+        update_sluice_labels()
     spawn_collectibles()
     spawn_pending_echoes()
     if not id.begins_with("TOW"):
@@ -836,6 +849,8 @@ func weapon_status_text() -> String:
     return "WEAPON HOT · COOLING" if player.overheated else "WEAPON READY"
 
 func interact() -> void:
+    if interact_sluice_conductor():
+        return
     if collect_nearby_pickup():
         return
     if inspect_nearby_landmark():
@@ -1116,6 +1131,11 @@ func answer_minor_puzzle(value: int) -> void:
 
 func show_puzzle() -> void:
     var id: String = active_puzzle.id
+    if id == "P01" and current == "SLU02":
+        panel("P01 · Conductor evidence",PUZZLE_PROMPTS.P01+"\nOperate each marked conductor nearby in the world. Progress: %d/3" % sequence.size())
+        choice("Request hint (%d/3)" % mini(puzzle_hint_stage+1,3),advance_puzzle_hint)
+        choice("Return to conductors",close_panel)
+        return
     var steps: Array = PUZZLE_STEPS[id]
     var labels: Array = steps[stage*2] if id not in ["P01","P04"] else steps[0]
     panel(id+" · "+rooms[current].room,PUZZLE_PROMPTS.get(id,"Study the mechanism and use its local evidence.")+"\nProgress: %d" % sequence.size())
@@ -1154,6 +1174,11 @@ func puzzle_input(value: int) -> void:
     if value!=expected:
         stage=0
         sequence.clear()
+        if id == "P01" and current == "SLU02":
+            close_panel()
+            hint.text = "Conductor rejected: local sequence reset. The center mark is last; compare the arch relief and bell pulse."
+            update_sluice_labels()
+            return
         panel("Local reset","The last connection conflicts with the diagram. Progress elsewhere is unchanged. Review the clue and retry.")
         choice("Retry",show_puzzle)
         choice("Leave",close_panel)
@@ -1161,6 +1186,10 @@ func puzzle_input(value: int) -> void:
     sequence.append(value)
     stage += 1
     if sequence.size()<total:
+        if id == "P01" and current == "SLU02":
+            hint.text = "Conductor accepted · %d/3. Follow the remaining evidence." % sequence.size()
+            update_sluice_labels()
+            return
         show_puzzle()
         return
     var prerequisites: String = ""
@@ -1175,12 +1204,40 @@ func puzzle_input(value: int) -> void:
         choice("Return to the world",close_panel)
         return
     state.flags[active_puzzle.flag] = true
+    if id == "P01":
+        update_sluice_labels()
     player.rewind_unlocked = state.flags.get("REWIND_ACQUIRED",false)
     hint.text = active_puzzle.result
     commit()
     close_panel()
     if id=="P08":
         play_story("ECHO_REWIND")
+
+func update_sluice_labels() -> void:
+    for index in range(sluice_labels.size()):
+        var active: bool = state.flags.get("SLUICE_OPEN",false) or sequence.has(index)
+        sluice_labels[index].text = str(PUZZLE_STEPS.P01[0][index])+"\n"+("CONNECTED" if active else "USE nearby")
+        sluice_labels[index].modulate = Color("56cdc4") if active else Color("c5a572")
+
+func interact_sluice_conductor() -> bool:
+    if current != "SLU02":
+        return false
+    for index in range(SLUICE_CONDUCTORS.size()):
+        if player.position.distance_to(SLUICE_CONDUCTORS[index]) > 34.0:
+            continue
+        if state.flags.get("SLUICE_OPEN",false):
+            hint.text = "The conductors are connected; the bridge and Warden route remain open."
+            return true
+        if str(active_puzzle.get("id","")) != "P01":
+            for item: Dictionary in db.puzzles:
+                if item.id == "P01":
+                    active_puzzle = item
+                    stage = 0
+                    sequence.clear()
+                    puzzle_hint_stage = 0
+        puzzle_input(index)
+        return true
+    return false
 
 func inspect_record() -> void:
     if current=="SIL04":
@@ -1445,6 +1502,13 @@ func commit() -> void:
 func _draw() -> void:
     if not is_instance_valid(player):
         return
+    if current == "SLU02":
+        for index in range(SLUICE_CONDUCTORS.size()):
+            var at: Vector2 = SLUICE_CONDUCTORS[index]
+            var active: bool = state.flags.get("SLUICE_OPEN",false) or sequence.has(index)
+            var color := Color("56cdc4") if active else Color("c5a572")
+            draw_rect(Rect2(at-Vector2(10,16),Vector2(20,34)),color,false,2)
+            draw_circle(at,5,color)
     draw_rect(Rect2(290,265,30,35),Color("91704f"))
     draw_line(Vector2(293,270),Vector2(317,270),Color("56cdc4"),3)
     draw_circle(Vector2(440,280),8,Color("c5a572"))

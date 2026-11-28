@@ -2,10 +2,17 @@ extends Control
 func _ready() -> void:
     RenderingServer.set_default_clear_color(Color("111b29"))
     var stack := VBoxContainer.new()
-    stack.position = Vector2(140,38)
-    stack.size = Vector2(360,230)
+    var scroll := ScrollContainer.new()
+    scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scroll.offset_left = 120
+    scroll.offset_right = -120
+    scroll.offset_top = 12
+    scroll.offset_bottom = -12
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    add_child(scroll)
+    stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     stack.add_theme_constant_override("separation",12)
-    add_child(stack)
+    scroll.add_child(stack)
     var title := Label.new()
     title.text = "ECHOES OF THE AETHER\nASTER"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -36,6 +43,10 @@ func _ready() -> void:
     controls.text = "Controls"
     controls.pressed.connect(PlatformInput.open_controls)
     stack.add_child(controls)
+    var accessibility := Button.new()
+    accessibility.text = "Dialogue settings"
+    accessibility.pressed.connect(func() -> void: preload("res://ui/accessibility_menu.gd").open_menu(get_tree()))
+    stack.add_child(accessibility)
     var note := Label.new()
     note.text = "Keyboard / mouse · Gamepad · Touch\nNo Rewind in the opening. No ammunition or reload."
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -23,6 +23,9 @@ var history_panel: PanelContainer
 var history_text: RichTextLabel
 var history_open: bool = false
 var transcript: Array[Dictionary] = []
+var settings = preload("res://systems/accessibility_settings.gd").new()
+var settings_path: String = preload("res://systems/accessibility_settings.gd").PATH
+var reveal_count: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,12 +45,16 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.06
 	panel.anchor_right = 0.94
-	panel.anchor_top = 0.62
+	panel.anchor_top = 0.18
 	panel.anchor_bottom = 0.96
 	add_child(panel)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 8)
-	panel.add_child(stack)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(stack)
 	title_label = Label.new()
 	title_label.add_theme_font_size_override("font_size", 18)
 	stack.add_child(title_label)
@@ -102,6 +109,8 @@ func _build_ui() -> void:
 func play(scene_id: String) -> bool:
 	if busy or not scenes.has(scene_id):
 		return false
+	settings.read_settings(settings_path)
+	apply_accessibility()
 	active_scene_id = scene_id
 	var scene_data: Dictionary = scenes[scene_id]
 	active_lines = scene_data.get("lines", [])
@@ -123,6 +132,8 @@ func _show_line() -> void:
 	title_label.text = scene_data.get("title", "")
 	speaker_label.text = line.get("speaker", "")
 	body_label.text = line.get("text", "")
+	reveal_count = 0.0
+	body_label.visible_characters = -1 if settings.characters_per_second == 0 else 0
 	transcript.append({"scene": active_scene_id, "line": line_index,
 		"speaker": str(line.get("speaker", "")), "text": str(line.get("text", ""))})
 	# Keep a bounded session log; skipped/unseen lines are never fabricated.
@@ -132,6 +143,9 @@ func _show_line() -> void:
 
 func advance() -> void:
 	if not busy or history_open:
+		return
+	if body_label.visible_characters >= 0 and body_label.visible_characters < body_label.get_total_character_count():
+		body_label.visible_characters = -1
 		return
 	line_index += 1
 	if line_index >= active_lines.size():
@@ -192,3 +206,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		finish_scene()
 		get_viewport().set_input_as_handled()
+
+func apply_accessibility() -> void:
+	var font_size := roundi(15 * settings.text_scale)
+	body_label.add_theme_font_size_override("normal_font_size", font_size)
+	history_text.add_theme_font_size_override("normal_font_size", font_size)
+	speaker_label.add_theme_font_size_override("font_size", font_size)
+	backdrop.color = Color.BLACK if settings.high_contrast else Color(0.015, 0.025, 0.04, 0.92)
+	for label in [body_label, history_text]:
+		label.add_theme_color_override("default_color", Color.WHITE)
+
+func _process(delta: float) -> void:
+	if busy and not history_open and body_label.visible_characters >= 0 and settings.characters_per_second > 0:
+		reveal_count += delta * settings.characters_per_second
+		body_label.visible_characters = mini(int(reveal_count), body_label.get_total_character_count())

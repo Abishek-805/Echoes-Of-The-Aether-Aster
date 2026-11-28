@@ -57,6 +57,7 @@ var m16_rewind_seen: bool = false
 var m16_latch_armed: bool = false
 var sluice_labels: Array[Label] = []
 var field_mechanism: Node2D
+var minor_mechanism: Node2D
 const SLUICE_CONDUCTORS := [Vector2(160,282),Vector2(500,282),Vector2(320,282)]
 
 const PUZZLE_STEPS := {
@@ -438,6 +439,14 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
         field_mechanism.game = self
         room.add_child(field_mechanism)
     spawn_pending_echoes()
+    minor_mechanism = null
+    for minor_id: String in MINOR_PUZZLES:
+        if MINOR_PUZZLES[minor_id].room == id:
+            minor_mechanism = load("res://world/minor_field_mechanism.gd").new()
+            minor_mechanism.game = self
+            minor_mechanism.id = minor_id
+            minor_mechanism.puzzle = MINOR_PUZZLES[minor_id]
+            room.add_child(minor_mechanism)
     if not id.begins_with("TOW"):
         spawn_encounters()
     hint.text = "%s · %s\nE interact with nearby items, clues, stations and devices · M map · J journal · I gear." % [id,rooms[id].room]
@@ -856,6 +865,13 @@ func weapon_status_text() -> String:
     return "WEAPON HOT · COOLING" if player.overheated else "WEAPON READY"
 
 func interact() -> void:
+    # Doorways take priority over nearby evidence markers. Otherwise a marker
+    # overlapping a junction can consume E forever and hide its route chooser.
+    if player.position.x < 50 or player.position.x > 560:
+        open_routes()
+        return
+    if is_instance_valid(minor_mechanism) and minor_mechanism.use_nearby():
+        return
     if is_instance_valid(field_mechanism) and field_mechanism.use_nearby():
         return
     if interact_sluice_conductor():
@@ -1088,6 +1104,10 @@ func open_minor_puzzle(room_id: String) -> bool:
         active_minor_puzzle = puzzle
         active_minor_puzzle_id = puzzle_id
         minor_puzzle_stage = 0
+        if is_instance_valid(minor_mechanism):
+            panel(str(puzzle.title)+" · Field evidence",str(puzzle.clue)+"\nOperate the physical devices nearby. The console records evidence only.")
+            choice("Return to devices",close_panel)
+            return true
         show_minor_puzzle()
         return true
     return false

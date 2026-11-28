@@ -433,7 +433,7 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
         update_sluice_labels()
     spawn_collectibles()
     field_mechanism = null
-    if id in ["CAM03","REL02","SUR02"]:
+    if id in ["CAM03","REL02","SUR02","WAR02","RES02","REW01"]:
         field_mechanism = load("res://world/field_mechanism.gd").new()
         field_mechanism.game = self
         room.add_child(field_mechanism)
@@ -1140,7 +1140,7 @@ func answer_minor_puzzle(value: int) -> void:
 
 func show_puzzle() -> void:
     var id: String = active_puzzle.id
-    if id in ["P02","P03","P04"] and is_instance_valid(field_mechanism):
+    if id in ["P02","P03","P04","P05","P06","P07"] and is_instance_valid(field_mechanism):
         panel(id+" · Field evidence",PUZZLE_PROMPTS[id]+"\nOperate the devices nearby. "+str(active_puzzle.goal_clues))
         choice("Request hint",advance_puzzle_hint)
         choice("Return to devices",close_panel)

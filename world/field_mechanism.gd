@@ -8,10 +8,14 @@ var labels: Array[Label] = []
 const LOCATIONS := [Vector2(155,282),Vector2(320,282),Vector2(490,282)]
 
 func _ready() -> void:
-	var ids := {"CAM03":"P02","REL02":"P03","SUR02":"P04"}
+	var ids := {"CAM03":"P02","REL02":"P03","SUR02":"P04","WAR02":"P05","RES02":"P06","REW01":"P07"}
 	for item: Dictionary in game.db.puzzles:
 		if item.id == ids[game.current]:
 			puzzle = item
+	if puzzle.id == "P06":
+		values = [0,0,1]
+	elif puzzle.id == "P07":
+		values = [1,1,0]
 	for index in range(3):
 		var label := Label.new()
 		label.position = LOCATIONS[index]+Vector2(-65,-65)
@@ -32,6 +36,12 @@ func refresh() -> void:
 			text = ["Bell pin","Rock pin","Camp arch pin"][index]+"\n"+["East","West","Camp origin"][values[index]]
 		elif puzzle.id == "P03":
 			text = (["Source diverter\n"+["Archive (blocked)","Service relay","Disconnected"][values[0]],"Relay diverter\n"+["Receiver","Archive (blocked)","Disconnected"][values[1]],"Receiver\nVERIFY CIRCUIT"])[index]
+		elif puzzle.id == "P05":
+			text = ["Left fracture\nIRREGULAR ANCHOR","Paired diamond\nSTEADY ANCHOR","Right fracture\nBROKEN ANCHOR"][index]
+		elif puzzle.id == "P06":
+			text = ["Vault power","Safe release","Full storage feed"][index]+("\nON" if values[index] else "\nOFF")
+		elif puzzle.id == "P07":
+			text = (["Left isolator","Right isolator"][index]+("\nCONNECTED" if values[index] else "\nISOLATED")) if index < 2 else "Keeper shield\nMaintenance diagram"
 		else:
 			text = ["Receiver plate","Archive plate","Anchor plate"][index]+("\nLATCHED" if index in plates else "\nPRESS")
 		labels[index].text = text+("\nCOMPLETE" if solved() else "")
@@ -60,6 +70,26 @@ func operate(index: int) -> void:
 		else:
 			complete = values[0] == 1 and values[1] == 0
 			game.hint.text = "Receiver disconnected or archive branch overloaded. Rotate the diverters and retry; no energy was spent."
+	elif puzzle.id == "P05":
+		complete = index == 1
+		if not complete:
+			game.player.position = Vector2(80,282)
+			game.player.velocity = Vector2.ZERO
+			game.player.rewind.clear_history(game.player)
+			game.hint.text = "The unstable passage loops to this court. Its landmark is mismatched; the paired diamond remains steady."
+	elif puzzle.id == "P06":
+		values[index] = 1-values[index]
+		complete = values == [1,1,0]
+		game.hint.text = "Release line "+("OPEN" if values[1] else "CLOSED")+". Storage is FULL; its feed must remain isolated."
+		if values[2]:
+			game.hint.text += " Storage overflow alarm: shut the full-storage feed."
+	elif puzzle.id == "P07":
+		if index < 2:
+			values[index] = 0
+			complete = values[0] == 0 and values[1] == 0
+			game.hint.text = "Maintenance isolator locked offline. Trace the remaining shield conductor."
+		else:
+			game.hint.text = "Both external conductors feed the Keeper shield. Isolate them before entering the arena."
 	else:
 		if index != plates.size():
 			plates.clear()
@@ -87,3 +117,11 @@ func _draw() -> void:
 		var lit := values[0] == 1
 		draw_line(LOCATIONS[0]-Vector2(0,22),LOCATIONS[1]-Vector2(0,22),Color("56cdc4") if lit else Color("53606b"),3)
 		draw_line(LOCATIONS[1]-Vector2(0,22),LOCATIONS[2]-Vector2(0,22),Color("56cdc4") if lit and values[1] == 0 else Color("53606b"),3)
+	if puzzle.get("id","") in ["P06","P07"]:
+		for index in range(2):
+			var active := values[index] == 1 and not solved()
+			draw_line(LOCATIONS[index]-Vector2(0,30),Vector2(490,190),Color("56cdc4") if active else Color("53606b"),3)
+	if puzzle.get("id","") == "P05":
+		for index in range(3):
+			var center: Vector2 = LOCATIONS[index]-Vector2(0,20)
+			draw_arc(center,25,0,TAU if index == 1 else PI,24,Color("56cdc4") if index == 1 else Color("ae78d8"),3)

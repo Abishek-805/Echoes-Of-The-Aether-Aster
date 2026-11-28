@@ -26,6 +26,12 @@ var map_panel: PanelContainer
 var map_text: Label
 var day_seconds: float = 480.0
 var tint: CanvasModulate
+var combat_enabled: bool = true
+var enemy: CharacterBody2D
+var pending_echo: Dictionary = {}
+var released_echoes: Dictionary = {}
+var echo_marker: Label
+const ENEMY_TOKEN := "OUT-AQUA-FORAGER-01"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -72,6 +78,13 @@ func _ready() -> void:
 		load_progress()
 	apply_flow()
 	make_ui()
+	player.shot.connect(_shoot)
+	player.blade.connect(_blade)
+	spawn_enemy()
+	echo_marker = Label.new()
+	echo_marker.text = "E: capture and safely release Echo"
+	echo_marker.add_theme_font_size_override("font_size", 11)
+	add_child(echo_marker)
 
 func solid(rect: Rect2, one_way: bool = false) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -131,6 +144,12 @@ func _process(dt: float) -> void:
 		map_text.text = "\n".join(lines)
 	if get_tree().paused:
 		return
+	if is_instance_valid(enemy):
+		enemy.set_physics_process(absf(enemy.position.x-player.position.x) < 300)
+	if is_instance_valid(echo_marker):
+		echo_marker.visible = not pending_echo.is_empty()
+		if not pending_echo.is_empty():
+			echo_marker.position = Vector2(pending_echo.x, pending_echo.y)-Vector2(80,45)
 	day_seconds = fposmod(day_seconds + dt, 1440.0)
 	var sun := clampf(sin((day_seconds / 1440.0 - 0.25) * TAU) * 0.5 + 0.5, 0, 1)
 	tint.color = Color("45566e").lerp(Color.WHITE, sun)
@@ -138,6 +157,11 @@ func _process(dt: float) -> void:
 		if player.position.distance_to(POINTS[id][0]) < 90:
 			discovered[id] = true
 	if Input.is_action_just_pressed("interact"):
+		if not pending_echo.is_empty() and player.position.distance_to(Vector2(pending_echo.x,pending_echo.y)) < 40:
+			if player.collect(ENEMY_TOKEN, 18):
+				released_echoes[ENEMY_TOKEN] = true
+				pending_echo.clear()
+				save_progress()
 		if player.position.distance_to(Vector2(1550, 282)) < 65:
 			flow_restored = true
 			apply_flow()
@@ -162,11 +186,14 @@ func _restore_checkpoint() -> void:
 	player.position = player.spawn
 	player.rewind.clear_history(player)
 	camera.reset_smoothing()
+	player.heal_charges = 3
+	spawn_enemy()
+	save_progress()
 
 func save_progress(path: String = SAVE_PATH) -> Error:
 	if not persistence_enabled:
 		return OK
-	return Save.write_state({"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "day_seconds": day_seconds}, path)
+	return Save.write_state({"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "day_seconds": day_seconds, "pending_echo":pending_echo, "released_echoes":released_echoes}, path)
 
 func load_progress(path: String = SAVE_PATH) -> bool:
 	for state: Dictionary in Save.read_candidates(path):
@@ -180,7 +207,18 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 		var clock: Variant = state.get("day_seconds", 480.0)
 		if not (clock is float or clock is int) or not is_finite(float(clock)):
 			continue
+		var pending: Variant = state.get("pending_echo", {})
+		var released: Variant = state.get("released_echoes", {})
+		if not pending is Dictionary or not released is Dictionary:
+			continue
+		if not pending.is_empty() and (not pending.has("x") or not pending.has("y") or not (pending.x is float or pending.x is int) or not (pending.y is float or pending.y is int) or not is_finite(float(pending.x)) or not is_finite(float(pending.y))):
+			continue
+		if released.keys().any(func(key: Variant) -> bool: return key != ENEMY_TOKEN or released[key] != true):
+			continue
 		checkpoint = state.checkpoint
+		pending_echo = {} if released.has(ENEMY_TOKEN) else pending.duplicate()
+		released_echoes = released.duplicate()
+		player.released = released_echoes.duplicate()
 		discovered = state.discovered.duplicate()
 		flow_restored = state.flow_restored
 		day_seconds = fposmod(float(clock), 1440.0)
@@ -190,5 +228,39 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 		camera.reset_smoothing()
 		if is_instance_valid(bridge):
 			apply_flow()
+		spawn_enemy()
 		return true
 	return false
+
+func spawn_enemy() -> void:
+	if is_instance_valid(enemy):
+		remove_child(enemy)
+		enemy.queue_free()
+	if not combat_enabled or not pending_echo.is_empty() or released_echoes.has(ENEMY_TOKEN):
+		return
+	enemy = load("res://actors/enemies/forager.gd").new()
+	enemy.position = Vector2(2600, 280)
+	enemy.target = player
+	enemy.token = ENEMY_TOKEN
+	enemy.process_mode = Node.PROCESS_MODE_PAUSABLE
+	enemy.defeated.connect(func(_token: String, at: Vector2) -> void:
+		pending_echo = {"x":at.x,"y":minf(at.y,282)}
+		save_progress())
+	add_child(enemy)
+
+func _shoot(origin: Vector2, direction: Vector2) -> void:
+	var query := PhysicsRayQueryParameters2D.create(origin, origin+direction*420, 5)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.collider == enemy:
+		enemy.hit(player.weapon_damage)
+
+func _blade(origin: Vector2, direction: float) -> void:
+	if not is_instance_valid(enemy):
+		return
+	var delta := enemy.position-origin
+	if delta.length() <= 55 and delta.x*direction >= -5:
+		var query := PhysicsRayQueryParameters2D.create(origin,enemy.position,1)
+		query.exclude = [player.get_rid()]
+		if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
+			enemy.hit(18)

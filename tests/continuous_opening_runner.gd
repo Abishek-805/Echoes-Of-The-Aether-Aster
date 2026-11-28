@@ -34,6 +34,7 @@ func use() -> void:
 func run_checks() -> void:
 	game = load("res://world/continuous_opening.tscn").instantiate()
 	game.persistence_enabled = false
+	game.combat_enabled = false
 	add_child(game)
 	for frame in range(30):
 		await get_tree().physics_frame

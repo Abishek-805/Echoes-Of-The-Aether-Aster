@@ -56,6 +56,7 @@ var m16_gate_activated: bool = false
 var m16_rewind_seen: bool = false
 var m16_latch_armed: bool = false
 var sluice_labels: Array[Label] = []
+var field_mechanism: Node2D
 const SLUICE_CONDUCTORS := [Vector2(160,282),Vector2(500,282),Vector2(320,282)]
 
 const PUZZLE_STEPS := {
@@ -430,6 +431,11 @@ func load_room(id: String, entry_x: float = 80.0) -> void:
             sluice_labels.append(label)
         update_sluice_labels()
     spawn_collectibles()
+    field_mechanism = null
+    if id in ["CAM03","REL02","SUR02"]:
+        field_mechanism = load("res://world/field_mechanism.gd").new()
+        field_mechanism.game = self
+        room.add_child(field_mechanism)
     spawn_pending_echoes()
     if not id.begins_with("TOW"):
         spawn_encounters()
@@ -849,6 +855,8 @@ func weapon_status_text() -> String:
     return "WEAPON HOT · COOLING" if player.overheated else "WEAPON READY"
 
 func interact() -> void:
+    if is_instance_valid(field_mechanism) and field_mechanism.use_nearby():
+        return
     if interact_sluice_conductor():
         return
     if collect_nearby_pickup():
@@ -1131,6 +1139,11 @@ func answer_minor_puzzle(value: int) -> void:
 
 func show_puzzle() -> void:
     var id: String = active_puzzle.id
+    if id in ["P02","P03","P04"] and is_instance_valid(field_mechanism):
+        panel(id+" · Field evidence",PUZZLE_PROMPTS[id]+"\nOperate the devices nearby. "+str(active_puzzle.goal_clues))
+        choice("Request hint",advance_puzzle_hint)
+        choice("Return to devices",close_panel)
+        return
     if id == "P01" and current == "SLU02":
         panel("P01 · Conductor evidence",PUZZLE_PROMPTS.P01+"\nOperate each marked conductor nearby in the world. Progress: %d/3" % sequence.size())
         choice("Request hint (%d/3)" % mini(puzzle_hint_stage+1,3),advance_puzzle_hint)

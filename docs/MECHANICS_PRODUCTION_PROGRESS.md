@@ -32,6 +32,24 @@ user changes and research drafts are preserved.
 
 ## Still required before declaring all mechanics complete
 
+### Subsequent verified increments
+
+- P01–P07 now use physical field interactions, including survey alignment,
+  power routing, archive plates, fracture anchors, reservoir controls and shield
+  isolators. Evidence consoles retain hints; P08 and P10–P12 still need migration.
+- Continuous opening prototype includes live Forager combat, ray/line-of-sight
+  attacks, physical Echo drops, persistent pending/released reward ledger and
+  encounter reset on death. It remains a separate scene, not the full campaign.
+- Upper maintenance-loop physical test verifies single-jump ascent, valve return,
+  opened shortcut and descent without relying on wall jumps. The gate is a
+  shortcut convenience and is not a hard ability gate.
+- Persistent dialogue scale, high contrast and reveal settings and a seen-line
+  history are integrated. History is session-local.
+- Void falls now restore checkpoints regardless of upgrades, armor or immunity;
+  authored worlds can specify a global fall boundary.
+- Latest contract run: 30 checks passed. Physical runner completion must be
+  checked separately via build/run_physical_validation.ps1.
+
 1. Continuous collision terrain and camera traversal across the sixteen regions;
    current campaign still uses screen-sized rooms and a geographic atlas.
 2. Physical mechanisms for world puzzles; many prototype interactions still use

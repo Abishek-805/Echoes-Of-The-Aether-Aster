@@ -3,6 +3,8 @@ extends Node2D
 # Authored terrain coordinates are pixels, independent of the discovery atlas.
 const Player = preload("res://actors/player/player.gd")
 const Save = preload("res://systems/slice_save.gd")
+const CampaignState = preload("res://systems/campaign_state.gd")
+var campaign_state = CampaignState.new()
 const SAVE_PATH := "user://aster_continuous_pilot_v1.json"
 const POINTS := {
 	"TOW-MEM": [Vector2(100, 282), "Release Square"],
@@ -216,10 +218,48 @@ func _restore_checkpoint() -> void:
 func save_progress(path: String = SAVE_PATH) -> Error:
 	if not persistence_enabled:
 		return OK
-	return Save.write_state({"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "warp_occurred":warp_occurred, "day_seconds": day_seconds, "pending_echo":pending_echo, "released_echoes":released_echoes}, path)
+	capture_campaign_state()
+	return Save.write_state({"pilot_schema":2,"campaign":campaign_state.serialize(),"checkpoint": checkpoint, "discovered": discovered, "flow_restored": flow_restored, "warp_occurred":warp_occurred, "day_seconds": day_seconds, "pending_echo":pending_echo, "released_echoes":released_echoes}, path)
+
+func capture_campaign_state() -> void:
+	campaign_state.checkpoint = checkpoint
+	campaign_state.visited = discovered.duplicate()
+	campaign_state.flags.WARP = warp_occurred
+	campaign_state.flags.FIRST_RELEASE = released_echoes.has(ENEMY_TOKEN)
+	campaign_state.day_seconds = day_seconds
+	campaign_state.released = released_echoes.duplicate()
+	campaign_state.hp = player.hp
+	campaign_state.max_hp = player.max_hp
+	campaign_state.capacity = player.capacity
+	campaign_state.energy = player.energy
+	campaign_state.heal_charges = player.heal_charges
+	campaign_state.rewind_cooldown = player.rewind.cooldown
+	campaign_state.equipped = player.weapon_id
+	player.weapon_states[player.weapon_id] = {"heat":player.heat,"locked":player.overheated,"since":player.since_shot,"cooling":player.weapon_cooling}
+	campaign_state.thermal = player.weapon_states.duplicate(true)
+
+func apply_campaign_state() -> void:
+	player.max_hp = campaign_state.max_hp
+	player.hp = campaign_state.hp
+	player.capacity = campaign_state.capacity
+	player.energy = campaign_state.energy
+	player.heal_charges = campaign_state.heal_charges
+	player.weapon_states = campaign_state.thermal.duplicate(true)
+	player.equip(campaign_state.equipped)
+	player.weapon_states = campaign_state.thermal.duplicate(true)
+	# equip() snapshots the old weapon; restore saved heat for that same weapon.
+	var thermal: Dictionary = campaign_state.thermal.get(campaign_state.equipped,{})
+	player.heat = thermal.get("heat",0.0)
+	player.overheated = thermal.get("locked",false)
+	player.since_shot = thermal.get("since",10.0)
+	player.rewind.cooldown = campaign_state.rewind_cooldown
+	player.rewind_unlocked = campaign_state.flags.get("REWIND_ACQUIRED",false)
 
 func load_progress(path: String = SAVE_PATH) -> bool:
 	for state: Dictionary in Save.read_candidates(path):
+		var version: Variant = state.get("pilot_schema",1)
+		if not (version is int or version is float) or (version != 1.0 and version != 2.0):
+			continue
 		if not POINTS.has(state.get("checkpoint", "")) or not state.get("discovered") is Dictionary or not state.get("flow_restored") is bool:
 			continue
 		var valid := true
@@ -243,8 +283,27 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 			continue
 		if not pending.is_empty() and (not pending.has("x") or not pending.has("y") or not (pending.x is float or pending.x is int) or not (pending.y is float or pending.y is int) or not is_finite(float(pending.x)) or not is_finite(float(pending.y))):
 			continue
+		if not pending.is_empty() and (float(pending.x) < 0 or float(pending.x) > camera.limit_right or float(pending.y) < camera.limit_top or float(pending.y) > camera.limit_bottom):
+			continue
 		if released.keys().any(func(key: Variant) -> bool: return key != ENEMY_TOKEN or released[key] != true):
 			continue
+		var restored_campaign = CampaignState.new()
+		if state.has("campaign"):
+			if not state.campaign is Dictionary or not restored_campaign.restore(state.campaign,POINTS.keys()):
+				continue
+			if restored_campaign.checkpoint != state.checkpoint or restored_campaign.released != released:
+				continue
+			if restored_campaign.flags.get("WARP",false) != warped or restored_campaign.flags.get("FIRST_RELEASE",false) != released.has(ENEMY_TOKEN):
+				continue
+		else:
+			# Older pilot saves had no resource snapshot. Migrate their documented
+			# starting defaults once, retaining permanent exploration and rewards.
+			restored_campaign.checkpoint = state.checkpoint
+			restored_campaign.visited = state.discovered.duplicate()
+			restored_campaign.released = released.duplicate()
+			restored_campaign.flags.WARP = warped
+			restored_campaign.flags.FIRST_RELEASE = released.has(ENEMY_TOKEN)
+		campaign_state = restored_campaign
 		checkpoint = state.checkpoint
 		warp_occurred = warped
 		pending_echo = {} if released.has(ENEMY_TOKEN) else pending.duplicate()
@@ -256,6 +315,7 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 		player.spawn = POINTS[checkpoint][0]
 		player.position = player.spawn
 		player.rewind.clear_history(player)
+		apply_campaign_state()
 		camera.reset_smoothing()
 		if is_instance_valid(bridge):
 			apply_flow()
@@ -295,3 +355,4 @@ func _blade(origin: Vector2, direction: float) -> void:
 		query.exclude = [player.get_rid()]
 		if get_world_2d().direct_space_state.intersect_ray(query).is_empty():
 			enemy.hit(18)
+

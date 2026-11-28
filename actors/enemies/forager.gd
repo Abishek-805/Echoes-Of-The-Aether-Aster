@@ -38,18 +38,23 @@ func _physics_process(dt: float) -> void:
         return
     timer -= dt
     velocity.y = minf(650,velocity.y+900*dt)
-    var distance: float = target.position.distance_to(position)
+    var distance: float = target.global_position.distance_to(global_position)
     match state:
         "patrol":
             velocity.x = 0
-            if distance < 180:
+            if distance < 180 and sees_target():
                 state = "approach"
         "approach":
-            velocity.x = signf(target.position.x-position.x)*45
+            if not sees_target():
+                velocity.x = 0
+                state = "patrol"
+                move_and_slide()
+                return
+            velocity.x = signf(target.global_position.x-global_position.x)*45
             if distance < 85:
                 state = "tell"
                 timer = 0.65
-                committed = signf(target.position.x-position.x)
+                committed = signf(target.global_position.x-global_position.x)
                 lunge_chain = 0
             elif distance > 230:
                 state = "patrol"
@@ -61,14 +66,14 @@ func _physics_process(dt: float) -> void:
                 hit_in_lunge = false
         "lunge":
             velocity.x = committed*210
-            if distance < 28 and not hit_in_lunge:
+            if distance < 28 and not hit_in_lunge and sees_target():
                 target.damage(contact_damage)
                 hit_in_lunge = true
             if timer <= 0:
                 if double_lunge and lunge_chain == 0:
                     state = "tell"
                     timer = 0.65
-                    committed = signf(target.position.x-position.x)
+                    committed = signf(target.global_position.x-global_position.x)
                     lunge_chain = 1
                 else:
                     state = "recover"
@@ -82,7 +87,16 @@ func _physics_process(dt: float) -> void:
         art.modulate = Color(1.5,1.5,0.8) if state=="tell" else Color.WHITE
     move_and_slide()
     queue_redraw()
+func sees_target() -> bool:
+    if not is_instance_valid(target):
+        return false
+    var ray := PhysicsRayQueryParameters2D.create(global_position, target.global_position, 1)
+    ray.exclude = [get_rid(), target.get_rid()]
+    return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
+
 func hit(amount: float) -> void:
+    if hp <= 0 or is_queued_for_deletion():
+        return
     hp -= amount
     if hp <= 0:
         defeated.emit(token, position)

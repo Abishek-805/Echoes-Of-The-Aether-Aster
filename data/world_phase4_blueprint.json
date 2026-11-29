@@ -1,0 +1,5429 @@
+{
+  "schema": 1,
+  "status": "shared_proposal_not_collision_geometry",
+  "basis": "V4 atlas topology, not current horizontal runtime chain",
+  "coordinate_rule": {
+    "positive_y": "down",
+    "pixel_per_atlas_unit": 128,
+    "tile_px": 16,
+    "warning": "Survey/layout seed only. Surface geometry must be authored and jump-tested before use."
+  },
+  "regions": [
+    {
+      "id": "TOW",
+      "name": "Guild Town",
+      "original_bounds_atlas": [
+        4,
+        5,
+        29,
+        24
+      ],
+      "purpose": "Terraced frontier settlement on the west cliff; the east road is the only public entrance to the sanctuary. Main street is broad and safe. Orphanage hill is reached by two short flights of steps, with a return street descending to the guild. The workshop is outdoors beneath an awning; practice targets face a stone backstop. Build the skyline before the interior spaces. Use warm clay, bronze, cloth and mossy stone. No combat, no secret boss, no mandatory currency grind. The release ceremony shows an Echo departing before any energy tutorial. Mira's orphanage has ordinary toys, laundry and a handrail at child height. Copperwings perch on roof ridges, lantern moths cluster around flowers; town NPCs move short loops rather than blocking the player. After Warp, the surface is unreachable, not destroyed; exterior remains a historical map landmark.",
+      "anchor_ids": [
+        "TOW-MEM",
+        "TOW-ORP",
+        "TOW-GUILD",
+        "TOW-YARD",
+        "TOW-EXIT"
+      ]
+    },
+    {
+      "id": "OUT",
+      "name": "Outer Wilds",
+      "original_bounds_atlas": [
+        30,
+        4,
+        69,
+        26
+      ],
+      "purpose": "A broad open-air foothill valley between the town and the sanctuary rim. The path descends to a shallow brook, then rises along a ruined aqueduct; its broken span is supported by stone piers and accessible lower recovery deck. The bell tower is visible from two distinct elevations. No deep-water swimming; fish are in a background stream or below a traversable bank. Tall grass in foreground is faded near Aster. Tutorial Forager patrols a flat clearing with a retreat route, no offscreen attack. Introduce jump and dodge in separate low-risk stretches. Use grass-top edges, dirt interior, exposed rock corner, fallen pale-alloy conduit; the path blends to cut stone over 6–10 tiles. Copperwings, Bristle Hares, Lantern Moths and Ribbonfish establish normal ecology. After Warp the entrance to town is blocked at the cut corridor; the surviving wilds remain revisitable.",
+      "anchor_ids": [
+        "OUT-TRAIL",
+        "OUT-BROOK",
+        "OUT-BELL",
+        "OUT-CACHE",
+        "OUT-AQUA"
+      ]
+    },
+    {
+      "id": "HUN",
+      "name": "Hunter's Reach",
+      "original_bounds_atlas": [
+        73,
+        4,
+        117,
+        28
+      ],
+      "purpose": "A ridgeline of wooden hunting platforms wrapped around stone spires, not a straight corridor. Split Walk forks into an upper birdwatching hide, a lower canopy trail and the main ridge. Skyhunt Tower is a viewpoint reached by staggered walkable ledges, not a new jump power. Trigger the Warp only after the player is safely beyond the cut point at Fracture Crossing: freeze input briefly for the authored scene, restore control on a stable ledge, permanently close the town route, and open the camp descent. On return the player sees broken ropes and a missing distant vista; surface communication fails. Foragers patrol ground and Rift Skitters appear only after the event. Steam vents are old human field equipment and visibly warn. Bristle Hares retreat to brush, Copperwings scatter on first shock; no repeated cutscene. Place map clue tags near branch points, not floating in empty air.",
+      "anchor_ids": [
+        "HUN-TRAIL",
+        "HUN-SPLIT",
+        "HUN-FRACT",
+        "HUN-BLIND",
+        "HUN-TOWER",
+        "HUN-DESC"
+      ]
+    },
+    {
+      "id": "CAM",
+      "name": "Old Survey Camp",
+      "original_bounds_atlas": [
+        87,
+        30,
+        119,
+        44
+      ],
+      "purpose": "A small expedition site tucked beneath the hunter ridge. Broken guy ropes, weathered tents and overturned diagnostic stands tell the story of a hurried evacuation. The main path descends from the shelter to the tent and a survey overlook. An optional high ledge holds a torn pack and has a return ramp; do not force climbing the whole ridge again. The restored map reveals an old public-maintenance passage west across the head of the valley. The gate is a mechanical route barrier, not a blank wall. P02 uses bell, split rock and camp arch as three actual visible landmarks. Keep orientation consistent across the overworld and journal. Minimal combat: one Forager patrol outside the shelter, no enemy interrupting the map UI. Rainwater drips into pans, a Copperwing may land after the Warp settles; the camp is quiet rather than fully dead.",
+      "anchor_ids": [
+        "CAM-SHELTER",
+        "CAM-TENT",
+        "CAM-CROSS",
+        "CAM-PACK",
+        "CAM-RIDGE"
+      ]
+    },
+    {
+      "id": "SLU",
+      "name": "Echo Sluice",
+      "original_bounds_atlas": [
+        5,
+        29,
+        36,
+        53
+      ],
+      "purpose": "This is the hydraulic control head of the sanctuary: gravity-fed catchment above the valves, pressure gallery below, water falling toward the garden and Echo Reservoir. Build huge arches, damp steps, a dry spillway and giant bronze wheel with a clearly walkable rim. P01 controls are geographically separated along the feeder circuit, yet all within a compact loop; walk between Root Arch, Bell Feeder and Split Stone. The final regulator displays the sequence; incorrect input clears only the command buffer, not the route or collectibles. Root Arch and Bell symbols correspond to landmarks; a relief says Root before Bell; a damaged plinth says center Split Stone last. Warden stands astride the outlet bridge, uses slams and exposed arm; bridge raises on correct flow, safe-mode unlocks exit on defeat. Spillway ladder shortcut opens after local latch; no early Warden bypass. Sluice Swifts shelter in eaves, glassfin fish and crabs appear when water resumes. No collision on decorative falling water. Pressure machinery uses visible gauge and audible warning.",
+      "anchor_ids": [
+        "SLU-ENTRY",
+        "SLU-ROOT",
+        "SLU-BELL",
+        "SLU-SPLIT",
+        "SLU-WARD",
+        "SLU-SPILL",
+        "SLU-OUTLET"
+      ]
+    },
+    {
+      "id": "ROT",
+      "name": "Rootspan",
+      "original_bounds_atlas": [
+        39,
+        28,
+        78,
+        56
+      ],
+      "purpose": "The Great Root dominates the middle of the map. Design three playable elevations: canopy branches, trunk/terrace network and underroot water service route. The root silhouette is visible from the sluice and archive balcony. Crown Fork is an early optional overlook from Hunter's Reach, but the lower bridge remains disconnected until Warden is defeated. The main route crosses Root Bridge and follows root stair terraces to Foundry Footbridge. Garden branch curves below the bridge; water is dry before Sluice and remains isolated until M06 connects the garden valve. After restoration, fish appear, pond lilies open, a float platform rises and a return path opens to Sluice. Moss Hollow is a naturally enclosed root cavity, with Titan only after Warden and local marker. No mandatory swimming, swinging, double jump or wall climbing; use broad branch tops and authored ladders or mechanical lifts. Hares, mossback grazers, moths, Copperwings, glassfin shoals, crabs and eels occupy separate habitats. Predators are not background loot. Foreground leaves frame the canopy, then fade around player and telegraphs.",
+      "anchor_ids": [
+        "ROT-BRIDGE",
+        "ROT-CANOPY",
+        "ROT-FORK",
+        "ROT-GARDEN",
+        "ROT-HOLLOW",
+        "ROT-TUNNEL",
+        "ROT-EAST"
+      ]
+    },
+    {
+      "id": "REL",
+      "name": "Reliquary Works",
+      "original_bounds_atlas": [
+        82,
+        46,
+        119,
+        64
+      ],
+      "purpose": "Old manufacturing and repair facilities built to service relics. The outer wall grows through Rootspan; roots penetrate panels before giving way to dry industrial floors. Main spine is a broad maintenance road, above it a suspended crane rail, below it a nonlethal inspection trench. P03 follows a lit source conduit up to a relay and down to a receiver; isolate dead archive spur. Service doors open from both sides after power returns. Golem Walk introduces armored guards with enough space to flank. Prism beams use one-second warnings and safe niches. A service lift climbs to the optional Storage Loft; restore its relay to open a connection back to canopy. Steam vent platforms are optional hazards with readable timing. No foundry molten floor on the mandatory route; visual furnace behind glass. Vault geckos and dust moths occupy broken wall cavities, no wildlife inside active furnaces. Use Foozle laboratory geometry mixed with pale stone and original Vaelari conduit trim.",
+      "anchor_ids": [
+        "REL-WORK",
+        "REL-RELAY",
+        "REL-GOLEM",
+        "REL-LOFT",
+        "REL-DRAIN"
+      ]
+    },
+    {
+      "id": "SUR",
+      "name": "Survey Vault",
+      "original_bounds_atlas": [
+        5,
+        59,
+        37,
+        81
+      ],
+      "purpose": "A tall archive sunk into the rock below the sluice, reached from the foundry along a high viaduct with water flowing beneath. Build monumental vertical stacks, balconies and an astrolabe-like map frame as a navigation landmark. Main path winds down through Archive Steps, across the display bridge and into the map chamber, then exits along the lower terrace. A short optional upper shelf spur contains an archive lock and a late-game return shaft. P04 requires Receiver → Archive → Anchor, taught by glyphs in previous facilities. Each plate is mounted on the same archive apparatus rather than arbitrary remote buttons. Critical map granted after correct sequence and inspection; no optional archive count. A turret watches a side stair with visible beam line; central map area safe. Dust motes, Vault Geckos in damaged upper niches, no fish or birds in sealed stacks. Muted ivory, bronze, cyan accents; transition gradually toward irregular purple geometry at lower terrace.",
+      "anchor_ids": [
+        "SUR-STEPS",
+        "SUR-DISPLAY",
+        "SUR-MAP",
+        "SUR-SHELF",
+        "SUR-LOW"
+      ]
+    },
+    {
+      "id": "WAR",
+      "name": "Warped Verge",
+      "original_bounds_atlas": [
+        42,
+        64,
+        79,
+        84
+      ],
+      "purpose": "A fractured connection zone, not an alternate planet by itself. Establish the same pale-alloy architecture from Survey Vault, then offset its repeating patterns along visible rifts. Three anchor mouths share a compact promenade: diamond pair pulses continuously; split and ring mismatches lead to short nonlethal loops returning to the same hub. P05 chooses the matching diamond. The main fold to Veraya is physically represented by an arch boundary and a distinct map glyph; the planets remain separate. M10 traces the optional anchor loop, but cannot open the Veraya shortcut without P05. Rift Skitters and occasional Fold Stalker are telegraphed; floor cracks warn before striking, no invisible walls. Rift moths cluster only near stable edges; displaced species do not instantly become a new food chain. Use suspended-looking fragments attached by traversable decks, not mandatory midair teleport. A distant view of the Reservoir explains a later service return.",
+      "anchor_ids": [
+        "WAR-LAND",
+        "WAR-JUNC",
+        "WAR-FOLD",
+        "WAR-LOOP",
+        "WAR-EDGE"
+      ]
+    },
+    {
+      "id": "VER",
+      "name": "Veraya Fold",
+      "original_bounds_atlas": [
+        84,
+        66,
+        119,
+        88
+      ],
+      "purpose": "This is physically Veraya, connected only through authored Warp throats. Distinguish modern modular steel and bolted laboratory equipment from underlying seamless Vaelari stone. Atrium opens onto an unfamiliar sky beyond a large broken observation window. Research Gallery has current measuring equipment, a named diagnostic recording without revealing Orion, and two traversable maintenance terraces. Foreign Sky is a quiet vista before the separate return fold to Eldara's memorial network. The optional Annex contains equipment and an interface reference but not the actual replacement component; that remains inaccessible until Orion's story. Prism Beetles in open niches and Silverkites outside windows, no Eldaran fish. Defective sentinels patrol lab floor and telegraph charges; no enemy in rest zone. The return fold is stable and bidirectional after P05, not a usable player teleport power. The late service alcove is visible as a one-sided shutter, not a path to the planet surface.",
+      "anchor_ids": [
+        "VER-ATRIUM",
+        "VER-GALLERY",
+        "VER-SKY",
+        "VER-ANNEX",
+        "VER-RETURN"
+      ]
+    },
+    {
+      "id": "SIL",
+      "name": "Silent Gallery",
+      "original_bounds_atlas": [
+        5,
+        87,
+        36,
+        103
+      ],
+      "purpose": "A memorial garden below the archives; enters from Veraya through a localized return fold across the map, not a literal underground corridor between planets. Pale stone, soft pink blossoms, dry paths and slow-moving light; no ordinary hostile combat on the critical route. The memory theatre uses a residual imprint of an ordinary Vaelari life, followed by Aster's childhood reflection. The player can leave after the short scene or replay the archive, no dialogue choice blocks progress. Optional Shrine is a short loop along engraved names and a recorded impression; match the name to M12. Still Garden returns to the hall via steps. Lantern moths gather at flowers, quiet small birds in open-air terraces, no wildlife in sealed memorial recess. Use open negative space, restrained music and no combat sound over the scene. This should be a pacing break, not a filler traversal section.",
+      "anchor_ids": [
+        "SIL-HALL",
+        "SIL-THEATRE",
+        "SIL-WALK",
+        "SIL-SHRINE",
+        "SIL-GARDEN"
+      ]
+    },
+    {
+      "id": "RES",
+      "name": "Echo Reservoir",
+      "original_bounds_atlas": [
+        40,
+        89,
+        79,
+        110
+      ],
+      "purpose": "A vast, partially open cistern with transparent conduits and a towering release manifold visible from several elevations. Distinguish ordinary hydraulic water from Echo channels: water flows blue-green with ripples; Echo energy travels through sealed luminous conduits; an Echo releases upward as a separate motif. Main path wraps around the basin on tiered inspection decks, never requires swimming. P06 follows source feed to three branches: vault power, release path, already-full storage. Toggle Vault ON, Release ON, Full Storage OFF; show pressure bars and arrows. After success lights stabilize and some Echo-dependent enemies leave; ordinary fish can return in physically connected water only. Colossus occupies an alignment court on a broad platform, attacks from marked folds overhead or behind, fully avoidable before Rewind. Overflow branch is optional; isolate after P06, then open return to Warped Verge from local latch. Basin minnows and filter shrimp are in water behind glass; Echo Leeches near exposed bound Echo accumulations, not fish schools. No player resource expenditure on required switches.",
+      "anchor_ids": [
+        "RES-DECK",
+        "RES-SOURCE",
+        "RES-ROUTE",
+        "RES-COURT",
+        "RES-OVER",
+        "RES-EXIT"
+      ]
+    },
+    {
+      "id": "REW",
+      "name": "Rewind Sanctuary",
+      "original_bounds_atlas": [
+        86,
+        94,
+        119,
+        112
+      ],
+      "purpose": "A protected relic complex at the end of the reservoir supply bridge. Symmetrical pale-alloy architecture, clean curved surfaces and restrained gold/cyan highlights distinguish it from hunter technology. Vestibule branches to two visible maintenance isolators left/right of Keeper Court; no extra ability to reach them. Once both are off, Keeper shield cycles expose core. Defeating Keeper opens the relic shrine. P08 verifies Sluice Flow, Survey Archive, Reservoir Release; missing indicator explains missing upstream flag. The relic was a rescue/research continuity tool, not a time machine. Aster installs it on his right forearm; immediately save. Return-Path Terrace is a local safe corridor with pad, authored shutter and latch separated by 16 tiles, exactly one continuous loaded domain; use Rewind within six seconds, switch persists, no arbitrary wall traversal. Local reset restores geometry, ability readiness and minimum EE. No wildlife inside sterile vault; calm hum and maintenance dust. Main lower exit opens after training, not by defeating an optional enemy.",
+      "anchor_ids": [
+        "REW-VEST",
+        "REW-KEEP",
+        "REW-RELIC",
+        "REW-TRAIN",
+        "REW-SERVICE"
+      ]
+    },
+    {
+      "id": "FOL",
+      "name": "Folded Depths",
+      "original_bounds_atlas": [
+        5,
+        114,
+        42,
+        139
+      ],
+      "purpose": "The deepest unstable service tunnels loop under the upper sanctuary. Terrain is layered pale rock and violet fractures, with actual solid routes visually distinct from background fragments. History Landing shows a fragment of Continuum doctrine; another record at Fold Junction names Nalora without revealing the whole catastrophe. The old archive return shaft opens after Rewind training and local latch; return cannot bypass earlier mandatory flags. One-Way Gallery contains an optional shutter pocket for M16 and a safe main bypass. P10 uses three pairs A diamond, B split diamond, C ring: visual halves and rhythmic pulses, errors show mismatch and reset only that pair. NEST is a side spur off Junction, accessible after M14 Rewind exercise; a creature destroys an Echo in the background, reinforcing ethics. Optional Rift Devourer arena is a natural hollow with retreat before engagement and retry after death. No full Warp control, no player teleport. Rift Moths flee unstable cracks, no normal birds or fish here. Sparse effects ensure spatial markers remain legible.",
+      "anchor_ids": [
+        "FOL-LAND",
+        "FOL-ONE",
+        "FOL-JUNC",
+        "FOL-NEST",
+        "FOL-RIDGE"
+      ]
+    },
+    {
+      "id": "FIN",
+      "name": "Final Approach",
+      "original_bounds_atlas": [
+        46,
+        116,
+        86,
+        140
+      ],
+      "purpose": "Monumental converging architecture. Three stabilizers are integrated into a single multi-level service viaduct: one on western flank, one up a lift, one on lower deck. The player can visit them in any order via an actual loop and returns to Anchor Control. Restore all three, open safe release line, then energize receiver. Each device has a visual link toward the gate and numbered/shape status on the journal; do not require remembering arbitrary order. Main platforms have solid rails, safe lift landings and marked spatial hazards. Optional Service Niche branches from upper terrace near Last Rest; align a conduit for the Resonator, never required for boss. Last Rest is quiet and near final approach, with safe short retry to Guardian. A huge gate silhouette fills background as alignment completes. Sparse Prism Beetles in outer cracks only, no ordinary flora in active containment. Art switches from fractured chaos to monumental symmetry; violet marks remain in cracks, proving the local repair is partial.",
+      "anchor_ids": [
+        "FIN-WALK",
+        "FIN-A",
+        "FIN-B",
+        "FIN-C",
+        "FIN-CTRL",
+        "FIN-REST",
+        "FIN-NICHE"
+      ]
+    },
+    {
+      "id": "GAT",
+      "name": "Warp-Broken Gate",
+      "original_bounds_atlas": [
+        90,
+        121,
+        121,
+        145
+      ],
+      "purpose": "A colossal gate at the farthest edge of the accessible sanctuary, approached through a broad containment court. The Last Custodian is a machine trying to protect the passage, not the trilogy villain. Arena seals only after safe entry; all attack zones are signaled; defeat releases a stored reserve source and opens gate approach. Aster inspects broken remote interface and sees the transit alignment fail; physical destination cannot be reached, no hidden alternative exit. Gate is visibly broken before interaction; journal labels it irreparable by Aster. P12 uses Guardian reserve source, isolate failed transit load, connect beacon and confirm distress packet. Player EE not spent. Beacon unlocks safe Refuge Terrace; Aster sets camp and ending follows. No active combat after the court, no ambient animals in sealed machinery; dust and a few quiet distant lights. End screen offers continue from final refuge with return paths to accessible sanctuary, not an alternative escape; post-credits Orion receives signal. Keep the view of the massive gate from earlier regions consistent.",
+      "anchor_ids": [
+        "GAT-ARENA",
+        "GAT-GATE",
+        "GAT-BEACON",
+        "GAT-REFUGE"
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "TOW-MEM",
+      "region": "TOW",
+      "position_px": [
+        896,
+        1920
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          120.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "TOW-ORP",
+      "region": "TOW",
+      "position_px": [
+        1408,
+        1024
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "TOW-GUILD",
+      "region": "TOW",
+      "position_px": [
+        2048,
+        1792
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          440.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "TOW-YARD",
+      "region": "TOW",
+      "position_px": [
+        2816,
+        2304
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          780.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "TOW-EXIT",
+      "region": "TOW",
+      "position_px": [
+        3584,
+        2176
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "OUT-TRAIL",
+      "region": "OUT",
+      "position_px": [
+        4224,
+        2176
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          1260.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "OUT-BROOK",
+      "region": "OUT",
+      "position_px": [
+        5248,
+        2816
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          1900.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "OUT-BELL",
+      "region": "OUT",
+      "position_px": [
+        7040,
+        1536
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          2420.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "OUT-CACHE",
+      "region": "OUT",
+      "position_px": [
+        6272,
+        768
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "OUT-AQUA",
+      "region": "OUT",
+      "position_px": [
+        8320,
+        2560
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          2920.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "HUN-TRAIL",
+      "region": "HUN",
+      "position_px": [
+        9600,
+        2560
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          3380.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "HUN-SPLIT",
+      "region": "HUN",
+      "position_px": [
+        10624,
+        1920
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "HUN-FRACT",
+      "region": "HUN",
+      "position_px": [
+        12032,
+        2304
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "HUN-BLIND",
+      "region": "HUN",
+      "position_px": [
+        11136,
+        768
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "HUN-TOWER",
+      "region": "HUN",
+      "position_px": [
+        13952,
+        1024
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          4080.0,
+          68.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "HUN-DESC",
+      "region": "HUN",
+      "position_px": [
+        14208,
+        3328
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "CAM-SHELTER",
+      "region": "CAM",
+      "position_px": [
+        14080,
+        4224
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          4820.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "CAM-TENT",
+      "region": "CAM",
+      "position_px": [
+        13184,
+        4736
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "CAM-CROSS",
+      "region": "CAM",
+      "position_px": [
+        12032,
+        4992
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "CAM-PACK",
+      "region": "CAM",
+      "position_px": [
+        14720,
+        5376
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "CAM-RIDGE",
+      "region": "CAM",
+      "position_px": [
+        11264,
+        4096
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-ENTRY",
+      "region": "SLU",
+      "position_px": [
+        3584,
+        3968
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-ROOT",
+      "region": "SLU",
+      "position_px": [
+        2816,
+        4736
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-BELL",
+      "region": "SLU",
+      "position_px": [
+        4096,
+        4992
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-SPLIT",
+      "region": "SLU",
+      "position_px": [
+        3072,
+        5888
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-WARD",
+      "region": "SLU",
+      "position_px": [
+        1792,
+        6016
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-SPILL",
+      "region": "SLU",
+      "position_px": [
+        1024,
+        4352
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SLU-OUTLET",
+      "region": "SLU",
+      "position_px": [
+        4352,
+        6400
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "ROT-BRIDGE",
+      "region": "ROT",
+      "position_px": [
+        5376,
+        6144
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "ROT-CANOPY",
+      "region": "ROT",
+      "position_px": [
+        6528,
+        4480
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          9050.0,
+          220.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "ROT-FORK",
+      "region": "ROT",
+      "position_px": [
+        8320,
+        4096
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "ROT-GARDEN",
+      "region": "ROT",
+      "position_px": [
+        7168,
+        6528
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          9960.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "ROT-HOLLOW",
+      "region": "ROT",
+      "position_px": [
+        8960,
+        6144
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "ROT-TUNNEL",
+      "region": "ROT",
+      "position_px": [
+        5888,
+        7040
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "ROT-EAST",
+      "region": "ROT",
+      "position_px": [
+        9728,
+        6784
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REL-WORK",
+      "region": "REL",
+      "position_px": [
+        10752,
+        6912
+      ],
+      "baseline_runtime": {
+        "position_px": [
+          10900.0,
+          282.0
+        ],
+        "source": "world/continuous_world.gd"
+      }
+    },
+    {
+      "id": "REL-RELAY",
+      "region": "REL",
+      "position_px": [
+        12032,
+        6272
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REL-GOLEM",
+      "region": "REL",
+      "position_px": [
+        13696,
+        6912
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REL-LOFT",
+      "region": "REL",
+      "position_px": [
+        14208,
+        5888
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REL-DRAIN",
+      "region": "REL",
+      "position_px": [
+        11264,
+        7936
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SUR-STEPS",
+      "region": "SUR",
+      "position_px": [
+        4352,
+        7936
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SUR-DISPLAY",
+      "region": "SUR",
+      "position_px": [
+        2816,
+        8320
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SUR-MAP",
+      "region": "SUR",
+      "position_px": [
+        1792,
+        9216
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SUR-SHELF",
+      "region": "SUR",
+      "position_px": [
+        1024,
+        8192
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SUR-LOW",
+      "region": "SUR",
+      "position_px": [
+        3968,
+        10112
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "WAR-LAND",
+      "region": "WAR",
+      "position_px": [
+        5504,
+        10112
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "WAR-JUNC",
+      "region": "WAR",
+      "position_px": [
+        7168,
+        9344
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "WAR-FOLD",
+      "region": "WAR",
+      "position_px": [
+        9600,
+        9344
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "WAR-LOOP",
+      "region": "WAR",
+      "position_px": [
+        7936,
+        8320
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "WAR-EDGE",
+      "region": "WAR",
+      "position_px": [
+        6144,
+        10624
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "VER-ATRIUM",
+      "region": "VER",
+      "position_px": [
+        11008,
+        9344
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "VER-GALLERY",
+      "region": "VER",
+      "position_px": [
+        12672,
+        8960
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "VER-SKY",
+      "region": "VER",
+      "position_px": [
+        14464,
+        9600
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "VER-ANNEX",
+      "region": "VER",
+      "position_px": [
+        13440,
+        10752
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "VER-RETURN",
+      "region": "VER",
+      "position_px": [
+        11264,
+        10880
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SIL-HALL",
+      "region": "SIL",
+      "position_px": [
+        3712,
+        11392
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SIL-THEATRE",
+      "region": "SIL",
+      "position_px": [
+        2432,
+        12032
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SIL-WALK",
+      "region": "SIL",
+      "position_px": [
+        4096,
+        12928
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SIL-SHRINE",
+      "region": "SIL",
+      "position_px": [
+        1152,
+        12672
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "SIL-GARDEN",
+      "region": "SIL",
+      "position_px": [
+        1280,
+        11392
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-DECK",
+      "region": "RES",
+      "position_px": [
+        5376,
+        12928
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-SOURCE",
+      "region": "RES",
+      "position_px": [
+        6528,
+        12032
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-ROUTE",
+      "region": "RES",
+      "position_px": [
+        7552,
+        12928
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-COURT",
+      "region": "RES",
+      "position_px": [
+        9344,
+        12672
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-OVER",
+      "region": "RES",
+      "position_px": [
+        6144,
+        13824
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "RES-EXIT",
+      "region": "RES",
+      "position_px": [
+        9984,
+        13568
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REW-VEST",
+      "region": "REW",
+      "position_px": [
+        11264,
+        13312
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REW-KEEP",
+      "region": "REW",
+      "position_px": [
+        12672,
+        12800
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REW-RELIC",
+      "region": "REW",
+      "position_px": [
+        14208,
+        12672
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REW-TRAIN",
+      "region": "REW",
+      "position_px": [
+        13312,
+        13952
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "REW-SERVICE",
+      "region": "REW",
+      "position_px": [
+        11392,
+        14336
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FOL-LAND",
+      "region": "FOL",
+      "position_px": [
+        4864,
+        14848
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FOL-ONE",
+      "region": "FOL",
+      "position_px": [
+        3200,
+        15744
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FOL-JUNC",
+      "region": "FOL",
+      "position_px": [
+        1920,
+        16512
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FOL-NEST",
+      "region": "FOL",
+      "position_px": [
+        1024,
+        17408
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FOL-RIDGE",
+      "region": "FOL",
+      "position_px": [
+        4736,
+        17280
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-WALK",
+      "region": "FIN",
+      "position_px": [
+        6144,
+        17280
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-A",
+      "region": "FIN",
+      "position_px": [
+        6912,
+        16128
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-B",
+      "region": "FIN",
+      "position_px": [
+        8320,
+        15104
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-C",
+      "region": "FIN",
+      "position_px": [
+        8704,
+        17408
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-CTRL",
+      "region": "FIN",
+      "position_px": [
+        9728,
+        16384
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-REST",
+      "region": "FIN",
+      "position_px": [
+        10752,
+        16768
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "FIN-NICHE",
+      "region": "FIN",
+      "position_px": [
+        10496,
+        15232
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "GAT-ARENA",
+      "region": "GAT",
+      "position_px": [
+        11904,
+        16768
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "GAT-GATE",
+      "region": "GAT",
+      "position_px": [
+        13952,
+        16512
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "GAT-BEACON",
+      "region": "GAT",
+      "position_px": [
+        14848,
+        17408
+      ],
+      "baseline_runtime": null
+    },
+    {
+      "id": "GAT-REFUGE",
+      "region": "GAT",
+      "position_px": [
+        13440,
+        18176
+      ],
+      "baseline_runtime": null
+    }
+  ],
+  "connections": [
+    {
+      "id": "PATH-001",
+      "a": "TOW-MEM",
+      "b": "TOW-GUILD",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Broad public street and fountain terraces",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          7,
+          15
+        ],
+        [
+          16,
+          14
+        ]
+      ],
+      "atlas_length": 9.1,
+      "nominal_tiles": 146,
+      "proposed_polyline_px": [
+        [
+          896,
+          1920
+        ],
+        [
+          2048,
+          1792
+        ]
+      ]
+    },
+    {
+      "id": "PATH-002",
+      "a": "TOW-MEM",
+      "b": "TOW-ORP",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Orphanage hill staircase with roof vista",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          7,
+          15
+        ],
+        [
+          11,
+          8
+        ]
+      ],
+      "atlas_length": 8.1,
+      "nominal_tiles": 130,
+      "proposed_polyline_px": [
+        [
+          896,
+          1920
+        ],
+        [
+          1408,
+          1024
+        ]
+      ]
+    },
+    {
+      "id": "PATH-003",
+      "a": "TOW-ORP",
+      "b": "TOW-GUILD",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Descending public alley",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          11,
+          8
+        ],
+        [
+          16,
+          14
+        ]
+      ],
+      "atlas_length": 7.8,
+      "nominal_tiles": 125,
+      "proposed_polyline_px": [
+        [
+          1408,
+          1024
+        ],
+        [
+          2048,
+          1792
+        ]
+      ]
+    },
+    {
+      "id": "PATH-004",
+      "a": "TOW-GUILD",
+      "b": "TOW-YARD",
+      "kind": "main",
+      "requires": [
+        "BRIEFED"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Market ramp to artificer",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          16,
+          14
+        ],
+        [
+          22,
+          18
+        ]
+      ],
+      "atlas_length": 7.2,
+      "nominal_tiles": 115,
+      "proposed_polyline_px": [
+        [
+          2048,
+          1792
+        ],
+        [
+          2816,
+          2304
+        ]
+      ]
+    },
+    {
+      "id": "PATH-005",
+      "a": "TOW-YARD",
+      "b": "TOW-EXIT",
+      "kind": "main",
+      "requires": [
+        "TUTORIAL_DONE"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "East road",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          22,
+          18
+        ],
+        [
+          28,
+          17
+        ]
+      ],
+      "atlas_length": 6.1,
+      "nominal_tiles": 98,
+      "proposed_polyline_px": [
+        [
+          2816,
+          2304
+        ],
+        [
+          3584,
+          2176
+        ]
+      ]
+    },
+    {
+      "id": "PATH-006",
+      "a": "TOW-EXIT",
+      "b": "OUT-TRAIL",
+      "kind": "main",
+      "requires": [
+        "TUTORIAL_DONE"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Surface passage physically cut by Warp; persistent closure",
+      "opens": [],
+      "direction": "both",
+      "blocked": [
+        "WARP"
+      ],
+      "atlas_polyline": [
+        [
+          28,
+          17
+        ],
+        [
+          33,
+          17
+        ]
+      ],
+      "atlas_length": 5.0,
+      "nominal_tiles": 80,
+      "proposed_polyline_px": [
+        [
+          3584,
+          2176
+        ],
+        [
+          4224,
+          2176
+        ]
+      ]
+    },
+    {
+      "id": "PATH-007",
+      "a": "OUT-TRAIL",
+      "b": "OUT-BROOK",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Downhill meadow and recovery bank",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          33,
+          17
+        ],
+        [
+          41,
+          22
+        ]
+      ],
+      "atlas_length": 9.4,
+      "nominal_tiles": 150,
+      "proposed_polyline_px": [
+        [
+          4224,
+          2176
+        ],
+        [
+          5248,
+          2816
+        ]
+      ]
+    },
+    {
+      "id": "PATH-008",
+      "a": "OUT-BROOK",
+      "b": "OUT-BELL",
+      "kind": "main",
+      "requires": [
+        "FIRST_RELEASE"
+      ],
+      "mode": "terraces",
+      "via": [
+        [
+          46,
+          20
+        ],
+        [
+          50,
+          15
+        ]
+      ],
+      "desc": "Broken aqueduct climbs by stairs and 2-tile ledges",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          41,
+          22
+        ],
+        [
+          46,
+          20
+        ],
+        [
+          50,
+          15
+        ],
+        [
+          55,
+          12
+        ]
+      ],
+      "atlas_length": 17.6,
+      "nominal_tiles": 282,
+      "proposed_polyline_px": [
+        [
+          5248,
+          2816
+        ],
+        [
+          5888,
+          2560
+        ],
+        [
+          6400,
+          1920
+        ],
+        [
+          7040,
+          1536
+        ]
+      ]
+    },
+    {
+      "id": "PATH-009",
+      "a": "OUT-BELL",
+      "b": "OUT-CACHE",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Source sign near hidden rock cache, M02 local latch",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          55,
+          12
+        ],
+        [
+          49,
+          6
+        ]
+      ],
+      "atlas_length": 8.5,
+      "nominal_tiles": 136,
+      "proposed_polyline_px": [
+        [
+          7040,
+          1536
+        ],
+        [
+          6272,
+          768
+        ]
+      ]
+    },
+    {
+      "id": "PATH-010",
+      "a": "OUT-CACHE",
+      "b": "OUT-TRAIL",
+      "kind": "branch",
+      "requires": [
+        "CACHE_OPEN"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Return trail behind grassy rock; cache route not mandatory",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          49,
+          6
+        ],
+        [
+          33,
+          17
+        ]
+      ],
+      "atlas_length": 19.4,
+      "nominal_tiles": 310,
+      "proposed_polyline_px": [
+        [
+          6272,
+          768
+        ],
+        [
+          4224,
+          2176
+        ]
+      ]
+    },
+    {
+      "id": "PATH-011",
+      "a": "OUT-BELL",
+      "b": "OUT-AQUA",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Stone aqueduct rim, no mandatory long gap",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          55,
+          12
+        ],
+        [
+          65,
+          20
+        ]
+      ],
+      "atlas_length": 12.8,
+      "nominal_tiles": 205,
+      "proposed_polyline_px": [
+        [
+          7040,
+          1536
+        ],
+        [
+          8320,
+          2560
+        ]
+      ]
+    },
+    {
+      "id": "PATH-012",
+      "a": "OUT-AQUA",
+      "b": "HUN-TRAIL",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Rooted natural transition; scout ropes become hunter structures",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          65,
+          20
+        ],
+        [
+          75,
+          20
+        ]
+      ],
+      "atlas_length": 10.0,
+      "nominal_tiles": 160,
+      "proposed_polyline_px": [
+        [
+          8320,
+          2560
+        ],
+        [
+          9600,
+          2560
+        ]
+      ]
+    },
+    {
+      "id": "PATH-013",
+      "a": "HUN-TRAIL",
+      "b": "HUN-SPLIT",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Ridge switchback and tree deck",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          75,
+          20
+        ],
+        [
+          83,
+          15
+        ]
+      ],
+      "atlas_length": 9.4,
+      "nominal_tiles": 150,
+      "proposed_polyline_px": [
+        [
+          9600,
+          2560
+        ],
+        [
+          10624,
+          1920
+        ]
+      ]
+    },
+    {
+      "id": "PATH-014",
+      "a": "HUN-SPLIT",
+      "b": "HUN-BLIND",
+      "kind": "branch",
+      "requires": [],
+      "mode": "ladder",
+      "via": [],
+      "desc": "Three cloth trail markers, M03",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          83,
+          15
+        ],
+        [
+          87,
+          6
+        ]
+      ],
+      "atlas_length": 9.8,
+      "nominal_tiles": 157,
+      "proposed_polyline_px": [
+        [
+          10624,
+          1920
+        ],
+        [
+          11136,
+          768
+        ]
+      ]
+    },
+    {
+      "id": "PATH-015",
+      "a": "HUN-BLIND",
+      "b": "HUN-TOWER",
+      "kind": "branch",
+      "requires": [],
+      "mode": "terraces",
+      "via": [
+        [
+          99,
+          5
+        ]
+      ],
+      "desc": "Upper ridge view of distant Bell; no shortcut to post-Warp camp before event",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          87,
+          6
+        ],
+        [
+          99,
+          5
+        ],
+        [
+          109,
+          8
+        ]
+      ],
+      "atlas_length": 22.5,
+      "nominal_tiles": 360,
+      "proposed_polyline_px": [
+        [
+          11136,
+          768
+        ],
+        [
+          12672,
+          640
+        ],
+        [
+          13952,
+          1024
+        ]
+      ]
+    },
+    {
+      "id": "PATH-016",
+      "a": "HUN-TOWER",
+      "b": "HUN-FRACT",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Descend to fracture trigger",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          109,
+          8
+        ],
+        [
+          94,
+          18
+        ]
+      ],
+      "atlas_length": 18.0,
+      "nominal_tiles": 288,
+      "proposed_polyline_px": [
+        [
+          13952,
+          1024
+        ],
+        [
+          12032,
+          2304
+        ]
+      ]
+    },
+    {
+      "id": "PATH-017",
+      "a": "HUN-SPLIT",
+      "b": "HUN-FRACT",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Main ridge bridge, authored Warp trigger",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          83,
+          15
+        ],
+        [
+          94,
+          18
+        ]
+      ],
+      "atlas_length": 11.4,
+      "nominal_tiles": 182,
+      "proposed_polyline_px": [
+        [
+          10624,
+          1920
+        ],
+        [
+          12032,
+          2304
+        ]
+      ]
+    },
+    {
+      "id": "PATH-018",
+      "a": "HUN-FRACT",
+      "b": "HUN-DESC",
+      "kind": "main",
+      "requires": [
+        "WARP"
+      ],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Stable downhill switchback revealed after fracture",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          94,
+          18
+        ],
+        [
+          111,
+          26
+        ]
+      ],
+      "atlas_length": 18.8,
+      "nominal_tiles": 301,
+      "proposed_polyline_px": [
+        [
+          12032,
+          2304
+        ],
+        [
+          14208,
+          3328
+        ]
+      ]
+    },
+    {
+      "id": "PATH-019",
+      "a": "HUN-DESC",
+      "b": "CAM-SHELTER",
+      "kind": "main",
+      "requires": [
+        "WARP"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Camp trail down the cliff",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          111,
+          26
+        ],
+        [
+          110,
+          33
+        ]
+      ],
+      "atlas_length": 7.1,
+      "nominal_tiles": 114,
+      "proposed_polyline_px": [
+        [
+          14208,
+          3328
+        ],
+        [
+          14080,
+          4224
+        ]
+      ]
+    },
+    {
+      "id": "PATH-020",
+      "a": "HUN-SPLIT",
+      "b": "ROT-FORK",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [
+        [
+          78,
+          27
+        ],
+        [
+          71,
+          28
+        ]
+      ],
+      "desc": "Early upper canopy overlook; no descent to lower Rootspan until Warden",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          83,
+          15
+        ],
+        [
+          78,
+          27
+        ],
+        [
+          71,
+          28
+        ],
+        [
+          65,
+          32
+        ]
+      ],
+      "atlas_length": 27.3,
+      "nominal_tiles": 437,
+      "proposed_polyline_px": [
+        [
+          10624,
+          1920
+        ],
+        [
+          9984,
+          3456
+        ],
+        [
+          9088,
+          3584
+        ],
+        [
+          8320,
+          4096
+        ]
+      ]
+    },
+    {
+      "id": "PATH-021",
+      "a": "CAM-SHELTER",
+      "b": "CAM-TENT",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Sheltered camp terraces",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          110,
+          33
+        ],
+        [
+          103,
+          37
+        ]
+      ],
+      "atlas_length": 8.1,
+      "nominal_tiles": 130,
+      "proposed_polyline_px": [
+        [
+          14080,
+          4224
+        ],
+        [
+          13184,
+          4736
+        ]
+      ]
+    },
+    {
+      "id": "PATH-022",
+      "a": "CAM-TENT",
+      "b": "CAM-CROSS",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Survey board with direct sightline to landmarks",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          103,
+          37
+        ],
+        [
+          94,
+          39
+        ]
+      ],
+      "atlas_length": 9.2,
+      "nominal_tiles": 147,
+      "proposed_polyline_px": [
+        [
+          13184,
+          4736
+        ],
+        [
+          12032,
+          4992
+        ]
+      ]
+    },
+    {
+      "id": "PATH-023",
+      "a": "CAM-SHELTER",
+      "b": "CAM-PACK",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Optional lost pack ledge, M04",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          110,
+          33
+        ],
+        [
+          115,
+          42
+        ]
+      ],
+      "atlas_length": 10.3,
+      "nominal_tiles": 165,
+      "proposed_polyline_px": [
+        [
+          14080,
+          4224
+        ],
+        [
+          14720,
+          5376
+        ]
+      ]
+    },
+    {
+      "id": "PATH-024",
+      "a": "CAM-PACK",
+      "b": "CAM-TENT",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Recovery slope around camp",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          115,
+          42
+        ],
+        [
+          103,
+          37
+        ]
+      ],
+      "atlas_length": 13.0,
+      "nominal_tiles": 208,
+      "proposed_polyline_px": [
+        [
+          14720,
+          5376
+        ],
+        [
+          13184,
+          4736
+        ]
+      ]
+    },
+    {
+      "id": "PATH-025",
+      "a": "CAM-CROSS",
+      "b": "CAM-RIDGE",
+      "kind": "main",
+      "requires": [
+        "MAP_ALIGNED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Old maintenance barrier opens after map alignment",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          94,
+          39
+        ],
+        [
+          88,
+          32
+        ]
+      ],
+      "atlas_length": 9.2,
+      "nominal_tiles": 147,
+      "proposed_polyline_px": [
+        [
+          12032,
+          4992
+        ],
+        [
+          11264,
+          4096
+        ]
+      ]
+    },
+    {
+      "id": "PATH-026",
+      "a": "CAM-RIDGE",
+      "b": "SLU-ENTRY",
+      "kind": "main",
+      "requires": [
+        "MAP_ALIGNED"
+      ],
+      "mode": "viaduct",
+      "via": [
+        [
+          82,
+          30
+        ],
+        [
+          78,
+          26
+        ],
+        [
+          37,
+          26
+        ],
+        [
+          31,
+          28
+        ]
+      ],
+      "desc": "Upper catchment viaduct; scenic connection above Rootspan, no downward access except authored stairs",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          88,
+          32
+        ],
+        [
+          82,
+          30
+        ],
+        [
+          78,
+          26
+        ],
+        [
+          37,
+          26
+        ],
+        [
+          31,
+          28
+        ],
+        [
+          28,
+          31
+        ]
+      ],
+      "atlas_length": 63.5,
+      "nominal_tiles": 1016,
+      "proposed_polyline_px": [
+        [
+          11264,
+          4096
+        ],
+        [
+          10496,
+          3840
+        ],
+        [
+          9984,
+          3328
+        ],
+        [
+          4736,
+          3328
+        ],
+        [
+          3968,
+          3584
+        ],
+        [
+          3584,
+          3968
+        ]
+      ]
+    },
+    {
+      "id": "PATH-027",
+      "a": "SLU-ENTRY",
+      "b": "SLU-ROOT",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Dry feeder staircase",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          28,
+          31
+        ],
+        [
+          22,
+          37
+        ]
+      ],
+      "atlas_length": 8.5,
+      "nominal_tiles": 136,
+      "proposed_polyline_px": [
+        [
+          3584,
+          3968
+        ],
+        [
+          2816,
+          4736
+        ]
+      ]
+    },
+    {
+      "id": "PATH-028",
+      "a": "SLU-ENTRY",
+      "b": "SLU-BELL",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Upper feeder route under bell label",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          28,
+          31
+        ],
+        [
+          32,
+          39
+        ]
+      ],
+      "atlas_length": 8.9,
+      "nominal_tiles": 142,
+      "proposed_polyline_px": [
+        [
+          3584,
+          3968
+        ],
+        [
+          4096,
+          4992
+        ]
+      ]
+    },
+    {
+      "id": "PATH-029",
+      "a": "SLU-ROOT",
+      "b": "SLU-SPLIT",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Root feeder descends to central command regulator",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          22,
+          37
+        ],
+        [
+          24,
+          46
+        ]
+      ],
+      "atlas_length": 9.2,
+      "nominal_tiles": 147,
+      "proposed_polyline_px": [
+        [
+          2816,
+          4736
+        ],
+        [
+          3072,
+          5888
+        ]
+      ]
+    },
+    {
+      "id": "PATH-030",
+      "a": "SLU-BELL",
+      "b": "SLU-SPLIT",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Bell feeder descends to central command regulator",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          32,
+          39
+        ],
+        [
+          24,
+          46
+        ]
+      ],
+      "atlas_length": 10.6,
+      "nominal_tiles": 170,
+      "proposed_polyline_px": [
+        [
+          4096,
+          4992
+        ],
+        [
+          3072,
+          5888
+        ]
+      ]
+    },
+    {
+      "id": "PATH-031",
+      "a": "SLU-SPLIT",
+      "b": "SLU-WARD",
+      "kind": "main",
+      "requires": [
+        "SLUICE_OPEN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Raised bridge into Warden territory",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          24,
+          46
+        ],
+        [
+          14,
+          47
+        ]
+      ],
+      "atlas_length": 10.0,
+      "nominal_tiles": 160,
+      "proposed_polyline_px": [
+        [
+          3072,
+          5888
+        ],
+        [
+          1792,
+          6016
+        ]
+      ]
+    },
+    {
+      "id": "PATH-032",
+      "a": "SLU-WARD",
+      "b": "SLU-OUTLET",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "viaduct",
+      "via": [
+        [
+          14,
+          52
+        ],
+        [
+          31,
+          52
+        ]
+      ],
+      "desc": "Lower spill channel promenade beyond Warden; barrier locked until safe mode",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          14,
+          47
+        ],
+        [
+          14,
+          52
+        ],
+        [
+          31,
+          52
+        ],
+        [
+          34,
+          50
+        ]
+      ],
+      "atlas_length": 25.6,
+      "nominal_tiles": 410,
+      "proposed_polyline_px": [
+        [
+          1792,
+          6016
+        ],
+        [
+          1792,
+          6656
+        ],
+        [
+          3968,
+          6656
+        ],
+        [
+          4352,
+          6400
+        ]
+      ]
+    },
+    {
+      "id": "PATH-033",
+      "a": "SLU-OUTLET",
+      "b": "ROT-BRIDGE",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Water channel becomes root bridge",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          34,
+          50
+        ],
+        [
+          42,
+          48
+        ]
+      ],
+      "atlas_length": 8.2,
+      "nominal_tiles": 131,
+      "proposed_polyline_px": [
+        [
+          4352,
+          6400
+        ],
+        [
+          5376,
+          6144
+        ]
+      ]
+    },
+    {
+      "id": "PATH-034",
+      "a": "SLU-ENTRY",
+      "b": "SLU-SPILL",
+      "kind": "branch",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Upper spillway catwalk; optional local valve after P01",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          28,
+          31
+        ],
+        [
+          8,
+          34
+        ]
+      ],
+      "atlas_length": 20.2,
+      "nominal_tiles": 323,
+      "proposed_polyline_px": [
+        [
+          3584,
+          3968
+        ],
+        [
+          1024,
+          4352
+        ]
+      ]
+    },
+    {
+      "id": "PATH-035",
+      "a": "SLU-SPILL",
+      "b": "HUN-SPLIT",
+      "kind": "shortcut",
+      "requires": [
+        "SLUICE_OPEN",
+        "SPILL_OPEN"
+      ],
+      "mode": "lift",
+      "via": [
+        [
+          8,
+          28
+        ],
+        [
+          14,
+          25
+        ],
+        [
+          70,
+          25
+        ],
+        [
+          77,
+          21
+        ]
+      ],
+      "desc": "S01 catchment ladder and service ledge; separate deck above ridge viaduct",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          8,
+          34
+        ],
+        [
+          8,
+          28
+        ],
+        [
+          14,
+          25
+        ],
+        [
+          70,
+          25
+        ],
+        [
+          77,
+          21
+        ],
+        [
+          83,
+          15
+        ]
+      ],
+      "atlas_length": 85.3,
+      "nominal_tiles": 1365,
+      "proposed_polyline_px": [
+        [
+          1024,
+          4352
+        ],
+        [
+          1024,
+          3584
+        ],
+        [
+          1792,
+          3200
+        ],
+        [
+          8960,
+          3200
+        ],
+        [
+          9856,
+          2688
+        ],
+        [
+          10624,
+          1920
+        ]
+      ]
+    },
+    {
+      "id": "PATH-036",
+      "a": "ROT-BRIDGE",
+      "b": "ROT-CANOPY",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Roots with authored stair terraces and safe lift",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          42,
+          48
+        ],
+        [
+          51,
+          35
+        ]
+      ],
+      "atlas_length": 15.8,
+      "nominal_tiles": 253,
+      "proposed_polyline_px": [
+        [
+          5376,
+          6144
+        ],
+        [
+          6528,
+          4480
+        ]
+      ]
+    },
+    {
+      "id": "PATH-037",
+      "a": "ROT-CANOPY",
+      "b": "ROT-FORK",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Connects early overlook to main trunk only after bridge is safe",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          51,
+          35
+        ],
+        [
+          65,
+          32
+        ]
+      ],
+      "atlas_length": 14.3,
+      "nominal_tiles": 229,
+      "proposed_polyline_px": [
+        [
+          6528,
+          4480
+        ],
+        [
+          8320,
+          4096
+        ]
+      ]
+    },
+    {
+      "id": "PATH-038",
+      "a": "ROT-BRIDGE",
+      "b": "ROT-GARDEN",
+      "kind": "branch",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Lower roots descend toward garden valve M06",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          42,
+          48
+        ],
+        [
+          56,
+          51
+        ]
+      ],
+      "atlas_length": 14.3,
+      "nominal_tiles": 229,
+      "proposed_polyline_px": [
+        [
+          5376,
+          6144
+        ],
+        [
+          7168,
+          6528
+        ]
+      ]
+    },
+    {
+      "id": "PATH-039",
+      "a": "ROT-GARDEN",
+      "b": "ROT-TUNNEL",
+      "kind": "branch",
+      "requires": [
+        "GARDEN_RESTORED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Restored float deck gives access to underroot service",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          56,
+          51
+        ],
+        [
+          46,
+          55
+        ]
+      ],
+      "atlas_length": 10.8,
+      "nominal_tiles": 173,
+      "proposed_polyline_px": [
+        [
+          7168,
+          6528
+        ],
+        [
+          5888,
+          7040
+        ]
+      ]
+    },
+    {
+      "id": "PATH-040",
+      "a": "ROT-TUNNEL",
+      "b": "SLU-SPLIT",
+      "kind": "shortcut",
+      "requires": [
+        "GARDEN_RESTORED",
+        "WARDEN_DOWN"
+      ],
+      "mode": "viaduct",
+      "via": [
+        [
+          39,
+          57
+        ],
+        [
+          26,
+          54
+        ]
+      ],
+      "desc": "S02 service tunnel, safe bilateral return",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          46,
+          55
+        ],
+        [
+          39,
+          57
+        ],
+        [
+          26,
+          54
+        ],
+        [
+          24,
+          46
+        ]
+      ],
+      "atlas_length": 28.9,
+      "nominal_tiles": 462,
+      "proposed_polyline_px": [
+        [
+          5888,
+          7040
+        ],
+        [
+          4992,
+          7296
+        ],
+        [
+          3328,
+          6912
+        ],
+        [
+          3072,
+          5888
+        ]
+      ]
+    },
+    {
+      "id": "PATH-041",
+      "a": "ROT-CANOPY",
+      "b": "ROT-HOLLOW",
+      "kind": "branch",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Marked hollow entry, optional Titan trigger",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          51,
+          35
+        ],
+        [
+          70,
+          48
+        ]
+      ],
+      "atlas_length": 23.0,
+      "nominal_tiles": 368,
+      "proposed_polyline_px": [
+        [
+          6528,
+          4480
+        ],
+        [
+          8960,
+          6144
+        ]
+      ]
+    },
+    {
+      "id": "PATH-042",
+      "a": "ROT-GARDEN",
+      "b": "ROT-HOLLOW",
+      "kind": "branch",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Lower root loop, retreat permitted before arena seal",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          56,
+          51
+        ],
+        [
+          70,
+          48
+        ]
+      ],
+      "atlas_length": 14.3,
+      "nominal_tiles": 229,
+      "proposed_polyline_px": [
+        [
+          7168,
+          6528
+        ],
+        [
+          8960,
+          6144
+        ]
+      ]
+    },
+    {
+      "id": "PATH-043",
+      "a": "ROT-CANOPY",
+      "b": "ROT-EAST",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "terraces",
+      "via": [
+        [
+          61,
+          42
+        ],
+        [
+          73,
+          42
+        ]
+      ],
+      "desc": "High trunk traverse to foundry bridge, separate from Titan arena",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          51,
+          35
+        ],
+        [
+          61,
+          42
+        ],
+        [
+          73,
+          42
+        ],
+        [
+          76,
+          53
+        ]
+      ],
+      "atlas_length": 35.6,
+      "nominal_tiles": 570,
+      "proposed_polyline_px": [
+        [
+          6528,
+          4480
+        ],
+        [
+          7808,
+          5376
+        ],
+        [
+          9344,
+          5376
+        ],
+        [
+          9728,
+          6784
+        ]
+      ]
+    },
+    {
+      "id": "PATH-044",
+      "a": "ROT-GARDEN",
+      "b": "ROT-EAST",
+      "kind": "branch",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "terraces",
+      "via": [
+        [
+          63,
+          54
+        ]
+      ],
+      "desc": "Lower contour bypass, rejoins footbridge without Titan",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          56,
+          51
+        ],
+        [
+          63,
+          54
+        ],
+        [
+          76,
+          53
+        ]
+      ],
+      "atlas_length": 20.7,
+      "nominal_tiles": 331,
+      "proposed_polyline_px": [
+        [
+          7168,
+          6528
+        ],
+        [
+          8064,
+          6912
+        ],
+        [
+          9728,
+          6784
+        ]
+      ]
+    },
+    {
+      "id": "PATH-045",
+      "a": "ROT-EAST",
+      "b": "REL-WORK",
+      "kind": "main",
+      "requires": [
+        "WARDEN_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Roots intrude on industrial maintenance walkway",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          76,
+          53
+        ],
+        [
+          84,
+          54
+        ]
+      ],
+      "atlas_length": 8.1,
+      "nominal_tiles": 130,
+      "proposed_polyline_px": [
+        [
+          9728,
+          6784
+        ],
+        [
+          10752,
+          6912
+        ]
+      ]
+    },
+    {
+      "id": "PATH-046",
+      "a": "REL-WORK",
+      "b": "REL-RELAY",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Source to service relay and receiver",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          84,
+          54
+        ],
+        [
+          94,
+          49
+        ]
+      ],
+      "atlas_length": 11.2,
+      "nominal_tiles": 179,
+      "proposed_polyline_px": [
+        [
+          10752,
+          6912
+        ],
+        [
+          12032,
+          6272
+        ]
+      ]
+    },
+    {
+      "id": "PATH-047",
+      "a": "REL-RELAY",
+      "b": "REL-GOLEM",
+      "kind": "main",
+      "requires": [
+        "WORKS_POWER"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Service gate opens to foundry road",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          94,
+          49
+        ],
+        [
+          107,
+          54
+        ]
+      ],
+      "atlas_length": 13.9,
+      "nominal_tiles": 222,
+      "proposed_polyline_px": [
+        [
+          12032,
+          6272
+        ],
+        [
+          13696,
+          6912
+        ]
+      ]
+    },
+    {
+      "id": "PATH-048",
+      "a": "REL-GOLEM",
+      "b": "REL-LOFT",
+      "kind": "branch",
+      "requires": [],
+      "mode": "lift",
+      "via": [],
+      "desc": "Suspended crane maintenance lift; M08",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          107,
+          54
+        ],
+        [
+          111,
+          46
+        ]
+      ],
+      "atlas_length": 8.9,
+      "nominal_tiles": 142,
+      "proposed_polyline_px": [
+        [
+          13696,
+          6912
+        ],
+        [
+          14208,
+          5888
+        ]
+      ]
+    },
+    {
+      "id": "PATH-049",
+      "a": "REL-LOFT",
+      "b": "ROT-CANOPY",
+      "kind": "shortcut",
+      "requires": [
+        "LOFT_RELAY",
+        "WARDEN_DOWN"
+      ],
+      "mode": "viaduct",
+      "via": [
+        [
+          106,
+          44
+        ],
+        [
+          78,
+          44
+        ],
+        [
+          62,
+          40
+        ]
+      ],
+      "desc": "S03 maintenance rail over root terrace",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          111,
+          46
+        ],
+        [
+          106,
+          44
+        ],
+        [
+          78,
+          44
+        ],
+        [
+          62,
+          40
+        ],
+        [
+          51,
+          35
+        ]
+      ],
+      "atlas_length": 62.0,
+      "nominal_tiles": 992,
+      "proposed_polyline_px": [
+        [
+          14208,
+          5888
+        ],
+        [
+          13568,
+          5632
+        ],
+        [
+          9984,
+          5632
+        ],
+        [
+          7936,
+          5120
+        ],
+        [
+          6528,
+          4480
+        ]
+      ]
+    },
+    {
+      "id": "PATH-050",
+      "a": "REL-GOLEM",
+      "b": "REL-DRAIN",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Cooling trench and lower archive service road",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          107,
+          54
+        ],
+        [
+          88,
+          62
+        ]
+      ],
+      "atlas_length": 20.6,
+      "nominal_tiles": 330,
+      "proposed_polyline_px": [
+        [
+          13696,
+          6912
+        ],
+        [
+          11264,
+          7936
+        ]
+      ]
+    },
+    {
+      "id": "PATH-051",
+      "a": "REL-DRAIN",
+      "b": "SUR-STEPS",
+      "kind": "main",
+      "requires": [],
+      "mode": "viaduct",
+      "via": [
+        [
+          77,
+          60
+        ],
+        [
+          41,
+          60
+        ]
+      ],
+      "desc": "Stone archive viaduct across central span, separate above Warped Verge",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          88,
+          62
+        ],
+        [
+          77,
+          60
+        ],
+        [
+          41,
+          60
+        ],
+        [
+          34,
+          62
+        ]
+      ],
+      "atlas_length": 54.5,
+      "nominal_tiles": 872,
+      "proposed_polyline_px": [
+        [
+          11264,
+          7936
+        ],
+        [
+          9856,
+          7680
+        ],
+        [
+          5248,
+          7680
+        ],
+        [
+          4352,
+          7936
+        ]
+      ]
+    },
+    {
+      "id": "PATH-052",
+      "a": "SUR-STEPS",
+      "b": "SUR-DISPLAY",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Archive balcony and display frame",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          34,
+          62
+        ],
+        [
+          22,
+          65
+        ]
+      ],
+      "atlas_length": 12.4,
+      "nominal_tiles": 198,
+      "proposed_polyline_px": [
+        [
+          4352,
+          7936
+        ],
+        [
+          2816,
+          8320
+        ]
+      ]
+    },
+    {
+      "id": "PATH-053",
+      "a": "SUR-DISPLAY",
+      "b": "SUR-MAP",
+      "kind": "main",
+      "requires": [
+        "ARCHIVE_ALIGNED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Validated archive lock opens downward",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          22,
+          65
+        ],
+        [
+          14,
+          72
+        ]
+      ],
+      "atlas_length": 10.6,
+      "nominal_tiles": 170,
+      "proposed_polyline_px": [
+        [
+          2816,
+          8320
+        ],
+        [
+          1792,
+          9216
+        ]
+      ]
+    },
+    {
+      "id": "PATH-054",
+      "a": "SUR-DISPLAY",
+      "b": "SUR-SHELF",
+      "kind": "branch",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Optional glyph-locked shelf cache M09",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          22,
+          65
+        ],
+        [
+          8,
+          64
+        ]
+      ],
+      "atlas_length": 14.0,
+      "nominal_tiles": 224,
+      "proposed_polyline_px": [
+        [
+          2816,
+          8320
+        ],
+        [
+          1024,
+          8192
+        ]
+      ]
+    },
+    {
+      "id": "PATH-055",
+      "a": "SUR-MAP",
+      "b": "SUR-LOW",
+      "kind": "main",
+      "requires": [
+        "VAULT_MAP"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Lower archive exit, route to unstable connection",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          14,
+          72
+        ],
+        [
+          31,
+          79
+        ]
+      ],
+      "atlas_length": 18.4,
+      "nominal_tiles": 294,
+      "proposed_polyline_px": [
+        [
+          1792,
+          9216
+        ],
+        [
+          3968,
+          10112
+        ]
+      ]
+    },
+    {
+      "id": "PATH-056",
+      "a": "SUR-LOW",
+      "b": "WAR-LAND",
+      "kind": "main",
+      "requires": [
+        "VAULT_MAP"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Repeating glyphs begin to misalign",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          31,
+          79
+        ],
+        [
+          43,
+          79
+        ]
+      ],
+      "atlas_length": 12.0,
+      "nominal_tiles": 192,
+      "proposed_polyline_px": [
+        [
+          3968,
+          10112
+        ],
+        [
+          5504,
+          10112
+        ]
+      ]
+    },
+    {
+      "id": "PATH-057",
+      "a": "WAR-LAND",
+      "b": "WAR-JUNC",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Marked stable slabs connected by decks",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          43,
+          79
+        ],
+        [
+          56,
+          73
+        ]
+      ],
+      "atlas_length": 14.3,
+      "nominal_tiles": 229,
+      "proposed_polyline_px": [
+        [
+          5504,
+          10112
+        ],
+        [
+          7168,
+          9344
+        ]
+      ]
+    },
+    {
+      "id": "PATH-058",
+      "a": "WAR-JUNC",
+      "b": "WAR-FOLD",
+      "kind": "main",
+      "requires": [
+        "TOPOLOGY_ALIGNED"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Matched diamond anchor opens stable connection",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          56,
+          73
+        ],
+        [
+          75,
+          73
+        ]
+      ],
+      "atlas_length": 19.0,
+      "nominal_tiles": 304,
+      "proposed_polyline_px": [
+        [
+          7168,
+          9344
+        ],
+        [
+          9600,
+          9344
+        ]
+      ]
+    },
+    {
+      "id": "PATH-059",
+      "a": "WAR-JUNC",
+      "b": "WAR-LOOP",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Optional anchor trace M10",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          56,
+          73
+        ],
+        [
+          62,
+          65
+        ]
+      ],
+      "atlas_length": 10.0,
+      "nominal_tiles": 160,
+      "proposed_polyline_px": [
+        [
+          7168,
+          9344
+        ],
+        [
+          7936,
+          8320
+        ]
+      ]
+    },
+    {
+      "id": "PATH-060",
+      "a": "WAR-LAND",
+      "b": "WAR-EDGE",
+      "kind": "branch",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "See later Reservoir return from upper promenade",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          43,
+          79
+        ],
+        [
+          48,
+          83
+        ]
+      ],
+      "atlas_length": 6.4,
+      "nominal_tiles": 102,
+      "proposed_polyline_px": [
+        [
+          5504,
+          10112
+        ],
+        [
+          6144,
+          10624
+        ]
+      ]
+    },
+    {
+      "id": "PATH-061",
+      "a": "WAR-FOLD",
+      "b": "VER-ATRIUM",
+      "kind": "main",
+      "requires": [
+        "TOPOLOGY_ALIGNED"
+      ],
+      "mode": "fold",
+      "via": [],
+      "desc": "Warp throat A: Eldara to Veraya; reciprocal",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          75,
+          73
+        ],
+        [
+          86,
+          73
+        ]
+      ],
+      "atlas_length": 11.0,
+      "nominal_tiles": null,
+      "proposed_polyline_px": [
+        [
+          9600,
+          9344
+        ],
+        [
+          11008,
+          9344
+        ]
+      ]
+    },
+    {
+      "id": "PATH-062",
+      "a": "WAR-LOOP",
+      "b": "VER-GALLERY",
+      "kind": "shortcut",
+      "requires": [
+        "LOOP_MARKED",
+        "TOPOLOGY_ALIGNED"
+      ],
+      "mode": "fold",
+      "via": [],
+      "desc": "S04 Warp throat B after both anchor checks",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          62,
+          65
+        ],
+        [
+          99,
+          70
+        ]
+      ],
+      "atlas_length": 37.3,
+      "nominal_tiles": null,
+      "proposed_polyline_px": [
+        [
+          7936,
+          8320
+        ],
+        [
+          12672,
+          8960
+        ]
+      ]
+    },
+    {
+      "id": "PATH-063",
+      "a": "VER-ATRIUM",
+      "b": "VER-GALLERY",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Foreign lab floor and research recording",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          86,
+          73
+        ],
+        [
+          99,
+          70
+        ]
+      ],
+      "atlas_length": 13.3,
+      "nominal_tiles": 213,
+      "proposed_polyline_px": [
+        [
+          11008,
+          9344
+        ],
+        [
+          12672,
+          8960
+        ]
+      ]
+    },
+    {
+      "id": "PATH-064",
+      "a": "VER-GALLERY",
+      "b": "VER-SKY",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Observation ramp and unfamiliar skyline",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          99,
+          70
+        ],
+        [
+          113,
+          75
+        ]
+      ],
+      "atlas_length": 14.9,
+      "nominal_tiles": 238,
+      "proposed_polyline_px": [
+        [
+          12672,
+          8960
+        ],
+        [
+          14464,
+          9600
+        ]
+      ]
+    },
+    {
+      "id": "PATH-065",
+      "a": "VER-GALLERY",
+      "b": "VER-ANNEX",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Diagnostic annex M11, local puzzle",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          99,
+          70
+        ],
+        [
+          105,
+          84
+        ]
+      ],
+      "atlas_length": 15.2,
+      "nominal_tiles": 243,
+      "proposed_polyline_px": [
+        [
+          12672,
+          8960
+        ],
+        [
+          13440,
+          10752
+        ]
+      ]
+    },
+    {
+      "id": "PATH-066",
+      "a": "VER-ANNEX",
+      "b": "VER-RETURN",
+      "kind": "branch",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Service alcove dead-end until local Rewind route",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          105,
+          84
+        ],
+        [
+          88,
+          85
+        ]
+      ],
+      "atlas_length": 17.0,
+      "nominal_tiles": 272,
+      "proposed_polyline_px": [
+        [
+          13440,
+          10752
+        ],
+        [
+          11264,
+          10880
+        ]
+      ]
+    },
+    {
+      "id": "PATH-067",
+      "a": "VER-SKY",
+      "b": "SIL-HALL",
+      "kind": "main",
+      "requires": [
+        "TOPOLOGY_ALIGNED"
+      ],
+      "mode": "fold",
+      "via": [
+        [
+          116,
+          88
+        ],
+        [
+          32,
+          85
+        ]
+      ],
+      "desc": "Warp throat C returns to Eldaran memorials; dashed atlas line is NOT a physical cross-planet corridor",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          113,
+          75
+        ],
+        [
+          116,
+          88
+        ],
+        [
+          32,
+          85
+        ],
+        [
+          29,
+          89
+        ]
+      ],
+      "atlas_length": 102.4,
+      "nominal_tiles": null,
+      "proposed_polyline_px": [
+        [
+          14464,
+          9600
+        ],
+        [
+          14848,
+          11264
+        ],
+        [
+          4096,
+          10880
+        ],
+        [
+          3712,
+          11392
+        ]
+      ]
+    },
+    {
+      "id": "PATH-068",
+      "a": "SIL-HALL",
+      "b": "SIL-THEATRE",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Quiet memorial promenade",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          29,
+          89
+        ],
+        [
+          19,
+          94
+        ]
+      ],
+      "atlas_length": 11.2,
+      "nominal_tiles": 179,
+      "proposed_polyline_px": [
+        [
+          3712,
+          11392
+        ],
+        [
+          2432,
+          12032
+        ]
+      ]
+    },
+    {
+      "id": "PATH-069",
+      "a": "SIL-HALL",
+      "b": "SIL-GARDEN",
+      "kind": "branch",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Quiet viewing terrace",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          29,
+          89
+        ],
+        [
+          10,
+          89
+        ]
+      ],
+      "atlas_length": 19.0,
+      "nominal_tiles": 304,
+      "proposed_polyline_px": [
+        [
+          3712,
+          11392
+        ],
+        [
+          1280,
+          11392
+        ]
+      ]
+    },
+    {
+      "id": "PATH-070",
+      "a": "SIL-GARDEN",
+      "b": "SIL-SHRINE",
+      "kind": "branch",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Match memorial name M12",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          10,
+          89
+        ],
+        [
+          9,
+          99
+        ]
+      ],
+      "atlas_length": 10.0,
+      "nominal_tiles": 160,
+      "proposed_polyline_px": [
+        [
+          1280,
+          11392
+        ],
+        [
+          1152,
+          12672
+        ]
+      ]
+    },
+    {
+      "id": "PATH-071",
+      "a": "SIL-SHRINE",
+      "b": "SIL-THEATRE",
+      "kind": "branch",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Return via colonnade",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          9,
+          99
+        ],
+        [
+          19,
+          94
+        ]
+      ],
+      "atlas_length": 11.2,
+      "nominal_tiles": 179,
+      "proposed_polyline_px": [
+        [
+          1152,
+          12672
+        ],
+        [
+          2432,
+          12032
+        ]
+      ]
+    },
+    {
+      "id": "PATH-072",
+      "a": "SIL-THEATRE",
+      "b": "SIL-WALK",
+      "kind": "main",
+      "requires": [
+        "MEMORIAL_SEEN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Memory scene completed; ordinary release walk opens",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          19,
+          94
+        ],
+        [
+          32,
+          101
+        ]
+      ],
+      "atlas_length": 14.8,
+      "nominal_tiles": 237,
+      "proposed_polyline_px": [
+        [
+          2432,
+          12032
+        ],
+        [
+          4096,
+          12928
+        ]
+      ]
+    },
+    {
+      "id": "PATH-073",
+      "a": "SIL-WALK",
+      "b": "RES-DECK",
+      "kind": "main",
+      "requires": [
+        "MEMORIAL_SEEN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Quiet stone transitions into service basin",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          32,
+          101
+        ],
+        [
+          42,
+          101
+        ]
+      ],
+      "atlas_length": 10.0,
+      "nominal_tiles": 160,
+      "proposed_polyline_px": [
+        [
+          4096,
+          12928
+        ],
+        [
+          5376,
+          12928
+        ]
+      ]
+    },
+    {
+      "id": "PATH-074",
+      "a": "RES-DECK",
+      "b": "RES-SOURCE",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Source pipes climb to manifold",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          42,
+          101
+        ],
+        [
+          51,
+          94
+        ]
+      ],
+      "atlas_length": 11.4,
+      "nominal_tiles": 182,
+      "proposed_polyline_px": [
+        [
+          5376,
+          12928
+        ],
+        [
+          6528,
+          12032
+        ]
+      ]
+    },
+    {
+      "id": "PATH-075",
+      "a": "RES-SOURCE",
+      "b": "RES-ROUTE",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Three branch controls on a compact inspection loop",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          51,
+          94
+        ],
+        [
+          59,
+          101
+        ]
+      ],
+      "atlas_length": 10.6,
+      "nominal_tiles": 170,
+      "proposed_polyline_px": [
+        [
+          6528,
+          12032
+        ],
+        [
+          7552,
+          12928
+        ]
+      ]
+    },
+    {
+      "id": "PATH-076",
+      "a": "RES-ROUTE",
+      "b": "RES-COURT",
+      "kind": "main",
+      "requires": [
+        "RESERVOIR_STABLE"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Stabilized pressure gate into alignment court",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          59,
+          101
+        ],
+        [
+          73,
+          99
+        ]
+      ],
+      "atlas_length": 14.1,
+      "nominal_tiles": 226,
+      "proposed_polyline_px": [
+        [
+          7552,
+          12928
+        ],
+        [
+          9344,
+          12672
+        ]
+      ]
+    },
+    {
+      "id": "PATH-077",
+      "a": "RES-DECK",
+      "b": "RES-OVER",
+      "kind": "branch",
+      "requires": [
+        "RESERVOIR_STABLE"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Overflow alcove M13 after safe release",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          42,
+          101
+        ],
+        [
+          48,
+          108
+        ]
+      ],
+      "atlas_length": 9.2,
+      "nominal_tiles": 147,
+      "proposed_polyline_px": [
+        [
+          5376,
+          12928
+        ],
+        [
+          6144,
+          13824
+        ]
+      ]
+    },
+    {
+      "id": "PATH-078",
+      "a": "RES-OVER",
+      "b": "WAR-EDGE",
+      "kind": "shortcut",
+      "requires": [
+        "RESERVOIR_STABLE",
+        "OVERFLOW_ISOLATED"
+      ],
+      "mode": "lift",
+      "via": [
+        [
+          40,
+          108
+        ],
+        [
+          38,
+          86
+        ]
+      ],
+      "desc": "S05 long maintenance return shaft along basin rim",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          48,
+          108
+        ],
+        [
+          40,
+          108
+        ],
+        [
+          38,
+          86
+        ],
+        [
+          48,
+          83
+        ]
+      ],
+      "atlas_length": 40.5,
+      "nominal_tiles": 648,
+      "proposed_polyline_px": [
+        [
+          6144,
+          13824
+        ],
+        [
+          5120,
+          13824
+        ],
+        [
+          4864,
+          11008
+        ],
+        [
+          6144,
+          10624
+        ]
+      ]
+    },
+    {
+      "id": "PATH-079",
+      "a": "RES-COURT",
+      "b": "RES-EXIT",
+      "kind": "main",
+      "requires": [
+        "COLOSSUS_DOWN"
+      ],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Vault supply bridge opens when court safe",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          73,
+          99
+        ],
+        [
+          78,
+          106
+        ]
+      ],
+      "atlas_length": 8.6,
+      "nominal_tiles": 138,
+      "proposed_polyline_px": [
+        [
+          9344,
+          12672
+        ],
+        [
+          9984,
+          13568
+        ]
+      ]
+    },
+    {
+      "id": "PATH-080",
+      "a": "RES-EXIT",
+      "b": "REW-VEST",
+      "kind": "main",
+      "requires": [
+        "COLOSSUS_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Transition from reservoir machinery into pale vault",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          78,
+          106
+        ],
+        [
+          88,
+          104
+        ]
+      ],
+      "atlas_length": 10.2,
+      "nominal_tiles": 163,
+      "proposed_polyline_px": [
+        [
+          9984,
+          13568
+        ],
+        [
+          11264,
+          13312
+        ]
+      ]
+    },
+    {
+      "id": "PATH-081",
+      "a": "REW-VEST",
+      "b": "REW-KEEP",
+      "kind": "main",
+      "requires": [
+        "KEEPER_EXPOSED"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Paired isolators grant arena access",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          88,
+          104
+        ],
+        [
+          99,
+          100
+        ]
+      ],
+      "atlas_length": 11.7,
+      "nominal_tiles": 187,
+      "proposed_polyline_px": [
+        [
+          11264,
+          13312
+        ],
+        [
+          12672,
+          12800
+        ]
+      ]
+    },
+    {
+      "id": "PATH-082",
+      "a": "REW-KEEP",
+      "b": "REW-RELIC",
+      "kind": "main",
+      "requires": [
+        "KEEPER_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Inner security vault",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          99,
+          100
+        ],
+        [
+          111,
+          99
+        ]
+      ],
+      "atlas_length": 12.0,
+      "nominal_tiles": 192,
+      "proposed_polyline_px": [
+        [
+          12672,
+          12800
+        ],
+        [
+          14208,
+          12672
+        ]
+      ]
+    },
+    {
+      "id": "PATH-083",
+      "a": "REW-RELIC",
+      "b": "REW-TRAIN",
+      "kind": "main",
+      "requires": [
+        "REWIND_ACQUIRED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Local training terrace and reset service",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          111,
+          99
+        ],
+        [
+          104,
+          109
+        ]
+      ],
+      "atlas_length": 12.2,
+      "nominal_tiles": 195,
+      "proposed_polyline_px": [
+        [
+          14208,
+          12672
+        ],
+        [
+          13312,
+          13952
+        ]
+      ]
+    },
+    {
+      "id": "PATH-084",
+      "a": "REW-TRAIN",
+      "b": "REW-SERVICE",
+      "kind": "main",
+      "requires": [
+        "REWIND_TRAINED"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Return-side gate opens after successful recorded path",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          104,
+          109
+        ],
+        [
+          89,
+          112
+        ]
+      ],
+      "atlas_length": 15.3,
+      "nominal_tiles": 245,
+      "proposed_polyline_px": [
+        [
+          13312,
+          13952
+        ],
+        [
+          11392,
+          14336
+        ]
+      ]
+    },
+    {
+      "id": "PATH-085",
+      "a": "REW-SERVICE",
+      "b": "FOL-LAND",
+      "kind": "main",
+      "requires": [
+        "REWIND_TRAINED"
+      ],
+      "mode": "viaduct",
+      "via": [
+        [
+          82,
+          113
+        ],
+        [
+          43,
+          113
+        ]
+      ],
+      "desc": "Lower service traverse along reservoir foundation; scenic tunnel, no arbitrary portal",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          89,
+          112
+        ],
+        [
+          82,
+          113
+        ],
+        [
+          43,
+          113
+        ],
+        [
+          38,
+          116
+        ]
+      ],
+      "atlas_length": 51.9,
+      "nominal_tiles": 830,
+      "proposed_polyline_px": [
+        [
+          11392,
+          14336
+        ],
+        [
+          10496,
+          14464
+        ],
+        [
+          5504,
+          14464
+        ],
+        [
+          4864,
+          14848
+        ]
+      ]
+    },
+    {
+      "id": "PATH-086",
+      "a": "FOL-LAND",
+      "b": "SUR-SHELF",
+      "kind": "shortcut",
+      "requires": [
+        "REWIND_TRAINED",
+        "SHELF_OPEN",
+        "ARCHIVE_RETURN"
+      ],
+      "mode": "lift",
+      "via": [
+        [
+          41,
+          114
+        ],
+        [
+          39,
+          58
+        ],
+        [
+          8,
+          58
+        ]
+      ],
+      "desc": "S06 deep maintenance lift, separate shaft; shelf-side latch reachable after main route",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          38,
+          116
+        ],
+        [
+          41,
+          114
+        ],
+        [
+          39,
+          58
+        ],
+        [
+          8,
+          58
+        ],
+        [
+          8,
+          64
+        ]
+      ],
+      "atlas_length": 96.6,
+      "nominal_tiles": 1546,
+      "proposed_polyline_px": [
+        [
+          4864,
+          14848
+        ],
+        [
+          5248,
+          14592
+        ],
+        [
+          4992,
+          7424
+        ],
+        [
+          1024,
+          7424
+        ],
+        [
+          1024,
+          8192
+        ]
+      ]
+    },
+    {
+      "id": "PATH-087",
+      "a": "FOL-LAND",
+      "b": "FOL-ONE",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Safe path past optional shutter pocket",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          38,
+          116
+        ],
+        [
+          25,
+          123
+        ]
+      ],
+      "atlas_length": 14.8,
+      "nominal_tiles": 237,
+      "proposed_polyline_px": [
+        [
+          4864,
+          14848
+        ],
+        [
+          3200,
+          15744
+        ]
+      ]
+    },
+    {
+      "id": "PATH-088",
+      "a": "FOL-ONE",
+      "b": "VER-RETURN",
+      "kind": "shortcut",
+      "requires": [
+        "REWIND_TRAINED",
+        "REWIND_RETURN"
+      ],
+      "mode": "fold",
+      "via": [
+        [
+          24,
+          112
+        ],
+        [
+          87,
+          88
+        ]
+      ],
+      "desc": "S07 dormant paired maintenance fold unlocked by M16, not arbitrary teleport",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          25,
+          123
+        ],
+        [
+          24,
+          112
+        ],
+        [
+          87,
+          88
+        ],
+        [
+          88,
+          85
+        ]
+      ],
+      "atlas_length": 81.6,
+      "nominal_tiles": null,
+      "proposed_polyline_px": [
+        [
+          3200,
+          15744
+        ],
+        [
+          3072,
+          14336
+        ],
+        [
+          11136,
+          11264
+        ],
+        [
+          11264,
+          10880
+        ]
+      ]
+    },
+    {
+      "id": "PATH-089",
+      "a": "FOL-ONE",
+      "b": "FOL-JUNC",
+      "kind": "main",
+      "requires": [],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Three visible paired anchors along sloping corridor",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          25,
+          123
+        ],
+        [
+          15,
+          129
+        ]
+      ],
+      "atlas_length": 11.7,
+      "nominal_tiles": 187,
+      "proposed_polyline_px": [
+        [
+          3200,
+          15744
+        ],
+        [
+          1920,
+          16512
+        ]
+      ]
+    },
+    {
+      "id": "PATH-090",
+      "a": "FOL-JUNC",
+      "b": "FOL-NEST",
+      "kind": "branch",
+      "requires": [
+        "REWIND_TRAINED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "M14 safe Rewind latch before optional Devourer arena",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          15,
+          129
+        ],
+        [
+          8,
+          136
+        ]
+      ],
+      "atlas_length": 9.9,
+      "nominal_tiles": 158,
+      "proposed_polyline_px": [
+        [
+          1920,
+          16512
+        ],
+        [
+          1024,
+          17408
+        ]
+      ]
+    },
+    {
+      "id": "PATH-091",
+      "a": "FOL-JUNC",
+      "b": "FOL-RIDGE",
+      "kind": "main",
+      "requires": [
+        "FOLDS_ALIGNED"
+      ],
+      "mode": "terraces",
+      "via": [],
+      "desc": "Aligned service corridor",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          15,
+          129
+        ],
+        [
+          37,
+          135
+        ]
+      ],
+      "atlas_length": 22.8,
+      "nominal_tiles": 365,
+      "proposed_polyline_px": [
+        [
+          1920,
+          16512
+        ],
+        [
+          4736,
+          17280
+        ]
+      ]
+    },
+    {
+      "id": "PATH-092",
+      "a": "FOL-RIDGE",
+      "b": "FIN-WALK",
+      "kind": "main",
+      "requires": [
+        "FOLDS_ALIGNED"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Fractured architecture resolves into monumental viaduct",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          37,
+          135
+        ],
+        [
+          48,
+          135
+        ]
+      ],
+      "atlas_length": 11.0,
+      "nominal_tiles": 176,
+      "proposed_polyline_px": [
+        [
+          4736,
+          17280
+        ],
+        [
+          6144,
+          17280
+        ]
+      ]
+    },
+    {
+      "id": "PATH-093",
+      "a": "FIN-WALK",
+      "b": "FIN-A",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Western stabilizer",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          48,
+          135
+        ],
+        [
+          54,
+          126
+        ]
+      ],
+      "atlas_length": 10.8,
+      "nominal_tiles": 173,
+      "proposed_polyline_px": [
+        [
+          6144,
+          17280
+        ],
+        [
+          6912,
+          16128
+        ]
+      ]
+    },
+    {
+      "id": "PATH-094",
+      "a": "FIN-A",
+      "b": "FIN-B",
+      "kind": "main",
+      "requires": [],
+      "mode": "lift",
+      "via": [],
+      "desc": "Upper lift terrace",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          54,
+          126
+        ],
+        [
+          65,
+          118
+        ]
+      ],
+      "atlas_length": 13.6,
+      "nominal_tiles": 218,
+      "proposed_polyline_px": [
+        [
+          6912,
+          16128
+        ],
+        [
+          8320,
+          15104
+        ]
+      ]
+    },
+    {
+      "id": "PATH-095",
+      "a": "FIN-B",
+      "b": "FIN-C",
+      "kind": "main",
+      "requires": [],
+      "mode": "lift",
+      "via": [
+        [
+          70,
+          121
+        ]
+      ],
+      "desc": "Inspection lift from upper to lower deck",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          65,
+          118
+        ],
+        [
+          70,
+          121
+        ],
+        [
+          68,
+          136
+        ]
+      ],
+      "atlas_length": 21.0,
+      "nominal_tiles": 336,
+      "proposed_polyline_px": [
+        [
+          8320,
+          15104
+        ],
+        [
+          8960,
+          15488
+        ],
+        [
+          8704,
+          17408
+        ]
+      ]
+    },
+    {
+      "id": "PATH-096",
+      "a": "FIN-C",
+      "b": "FIN-WALK",
+      "kind": "main",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Lower deck loop; stabilizers can be activated in any order",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          68,
+          136
+        ],
+        [
+          48,
+          135
+        ]
+      ],
+      "atlas_length": 20.0,
+      "nominal_tiles": 320,
+      "proposed_polyline_px": [
+        [
+          8704,
+          17408
+        ],
+        [
+          6144,
+          17280
+        ]
+      ]
+    },
+    {
+      "id": "PATH-097",
+      "a": "FIN-B",
+      "b": "FIN-CTRL",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Upper approach to common control",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          65,
+          118
+        ],
+        [
+          76,
+          128
+        ]
+      ],
+      "atlas_length": 14.9,
+      "nominal_tiles": 238,
+      "proposed_polyline_px": [
+        [
+          8320,
+          15104
+        ],
+        [
+          9728,
+          16384
+        ]
+      ]
+    },
+    {
+      "id": "PATH-098",
+      "a": "FIN-C",
+      "b": "FIN-CTRL",
+      "kind": "main",
+      "requires": [],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Lower approach to common control",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          68,
+          136
+        ],
+        [
+          76,
+          128
+        ]
+      ],
+      "atlas_length": 11.3,
+      "nominal_tiles": 181,
+      "proposed_polyline_px": [
+        [
+          8704,
+          17408
+        ],
+        [
+          9728,
+          16384
+        ]
+      ]
+    },
+    {
+      "id": "PATH-099",
+      "a": "FIN-CTRL",
+      "b": "FIN-REST",
+      "kind": "main",
+      "requires": [
+        "ANCHORS_STABLE"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Aligned approach to final rest",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          76,
+          128
+        ],
+        [
+          84,
+          131
+        ]
+      ],
+      "atlas_length": 8.5,
+      "nominal_tiles": 136,
+      "proposed_polyline_px": [
+        [
+          9728,
+          16384
+        ],
+        [
+          10752,
+          16768
+        ]
+      ]
+    },
+    {
+      "id": "PATH-100",
+      "a": "FIN-B",
+      "b": "FIN-NICHE",
+      "kind": "branch",
+      "requires": [],
+      "mode": "walk",
+      "via": [],
+      "desc": "Service receiver M15",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          65,
+          118
+        ],
+        [
+          82,
+          119
+        ]
+      ],
+      "atlas_length": 17.0,
+      "nominal_tiles": 272,
+      "proposed_polyline_px": [
+        [
+          8320,
+          15104
+        ],
+        [
+          10496,
+          15232
+        ]
+      ]
+    },
+    {
+      "id": "PATH-101",
+      "a": "FIN-NICHE",
+      "b": "FIN-REST",
+      "kind": "branch",
+      "requires": [
+        "ANCHORS_STABLE"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Optional loop cannot bypass P11",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          82,
+          119
+        ],
+        [
+          84,
+          131
+        ]
+      ],
+      "atlas_length": 12.2,
+      "nominal_tiles": 195,
+      "proposed_polyline_px": [
+        [
+          10496,
+          15232
+        ],
+        [
+          10752,
+          16768
+        ]
+      ]
+    },
+    {
+      "id": "PATH-102",
+      "a": "FIN-REST",
+      "b": "GAT-ARENA",
+      "kind": "main",
+      "requires": [
+        "ANCHORS_STABLE"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Short safe boss retry approach",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          84,
+          131
+        ],
+        [
+          93,
+          131
+        ]
+      ],
+      "atlas_length": 9.0,
+      "nominal_tiles": 144,
+      "proposed_polyline_px": [
+        [
+          10752,
+          16768
+        ],
+        [
+          11904,
+          16768
+        ]
+      ]
+    },
+    {
+      "id": "PATH-103",
+      "a": "GAT-ARENA",
+      "b": "GAT-GATE",
+      "kind": "main",
+      "requires": [
+        "GUARDIAN_DOWN"
+      ],
+      "mode": "walk",
+      "via": [],
+      "desc": "Containment seal opens after Guardian defeat",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          93,
+          131
+        ],
+        [
+          109,
+          129
+        ]
+      ],
+      "atlas_length": 16.1,
+      "nominal_tiles": 258,
+      "proposed_polyline_px": [
+        [
+          11904,
+          16768
+        ],
+        [
+          13952,
+          16512
+        ]
+      ]
+    },
+    {
+      "id": "PATH-104",
+      "a": "GAT-GATE",
+      "b": "GAT-BEACON",
+      "kind": "main",
+      "requires": [
+        "GATE_DIAGNOSED"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Physically broken exit; emergency diagnostic walkway",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          109,
+          129
+        ],
+        [
+          116,
+          136
+        ]
+      ],
+      "atlas_length": 9.9,
+      "nominal_tiles": 158,
+      "proposed_polyline_px": [
+        [
+          13952,
+          16512
+        ],
+        [
+          14848,
+          17408
+        ]
+      ]
+    },
+    {
+      "id": "PATH-105",
+      "a": "GAT-BEACON",
+      "b": "GAT-REFUGE",
+      "kind": "main",
+      "requires": [
+        "SIGNAL_SENT"
+      ],
+      "mode": "stairs",
+      "via": [],
+      "desc": "Beacon powers refuge access, not exit",
+      "opens": [],
+      "direction": "both",
+      "blocked": [],
+      "atlas_polyline": [
+        [
+          116,
+          136
+        ],
+        [
+          105,
+          142
+        ]
+      ],
+      "atlas_length": 12.5,
+      "nominal_tiles": 200,
+      "proposed_polyline_px": [
+        [
+          14848,
+          17408
+        ],
+        [
+          13440,
+          18176
+        ]
+      ]
+    }
+  ]
+}

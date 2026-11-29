@@ -21,7 +21,11 @@ const POINTS := {
 	"HUN-FRACT": [Vector2(4240, 250), "Fracture Crossing"],
 	"HUN-DESC": [Vector2(4550, 282), "Camp Descent"],
 	"CAM-SHELTER": [Vector2(4800, 282), "Camp Shelter"],
-	"CAM-TENT": [Vector2(5100, 282), "Map Tent"]}
+	"CAM-TENT": [Vector2(5100, 282), "Map Tent"],
+	"CAM-SURVEY": [Vector2(5400,282), "Survey platform"],
+	"SLU-GALLERY": [Vector2(6100,282), "Conductor Gallery"],
+	"SLU-BRIDGE": [Vector2(6700,282), "Main Sluice Bridge"],
+	"ROT-APPROACH": [Vector2(7320,282), "Rootspan Approach"]}
 var warp_occurred: bool = false
 var surface_cut: StaticBody2D
 var player: CharacterBody2D
@@ -59,7 +63,9 @@ func _ready() -> void:
 	solid(Rect2(3500, 268, 350, 32))
 	solid(Rect2(3850, 236, 300, 64))
 	solid(Rect2(4150, 268, 250, 32))
-	solid(Rect2(5400, -180, 32, 600))
+	var sluice = load("res://world/continuous_sluice.gd").new()
+	sluice.game = self
+	add_child(sluice)
 	surface_cut = solid(Rect2(3180, -300, 24, 750))
 	# Recovery stairs let a failed bridge jump return to either bank.
 	solid(Rect2(1800, 330, 48, 30))
@@ -77,7 +83,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "eldara-opening")
-	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 5368, 550))
+	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 7568, 550))
 	add_child(player)
 	player.position = POINTS[checkpoint][0]
 	player.spawn = player.position
@@ -86,7 +92,7 @@ func _ready() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
 	camera.limit_left = 0
-	camera.limit_right = 5400
+	camera.limit_right = 7600
 	camera.limit_top = -100
 	camera.limit_bottom = 420
 	camera.drag_horizontal_enabled = true
@@ -228,6 +234,8 @@ func _process(dt: float) -> void:
 				player.heal_charges = 3
 				save_progress()
 	var region := "Survey Camp" if player.position.x > 4650 else ("Hunter's Reach" if player.position.x > 3200 else ("Outer Wilds" if player.position.x > 1050 else "Guild Town"))
+	if player.position.x > 5800:
+		region = "Echo Sluice · Rootspan approach" if player.position.x > 7040 else "Echo Sluice"
 	hud.text = "Continuous terrain pilot · %s\nE: nearby rest/valve · M: discovered landmarks · %s" % [region, "Warp cut the surface passage; sanctuary trail remains open" if warp_occurred else ("Flow restored: bridge + shortcut open" if flow_restored else "Find the service bypass valve")]
 
 func apply_flow() -> void:

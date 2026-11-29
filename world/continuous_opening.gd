@@ -25,7 +25,9 @@ const POINTS := {
 	"CAM-SURVEY": [Vector2(5400,282), "Survey platform"],
 	"SLU-GALLERY": [Vector2(6100,282), "Conductor Gallery"],
 	"SLU-BRIDGE": [Vector2(6700,282), "Main Sluice Bridge"],
-	"ROT-APPROACH": [Vector2(7320,282), "Rootspan Approach"]}
+	"SLU-REST": [Vector2(7480,282), "Warden Rest"],
+	"SLU-COURT": [Vector2(7960,282), "Warden Court"],
+	"ROT-APPROACH": [Vector2(8520,282), "Rootspan Approach"]}
 var warp_occurred: bool = false
 var surface_cut: StaticBody2D
 var player: CharacterBody2D
@@ -43,6 +45,7 @@ var tint: CanvasModulate
 var combat_enabled: bool = true
 var stories_enabled: bool = true
 var story_sequence: CanvasLayer
+var warden_arena: Node2D
 var enemy: CharacterBody2D
 var pending_echo: Dictionary = {}
 var released_echoes: Dictionary = {}
@@ -83,7 +86,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "eldara-opening")
-	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 7568, 550))
+	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 8768, 550))
 	add_child(player)
 	player.position = POINTS[checkpoint][0]
 	player.spawn = player.position
@@ -92,7 +95,7 @@ func _ready() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
 	camera.limit_left = 0
-	camera.limit_right = 7600
+	camera.limit_right = 8800
 	camera.limit_top = -100
 	camera.limit_bottom = 420
 	camera.drag_horizontal_enabled = true
@@ -106,6 +109,9 @@ func _ready() -> void:
 	player.shot.connect(_shoot)
 	player.blade.connect(_blade)
 	spawn_enemy()
+	warden_arena = load("res://world/continuous_warden.gd").new()
+	warden_arena.game = self
+	add_child(warden_arena)
 	echo_marker = Label.new()
 	echo_marker.text = "E: capture and safely release Echo"
 	echo_marker.add_theme_font_size_override("font_size", 11)
@@ -226,7 +232,7 @@ func _process(dt: float) -> void:
 			flow_restored = true
 			apply_flow()
 			save_progress()
-		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL", "CAM-SHELTER"]:
+		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL", "CAM-SHELTER", "SLU-REST"]:
 			if player.position.distance_to(POINTS[id][0]) < 65:
 				checkpoint = id
 				player.spawn = POINTS[id][0]
@@ -254,6 +260,8 @@ func _restore_checkpoint() -> void:
 	camera.reset_smoothing()
 	player.heal_charges = 3
 	spawn_enemy()
+	if is_instance_valid(warden_arena):
+		warden_arena.reset_encounter()
 	save_progress()
 
 func save_progress(path: String = SAVE_PATH) -> Error:
@@ -361,6 +369,8 @@ func load_progress(path: String = SAVE_PATH) -> bool:
 		if is_instance_valid(bridge):
 			apply_flow()
 		spawn_enemy()
+		if is_instance_valid(warden_arena):
+			warden_arena.reset_encounter()
 		return true
 	return false
 
@@ -384,10 +394,12 @@ func _shoot(origin: Vector2, direction: Vector2) -> void:
 	var query := PhysicsRayQueryParameters2D.create(origin, origin+direction*420, 5)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_2d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty() and hit.collider == enemy:
-		enemy.hit(player.weapon_damage)
+	if not hit.is_empty() and (hit.collider == enemy or (is_instance_valid(warden_arena) and hit.collider == warden_arena.boss)):
+		hit.collider.hit(player.weapon_damage)
 
 func _blade(origin: Vector2, direction: float) -> void:
+	if is_instance_valid(warden_arena):
+		warden_arena.blade_hit(origin,direction)
 	if not is_instance_valid(enemy):
 		return
 	var delta := enemy.position-origin

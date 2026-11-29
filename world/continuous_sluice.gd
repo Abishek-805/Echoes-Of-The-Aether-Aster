@@ -15,7 +15,6 @@ func _ready() -> void:
 	game.solid(Rect2(6800,330,48,30))
 	game.solid(Rect2(6992,330,48,30))
 	game.solid(Rect2(7040,300,560,80))
-	game.solid(Rect2(7600,-180,32,600))
 	survey_gate = game.solid(Rect2(5800,-150,20,450))
 	sluice_bridge = game.solid(Rect2(6800,300,240,12))
 	for at: Vector2 in PIN_POS + CONDUCTORS:

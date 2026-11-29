@@ -13,6 +13,9 @@ static func bool_map(value: Variant) -> bool:
 
 static func validate(data: Dictionary, checkpoint_ids: Array) -> bool:
 	if data.get("schema_version", 2) != 2: return false
+	if data.has("schema_version"):
+		for required in ["checkpoint", "flags", "hp", "max_hp", "energy"]:
+			if not data.has(required): return false
 	if not data.get("checkpoint") is String or not checkpoint_ids.has(data.checkpoint): return false
 	for key in ["flags", "discovered", "explored_cells"]:
 		if not bool_map(data.get(key, {})): return false
@@ -21,6 +24,7 @@ static func validate(data: Dictionary, checkpoint_ids: Array) -> bool:
 	if not number(max_hp, 100, 140) or not number(capacity, 100, 120): return false
 	if not number(data.get("hp", max_hp), 1, float(max_hp)) or not number(data.get("energy", 60.0), 0, float(capacity)): return false
 	if not number(data.get("heal_charges", 3), 0, 3) or not number(data.get("rewind_cooldown", 0.0), 0, 60): return false
+	if float(data.get("heal_charges",3)) != floorf(float(data.get("heal_charges",3))): return false
 	if not number(data.get("day_seconds", 420.0), 0, 1000000000): return false
 	if not WEAPONS.has(data.get("weapon", "RIF01")): return false
 	var thermal: Variant = data.get("weapon_states", {})

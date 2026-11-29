@@ -18,7 +18,10 @@ func run_checks() -> void:
 	var updated := good.duplicate(true)
 	updated.hp = 70.0
 	check(Save.write_state(updated,PATH,callback)==OK,"Valid overwrite must preserve backup")
-	for mutation in [{"schema_version":99},{"checkpoint":"NO_SUCH_BENCH"},{"hp":-1},{"hp":101},{"energy":121},{"flags":{"bad":"yes"}},{"heal_charges":4},{"pending_echoes":{"echo":["bad",0]}},{"weapon_states":{"RIF01":{"heat":101}}}]:
+	var missing := good.duplicate(true)
+	missing.erase("hp")
+	check(not validate(missing),"Schema 2 must include its required resource fields")
+	for mutation in [{"schema_version":99},{"checkpoint":"NO_SUCH_BENCH"},{"hp":-1},{"hp":101},{"energy":121},{"flags":{"bad":"yes"}},{"heal_charges":4},{"heal_charges":2.5},{"pending_echoes":{"echo":["bad",0]}},{"weapon_states":{"RIF01":{"heat":101}}}]:
 		var bad := good.duplicate(true)
 		bad.merge(mutation,true)
 		check(not validate(bad),"Malformed snapshot accepted: "+str(mutation))

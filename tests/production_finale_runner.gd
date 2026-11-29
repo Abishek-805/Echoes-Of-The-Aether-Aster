@@ -111,9 +111,32 @@ func run_checks() -> void:
 	await press("interact") # AR20 -> ARCHIVE_RETURN
 	if not check(world.flags.get("ARCHIVE_RETURN", false), "AR20 at History Landing must grant ARCHIVE_RETURN"): return finish()
 	if not await walk_to(15760, 24.0, 446.0): return finish()
-	await press("interact") # PATH-086 -> SUR-SHELF (11620, 96)
-	if not check(absf(world.player.position.x - 11620.0) < 30.0, "PATH-086 must reach Sealed Shelf"): return finish()
-	await press("interact") # Return PATH-086 -> History Landing
+	await press("interact") # Call PATH-086 east shaft lift (no teleportation!)
+	if not await walk_to(15680, 36.0, 446.0): return finish()
+	for _up86 in range(340):
+		await get_tree().physics_frame
+		if world.player.position.y <= -44.0:
+			break
+	if not await Helper.walk_to(get_tree(), world, 11616.0, 48.0, -54.0, 2000): return finish()
+	for _dn86 in range(280):
+		await get_tree().physics_frame
+		if world.player.position.y >= 78.0:
+			break
+	if not check(absf(world.player.position.x - 11616.0) < 56.0 and world.player.position.y >= 70.0 and world.player.position.y <= 116.0, "PATH-086 physical lifts/viaduct must reach Sealed Shelf"): return finish()
+	# Call west lift back physically to Folded Depths History Landing
+	await walk_to(11620, 40.0, 96.0)
+	await press("interact")
+	if not await walk_to(11616, 36.0, 96.0): return finish()
+	for _up86b in range(280):
+		await get_tree().physics_frame
+		if world.player.position.y <= -44.0:
+			break
+	if not await Helper.walk_to(get_tree(), world, 15680.0, 48.0, -54.0, 2000): return finish()
+	for _dn86b in range(340):
+		await get_tree().physics_frame
+		if world.player.position.y >= 428.0:
+			break
+	if not await walk_to(15760, 48.0, 446.0): return finish()
 	milestones.append("PATH_086")
 
 	# Descend through History Landing hatch (x=15830) to One-Way Gallery (y=624) & complete M16 Rewind pocket

@@ -171,7 +171,7 @@ static func prompt_for(world: Node2D) -> String:
 	if not flags.get("SHELF_OPEN", false) and at.distance_to(M09_SHELF_POS) < 40.0:
 		return "[E] Open Sealed Archive Shelf (M09)"
 	if at.distance_to(PATH086_TOP_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
-		return "[E] Take Archive Lift to Folded Depths (PATH-086)"
+		return "[E] Call West Archive Lift to High Viaduct (PATH-086)"
 	if not flags.get("VAULT_MAP", false) and at.distance_to(SUR_MAP_POS) < 42.0:
 		return "[E] Inspect Cartographic Vault Map" if flags.get("ARCHIVE_ALIGNED", false) else "Vault Sealed — Align Survey Display (P04)"
 	if not flags.get("TOPOLOGY_ALIGNED", false):
@@ -209,9 +209,9 @@ static func prompt_for(world: Node2D) -> String:
 	if not flags.get("OVERFLOW_ISOLATED", false) and at.distance_to(M13_OVERFLOW_POS) < 42.0:
 		return "[E] Isolate Overflow Valve (M13)" if flags.get("RESERVOIR_STABLE", false) else "Overflow Pressurized — Stabilize Reservoir First"
 	if at.distance_to(PATH078_RES_POS) < 40.0 and flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false):
-		return "[E] Ride Overflow Shaft to Broken Promenade (PATH-078)"
+		return "[E] Call Overflow Rail Shuttle West (PATH-078)"
 	if at.distance_to(PATH078_WAR_POS) < 40.0 and flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false):
-		return "[E] Descend Overflow Shaft to Echo Reservoir (PATH-078)"
+		return "[E] Call Hydraulic Shaft Lift Up (PATH-078)"
 	if not flags.get("KEEPER_EXPOSED", false):
 		if at.distance_to(P07_ISOLATOR_WEST) < 38.0 and not flags.get("P07_WEST", false):
 			return "[E] Isolate West Shield Conductor (P07 1/2)"
@@ -227,7 +227,7 @@ static func prompt_for(world: Node2D) -> String:
 		if at.distance_to(P09_WEST_RESET_POS) < 36.0:
 			return "[E] Reset Training Shutter & Refill EE"
 	if at.distance_to(PATH086_FOL_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
-		return "[E] Ascend Archive Shaft to Sealed Shelf (PATH-086)"
+		return "[E] Call East Archive Lift to High Viaduct (PATH-086)"
 	if at.distance_to(PATH088_FOL_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("REWIND_RETURN", false):
 		return "[E] Cross Service Fold to Veraya Alcove (PATH-088)"
 	if at.distance_to(PATH088_VER_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("REWIND_RETURN", false):
@@ -337,16 +337,16 @@ static func try_interact(world: Node2D) -> bool:
 		world.hud.show_zone("Sealed Shelf Unlocked (M09) · Rewind Shaft Awaits")
 		return true
 	if at.distance_to(PATH086_TOP_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
-		p.position = PATH086_FOL_POS
-		p.velocity = Vector2.ZERO
-		world._sfx("rewind")
-		world.hud.show_zone("Descended Archive Maintenance Lift -> Folded Depths")
+		_call_lift(world, "path086_west", false)
+		_call_lift(world, "path086_rail", false)
+		world._sfx("pickup")
+		world.hud.show_zone("Archive Shaft Lift Called (PATH-086) — Step onto Lift x=11616")
 		return true
 	if at.distance_to(PATH086_FOL_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
-		p.position = PATH086_TOP_POS
-		p.velocity = Vector2.ZERO
-		world._sfx("rewind")
-		world.hud.show_zone("Ascended Archive Lift -> Sealed Shelf")
+		_call_lift(world, "path086_east", true)
+		_call_lift(world, "path086_rail", true)
+		world._sfx("pickup")
+		world.hud.show_zone("Archive Shaft Lift Called (PATH-086) — Step onto Lift x=15680")
 		return true
 	if not flags.get("VAULT_MAP", false) and at.distance_to(SUR_MAP_POS) < 42.0:
 		if not flags.get("ARCHIVE_ALIGNED", false):
@@ -508,16 +508,16 @@ static func try_interact(world: Node2D) -> bool:
 		world.hud.show_zone("Overflow Isolated (M13) · PATH-078 Open, HP03 (+10 Max HP) & BP05")
 		return true
 	if at.distance_to(PATH078_RES_POS) < 40.0 and flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false):
-		p.position = PATH078_WAR_POS
-		p.velocity = Vector2.ZERO
-		world._sfx("rewind")
-		world.hud.show_zone("Maintenance Shaft (PATH-078) -> Broken Promenade (Warped Verge)")
+		_call_lift(world, "path078_rail", true)
+		_call_lift(world, "path078_shaft", true)
+		world._sfx("pickup")
+		world.hud.show_zone("Overflow Rail Shuttle & Lift Called (PATH-078) — Walk West Into Gallery")
 		return true
 	if at.distance_to(PATH078_WAR_POS) < 40.0 and flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false):
-		p.position = PATH078_RES_POS
-		p.velocity = Vector2.ZERO
-		world._sfx("rewind")
-		world.hud.show_zone("Returned via PATH-078 -> Overflow Alcove (Echo Reservoir)")
+		_call_lift(world, "path078_shaft", false)
+		_call_lift(world, "path078_rail", false)
+		world._sfx("pickup")
+		world.hud.show_zone("Overflow Shaft Lift Called (PATH-078) — Drop Through Shaft to Tunnel")
 		return true
 
 	# Rewind Sanctuary P07, P08 & Real Layer-5 P09 History Training
@@ -693,6 +693,12 @@ static func try_interact(world: Node2D) -> bool:
 		return true
 
 	return false
+
+static func _call_lift(world: Node2D, tag: String, at_b: bool) -> void:
+	for lf: Dictionary in world.lifts:
+		if str(lf.get("tag", "")) == tag:
+			lf["t"] = float(lf["period"]) * (0.5 if at_b else 0.0)
+			lf["body"].position = lf["b"] if at_b else lf["a"]
 
 static func sync_side_stories(world: Node2D) -> void:
 	var state := SideStoryStateProxy.new(world)

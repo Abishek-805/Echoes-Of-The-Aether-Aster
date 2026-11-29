@@ -146,10 +146,21 @@ func run_checks() -> void:
 	await press("interact")
 	if not check(world.flags.get("OVERFLOW_ISOLATED", false) and world.flags.get("GOT_HP03", false), "M13 must isolate overflow & grant HP03"): return finish()
 	if not await walk_to(14300, 30.0, 686.0): return finish()
-	await press("interact") # PATH-078 -> WAR-EDGE (12140, 446)
-	if not check(absf(world.player.position.x - 12140.0) < 30.0, "PATH-078 must arrive at Broken Promenade"): return finish()
-	await press("interact") # Return to Echo Reservoir Overflow
-	if not check(absf(world.player.position.x - 14300.0) < 30.0, "PATH-078 round-trip must return to Overflow Alcove"): return finish()
+	await press("interact") # Call PATH-078 shaft & shuttle (no teleportation!)
+	if not await Helper.walk_to(get_tree(), world, 12144.0, 48.0, 700.0, 1600): return finish()
+	for _up in range(320):
+		await get_tree().physics_frame
+		if world.player.position.y <= 472.0:
+			break
+	if not check(absf(world.player.position.x - 12144.0) < 48.0 and world.player.position.y <= 476.0, "PATH-078 must physically lift to Broken Promenade"): return finish()
+	await press("interact") # Call shaft/shuttle back down for physical return
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 560.0), "Failed drop into PATH-078 overflow shaft"): return finish()
+	for _down in range(260):
+		await get_tree().physics_frame
+		if world.player.position.y >= 690.0:
+			break
+	if not await Helper.walk_to(get_tree(), world, 14300.0, 36.0, 686.0, 1600): return finish()
+	if not check(absf(world.player.position.x - 14300.0) < 40.0 and world.player.position.y >= 660.0, "PATH-078 physical return must reach Overflow Alcove"): return finish()
 	milestones.append("PATH_078")
 	# Climb back to Main Basin (y=560) & defeat B03 Wayfinder Colossus
 	await climb(560.0, [14480.0, 14500.0, 14540.0])

@@ -259,10 +259,11 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
-	# Hunter Blind canopy climb (M03, y=128) & Vertical Skyhunt Tower walls
+	# Hunter Blind canopy climb (M03, y=128) & PATH-015 span to Skyhunt Tower
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3552, 224), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3616, 176), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3696, 128), 128, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3856, 128), 112, 0, true)
 	# Vertical Skyhunt Tower walls (48px archway above y=240 floor) + warm timber catwalks
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 144), 0, true)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 144), 0, true)
@@ -288,6 +289,7 @@ func _build_world_geometry() -> void:
 	_b4 = FinaleBuilder.build(self, solid_tiles, oneway_tiles, pogo_crystals)
 	lifts = RegionsExt.spawn_lifts(self)
 	lifts.append_array(_hyd.extra_lifts)
+	lifts.append_array(_b3.get("extra_lifts", []))
 	lifts.append_array(_b4.extra_lifts)
 
 func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
@@ -878,6 +880,10 @@ func _apply_world_gates() -> void:
 		_set_gate_open(_b3.get("memorial_walk_gate"), flags.get("MEMORIAL_SEEN", false))
 		_set_gate_open(_b3.get("reservoir_court_gate"), flags.get("RESERVOIR_STABLE", false))
 		_set_gate_open(_b3.get("reservoir_exit_gate"), flags.get("B03_DEFEATED", false))
+		_set_gate_open(_b3.get("path078_shaft_gate"), flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false))
+		_set_gate_open(_b3.get("path078_east_gate"), flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false))
+		_set_gate_open(_b3.get("path086_west_gate"), flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false))
+		_set_gate_open(_b3.get("path086_east_gate"), flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false))
 	if not _b4.is_empty():
 		_set_gate_open(_b4.get("keeper_court_gate"), flags.get("KEEPER_EXPOSED", false))
 		_set_gate_open(_b4.get("keeper_exit_gate"), flags.get("B04_DEFEATED", false))

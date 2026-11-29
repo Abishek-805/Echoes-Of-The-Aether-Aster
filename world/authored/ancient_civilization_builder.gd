@@ -66,7 +66,10 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	# 9. WARPED VERGE (12000..12720) — Three-Anchor Junction, M10 & Lower Edge
 	# =========================================================================
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(12000, 272, 672, 64), 2, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(12000, 464, 520, 160), 2, true) # Broken Promenade WAR-EDGE
+	# Broken Promenade WAR-EDGE split around PATH-078 hydraulic elevator shaft (x=12112..12176)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(12000, 464, 112, 160), 2, true)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(12176, 464, 344, 160), 2, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12112, 464), 64, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12016, 416), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12048, 368), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12064, 320), 80, 0, true)
@@ -74,8 +77,8 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12176, 224), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12208, 176), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12240, 144), 368, 0, true)
-	# Physical domain wall separating Eldara (<=12672) from Veraya Fold (>=12720; leaves 12700..12900 clear)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(12672, -120, 24, 720), 2, true)
+	# Physical domain wall separating Eldara (<=12672) from Veraya Fold (leaves y=-48 overhead viaduct and y=624..720 lower tunnel clear!)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(12672, 16, 24, 608), 2, true)
 
 	# =========================================================================
 	# 10. VERAYA FOLD (12704..13440) — Foreign Scientific Facility & Annex
@@ -89,12 +92,12 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(13312, 288), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(13328, 336), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(13280, 384), 80, 0, true)
-	var veraya_sky_wall: StaticBody2D = world._make_gate(Rect2(13424, -120, 24, 720), Color("88c9e8"))
+	var veraya_sky_wall: StaticBody2D = world._make_gate(Rect2(13424, 16, 24, 608), Color("88c9e8"))
 
 	# =========================================================================
 	# 11. SILENT GALLERY (13448..14240) — Pale Memorial Promenade & Still Garden
 	# =========================================================================
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(13448, 304, 792, 512), 1, false)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(13448, 304, 792, 320), 1, false)
 	# Still Garden & Keeper Shrine upper terraces (y=160, 13584..13920)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(13520, 256), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(13552, 208), 80, 0, true)
@@ -118,6 +121,15 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14480, 608), 64, 0, true)
 	var reservoir_court_gate: StaticBody2D = world._make_gate(Rect2(14740, 448, 18, 112), Color("56cdc4"))
 	var reservoir_exit_gate: StaticBody2D = world._make_gate(Rect2(15016, 224, 18, 336), Color("cfa858"))
+	# Real Physical PATH-078 Subterranean Overflow Service Tunnel (y=720, x=12080..14240) + Shaft at 12144
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(12080, 720, 2160, 48), 2, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14208, 704), 32, 0, true)
+	var path078_shaft_gate: StaticBody2D = world._make_gate(Rect2(12112, 560, 64, 16), Color("56cdc4"))
+	var path078_east_gate: StaticBody2D = world._make_gate(Rect2(14224, 624, 18, 80), Color("56cdc4"))
+	# Real Physical PATH-086 High Archive Service Viaduct (y=-48, x=11648..15648) between West Shaft (11616) & East Shaft (15680)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(11648, -48, 4000, 16), 2, true)
+	var path086_west_gate: StaticBody2D = world._make_gate(Rect2(11584, 0, 64, 16), Color("73e4d2"))
+	var path086_east_gate: StaticBody2D = world._make_gate(Rect2(15648, 200, 64, 16), Color("73e4d2"))
 	# Vault Supply Bridge step up from RES-EXIT (y=560) to Rewind Sanctuary Vestibule (15040, y=304)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14944, 512), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14960, 464), 80, 0, true)
@@ -177,8 +189,23 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	res_wet.append(_rect(root, Vector2(14600, 504), Vector2(260, 6), Color("56cdc4"), -2))
 	res_wet[res_wet.size() - 1].visible = false
 
+	# Physical Hydraulic/Counterweight Lifts & Express Rail Shuttles for PATH-078 and PATH-086 (no teleportation!)
+	for tx in range(12240, 14160, 160):
+		_rect(root, Vector2(float(tx), 672), Vector2(10, 88), Color("283c48"), -4)
+	_rect(root, Vector2(13160, 650), Vector2(2040, 6), Color("365868"), -3) # Overflow pipework
+	for vx in range(11800, 15600, 220):
+		_rect(root, Vector2(float(vx), -74), Vector2(12, 48), Color("2b3c4c"), -4)
+	var extra_lifts: Array[Dictionary] = [
+		_make_lift(root, Vector2(12144, 472), Vector2(12144, 712), 4.0, Color("56cdc4"), "path078_shaft"),
+		_make_lift(root, Vector2(12224, 714), Vector2(14144, 714), 6.4, Color("5ef2d6"), "path078_rail"),
+		_make_lift(root, Vector2(11616, 106), Vector2(11616, -42), 3.6, Color("73e4d2"), "path086_west"),
+		_make_lift(root, Vector2(11680, -54), Vector2(15616, -54), 7.2, Color("aef9eb"), "path086_rail"),
+		_make_lift(root, Vector2(15680, -42), Vector2(15680, 456), 5.0, Color("73e4d2"), "path086_east"),
+	]
+
 	return {
 		"root": root,
+		"extra_lifts": extra_lifts,
 		"vault_glow": vault_glow,
 		"vault_archive_gate": vault_archive_gate,
 		"vault_map_gate": vault_map_gate,
@@ -186,9 +213,31 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 		"memorial_walk_gate": memorial_walk_gate,
 		"reservoir_court_gate": reservoir_court_gate,
 		"reservoir_exit_gate": reservoir_exit_gate,
+		"path078_shaft_gate": path078_shaft_gate,
+		"path078_east_gate": path078_east_gate,
+		"path086_west_gate": path086_west_gate,
+		"path086_east_gate": path086_east_gate,
 		"res_wet": res_wet,
 		"res_alarm": res_alarm,
 	}
+
+static func _make_lift(parent: Node2D, a: Vector2, b: Vector2, period: float, color: Color, tag: String) -> Dictionary:
+	var body := AnimatableBody2D.new()
+	body.sync_to_physics = true
+	body.collision_layer = 8
+	body.position = a
+	var col := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(64, 14)
+	col.shape = rect
+	col.one_way_collision = true
+	body.add_child(col)
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([Vector2(-32, -7), Vector2(32, -7), Vector2(32, 7), Vector2(-32, 7)])
+	poly.color = color
+	body.add_child(poly)
+	parent.add_child(body)
+	return {"body": body, "a": a, "b": b, "period": period, "t": 0.0, "tag": tag}
 
 static func _rect(parent: Node2D, center: Vector2, sz: Vector2, col: Color, z: int) -> Polygon2D:
 	var p := Polygon2D.new()

@@ -12,6 +12,9 @@ func _initialize() -> void:
 	call_deferred("run_checks")
 
 func run_checks() -> void:
+	var production_path := "user://aster_continuous_v2.json"
+	var production_existed := FileAccess.file_exists(production_path)
+	var production_hash := FileAccess.get_sha256(production_path) if production_existed else ""
 	if root.get_node_or_null("PlatformInput") == null:
 		var pi: Node = load("res://systems/platform_input.gd").new()
 		pi.name = "PlatformInput"
@@ -36,6 +39,7 @@ func run_checks() -> void:
 	var packed := load("res://world/continuous_world.tscn") as PackedScene
 	var world: Node2D = packed.instantiate()
 	world.persistence_enabled = false
+	world.save_path = "user://test_continuous_world_contract.json"
 	world.stories_enabled = false
 	root.add_child(world)
 	await physics_frame
@@ -115,5 +119,8 @@ func run_checks() -> void:
 	world._load_progress()
 	check(world.pending_echoes.has("TEST-ECHO-01") and p.heal_charges == 2 and is_equal_approx(p.rewind.cooldown, 5.5), "P2-008/P2-015: Pending Echoes, heal_charges, and rewind_cooldown must persist across save/load")
 
+	check(FileAccess.file_exists(production_path)==production_existed and (not production_existed or FileAccess.get_sha256(production_path)==production_hash),"Contract must not modify the production save")
+	for suffix in ["", ".backup", ".tmp"]:
+		if FileAccess.file_exists(world.save_path+suffix): DirAccess.remove_absolute(world.save_path+suffix)
 	print("CONTINUOUS_WORLD_CONTRACT failures=", failures)
 	quit(1 if failures else 0)

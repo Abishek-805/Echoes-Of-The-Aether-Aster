@@ -4,8 +4,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectPath = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'qa_isolation.ps1')
+$probe = & $Godot --headless --path $projectPath --script res://tests/qa_userdata_probe.gd
+$productionDirectory = ($probe | Where-Object { $_ -like 'QA_USER_DIRECTORY=*' } | Select-Object -Last 1).Substring(18)
+$before = Get-AsterSaveFingerprint $productionDirectory
+$sourceProject = $projectPath
+$projectPath = New-AsterQAProject $sourceProject
 $failures = @()
-$runners = Get-ChildItem (Join-Path $projectPath 'tests') -Filter '*runner.tscn' | Sort-Object Name
+$runners = Get-ChildItem (Join-Path $sourceProject 'tests') -Filter '*runner.tscn' | Sort-Object Name
 foreach ($runner in $runners) {
   Write-Output "RUN $($runner.Name)"
   $stdoutPath = [IO.Path]::GetTempFileName()
@@ -35,6 +41,7 @@ foreach ($runner in $runners) {
   }
 }
 Write-Output "PHYSICAL_RESULT failures=$($failures.Count) runners=$($runners.Count)"
+Assert-AsterSavesUnchanged $before $productionDirectory
 if ($failures.Count) {
   $failures | ForEach-Object { Write-Output "FAIL $_" }
   exit 1

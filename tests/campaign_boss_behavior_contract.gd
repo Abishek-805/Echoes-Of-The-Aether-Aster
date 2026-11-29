@@ -62,6 +62,7 @@ func run_checks() -> void:
 	guardian.boss_id = "B06"
 	guardian.max_health = 1000.0
 	guardian.hp = 300.0
+	guardian.position = Vector2(420,280)
 	var guardian_target := CharacterBody2D.new()
 	guardian_target.position = Vector2(260, 280)
 	root.add_child(guardian_target)

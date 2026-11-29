@@ -16,6 +16,9 @@ const SaveValidator = preload("res://systems/continuous_save_validator.gd")
 var story_router = preload("res://systems/continuous_story_router.gd").new()
 const WorldMap = preload("res://ui/explored_terrain_map.gd")
 const RegionsExt = preload("res://world/continuous_regions_ext.gd")
+const AncientBuilder = preload("res://world/authored/ancient_civilization_builder.gd")
+const FinaleBuilder = preload("res://world/authored/finale_world_builder.gd")
+const Batch34 = preload("res://world/authored/batch34_mechanisms.gd")
 
 const SAVE_PATH := "user://aster_continuous_v2.json"
 var save_path: String = SAVE_PATH
@@ -100,10 +103,6 @@ const M08_LOFT_RELAY_POS := Vector2(10780, 80)
 ## Must be activated in order; activating out of order resets local progress cleanly.
 const SURVEY_VAULT_PLATES := [Vector2(11270, 282), Vector2(11310, 282), Vector2(11350, 282)]
 
-## Rewind training pedestals inside Rewind Sanctuary (solid ground x=15040..15680).
-## Triggering all 3 after REWIND_ACQUIRED completes P09 and sets REWIND_TRAINED.
-const REWIND_TRAINING_SPOTS := [Vector2(15480, 282), Vector2(15550, 282), Vector2(15620, 282)]
-
 var solid_tiles: TileMapLayer
 var oneway_tiles: TileMapLayer
 var decor_tiles: TileMapLayer
@@ -135,7 +134,9 @@ var v4_atlas: Dictionary = {}
 
 var _vault_plate_step: int = 0
 var _works_step: int = 0
-var _rewind_training_done: Array[bool] = [false, false, false]
+var _p10_step: int = 0
+var _b3: Dictionary = {}
+var _b4: Dictionary = {}
 var _warp_fracture_wall: StaticBody2D
 var _camp_ridge_gate: StaticBody2D
 var _spillway_gate: StaticBody2D
@@ -146,7 +147,6 @@ var _brook_bridge: StaticBody2D
 var _maintenance_gate: StaticBody2D
 var _sluice_bridge: StaticBody2D
 var _warden_gate: StaticBody2D
-var _fold_shutter: StaticBody2D
 var _hyd: Dictionary = {}
 var _sluice_conductors: Array[bool] = [false, false, false]
 var _pause_panel: PanelContainer
@@ -223,11 +223,13 @@ func _ready() -> void:
 	_spawn_world_pickups()
 	_spawn_world_enemies()
 	_build_ui()
-	for device: Dictionary in END_DEVICES:
+	for idx in range(END_DEVICES.size()):
+		var device: Dictionary = END_DEVICES[idx]
 		var label := Label.new()
-		label.text = "E: "+str(device.label)
-		label.position = device.at+Vector2(-40,-70-24*END_DEVICES.find(device))
-		label.add_theme_font_size_override("font_size",10)
+		label.text = "[%d]" % (idx + 1)
+		label.position = device.at + Vector2(-8, -42)
+		label.add_theme_font_size_override("font_size", 10)
+		label.modulate = Color("a8dce6")
 		add_child(label)
 	if checkpoint == "TOW-MEM":
 		play_story("CIN01_TOWN")
@@ -264,12 +266,13 @@ func _build_world_geometry() -> void:
 	_works_door = _hyd.works_door
 	_loft_rail_gate = _hyd.loft_rail_gate
 
-	# 7. Fold Shutter (10960) & Extended Regions (11200..18400)
-	_fold_shutter = _make_gate(Rect2(10960, 176, 16, 128), Color("73e4d2"))
-	_fold_shutter.collision_layer = 16
+	# 7. Batch 3 Ancient Civilization & Batch 4 Finale Regions (11200..18400)
 	RegionsExt.build_extended_terrain(solid_tiles, oneway_tiles, pogo_crystals)
+	_b3 = AncientBuilder.build(self, solid_tiles, oneway_tiles, decor_tiles)
+	_b4 = FinaleBuilder.build(self, solid_tiles, oneway_tiles, pogo_crystals)
 	lifts = RegionsExt.spawn_lifts(self)
 	lifts.append_array(_hyd.extra_lifts)
+	lifts.append_array(_b4.extra_lifts)
 
 func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -367,9 +370,16 @@ func _spawn_world_pickups() -> void:
 	_add_pickup("SHD02", Vector2(3100, -104), "shard", "Health Shard (+20 Max HP)")
 	_add_pickup("AR04",  Vector2(5820, 352), "lore", "Archive Record AR04: Water Circulation")
 	_add_pickup("AR05",  Vector2(6140, 542), "lore", "Archive Record AR05: Conductor Order")
+	_add_pickup("AR12",  Vector2(12940, 254), "lore", "Archive Record AR12: Verayan Diagnostics")
+	_add_pickup("AR14",  Vector2(13580, 282), "lore", "Archive Record AR14: Hall of Names")
+	_add_pickup("AR15",  Vector2(13840, 282), "lore", "Archive Record AR15: Residual Memory")
+	_add_pickup("AR17",  Vector2(14320, 352), "lore", "Archive Record AR17: Safe Release Schematic")
+	_add_pickup("AR20",  Vector2(15696, 446), "lore", "Archive Record AR20: Continuum Doctrine")
+	_add_pickup("AR21",  Vector2(15750, 926), "lore", "Archive Record AR21: Nalora Fragment")
+	_add_pickup("AR22",  Vector2(16700, 282), "lore", "Archive Record AR22: Anchor Network")
+	_add_pickup("AR23",  Vector2(17350, 282), "lore", "Archive Record AR23: Isolation Directive")
+	_add_pickup("AR24",  Vector2(17980, 282), "lore", "Archive Record AR24: Custodian Final Directive")
 	_add_pickup("WPN01", Vector2(4080, 76), "weapon", "Scatter Repeater (2)")
-	_add_pickup("WPN02", Vector2(9160, 188), "weapon", "Aether Lance (3)")
-	_add_pickup("WPN03", Vector2(13800, 282), "weapon", "Harmonic Carbine (4)")
 	_add_pickup("REWIND_PEDESTAL", Vector2(15440, 282), "rewind", "Echo Rewind Pedestal")
 
 func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
@@ -475,6 +485,7 @@ func _process(dt: float) -> void:
 		_update_hazards(dt)
 		_update_crystals(dt)
 		_sync_hydraulic_visuals(dt)
+		Batch34.update_tick(self)
 		_update_prompt()
 	hud.update_hud(player, dt)
 	queue_redraw()
@@ -510,11 +521,12 @@ func _physics_process(dt: float) -> void:
 		lf["t"] += dt
 		var phase := 0.5 - 0.5 * cos(lf["t"] * TAU / lf["period"])
 		lf["body"].position = lf["a"].lerp(lf["b"], phase)
+	Batch34.update_tick(self)
 
 func _update_discovery() -> void:
 	var cell_key := "%d,%d" % [int(floor(player.position.x / 160.0)), int(floor(player.position.y / 120.0))]
 	explored_cells[cell_key] = true
-	for lm_dict: Dictionary in [LANDMARKS, RegionsExt.EXTRA_LANDMARKS]:
+	for lm_dict: Dictionary in [LANDMARKS, RegionsExt.EXTRA_LANDMARKS, AncientBuilder.BATCH3_LANDMARKS, FinaleBuilder.BATCH4_LANDMARKS]:
 		for id: String in lm_dict:
 			var lm: Dictionary = lm_dict[id]
 			if player.position.distance_to(lm["pos"]) < 130.0:
@@ -525,10 +537,9 @@ func _update_discovery() -> void:
 					hud.show_zone(current_region)
 
 func _landmark_pos(id: String) -> Vector2:
-	if LANDMARKS.has(id):
-		return LANDMARKS[id]["pos"]
-	if RegionsExt.EXTRA_LANDMARKS.has(id):
-		return RegionsExt.EXTRA_LANDMARKS[id]["pos"]
+	for lm_dict: Dictionary in [LANDMARKS, RegionsExt.EXTRA_LANDMARKS, AncientBuilder.BATCH3_LANDMARKS, FinaleBuilder.BATCH4_LANDMARKS]:
+		if lm_dict.has(id):
+			return lm_dict[id]["pos"]
 	return LANDMARKS["TOW-MEM"]["pos"]
 
 func _update_prompt() -> void:
@@ -582,14 +593,8 @@ func _update_prompt() -> void:
 			if player.position.distance_to(SURVEY_VAULT_PLATES[idx]) < 36.0 and idx >= _vault_plate_step:
 				msg = "[E] Align Vault Plate: %s (%d/3)" % [PLATE_NAMES[idx], _vault_plate_step + 1]
 				break
-	if msg.is_empty() and flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
-		for idx in range(REWIND_TRAINING_SPOTS.size()):
-			if not _rewind_training_done[idx] and player.position.distance_to(REWIND_TRAINING_SPOTS[idx]) < 44.0:
-				var done := _rewind_training_done.count(true)
-				msg = "[E] Practice Echo Rewind — Step %d/3" % (done + 1)
-				break
-	if msg.is_empty() and player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
-		msg = "[E] Trigger Fold Latch (then Rewind [F] past shutter)"
+	if msg.is_empty():
+		msg = Batch34.prompt_for(self)
 	if msg.is_empty() and flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false):
 		for device: Dictionary in END_DEVICES:
 			if not flags.get(device.flag, false) and player.global_position.distance_to(device.at) < 23.0:
@@ -678,11 +683,6 @@ func _interact() -> void:
 					hud.show_zone("Conductor %d/3 pressurized" % (idx + 1))
 				_save_progress()
 				return
-	if player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
-		flags["M16_LATCH"] = true
-		_sfx("pickup")
-		hud.show_zone("Fold Latch Active — Press F to Rewind")
-		return
 	# Survey Camp P02 geographical map reconstruction: sight Bell & Split Rock, then commit board
 	if not flags.get("MAP_ALIGNED", false):
 		for s: Dictionary in CAM_SIGHTINGS:
@@ -800,6 +800,7 @@ func _interact() -> void:
 					_burst(SURVEY_VAULT_PLATES[idx], Color("5ef2d6"), 8)
 					if _vault_plate_step >= 3:
 						flags["ARCHIVE_ALIGNED"] = true
+						_apply_world_gates()
 						_save_progress()
 						hud.show_zone("Survey Archive Aligned — Vault record unlocked")
 					else:
@@ -808,21 +809,8 @@ func _interact() -> void:
 					_vault_plate_step = 0
 					hud.show_zone("Sequence mismatch — align Receiver → Archive → Anchor")
 				return
-	# Rewind training pedestals — sets REWIND_TRAINED once all 3 are triggered
-	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
-		for idx in range(REWIND_TRAINING_SPOTS.size()):
-			if not _rewind_training_done[idx] and player.position.distance_to(REWIND_TRAINING_SPOTS[idx]) < 44.0:
-				_rewind_training_done[idx] = true
-				_sfx("pickup")
-				_burst(REWIND_TRAINING_SPOTS[idx], Color("aef9eb"), 10)
-				var done := _rewind_training_done.count(true)
-				if done >= 3:
-					flags["REWIND_TRAINED"] = true
-					_save_progress()
-					hud.show_zone("Echo Rewind Training Complete")
-				else:
-					hud.show_zone("Training step %d/3 — keep practising" % done)
-				return
+	if Batch34.try_interact(self):
+		return
 
 func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
@@ -833,6 +821,8 @@ func _collect_pickup(p: Dictionary) -> void:
 			_sfx("pickup")
 		"lore":
 			flags["GOT_" + p["id"]] = true
+			if p["id"] == "AR20":
+				flags["ARCHIVE_RETURN"] = true
 			_sfx("pickup")
 			hud.show_zone(str(p["label"]))
 		"weapon":
@@ -858,6 +848,23 @@ func _apply_world_gates() -> void:
 	_set_gate_open(_underroot_gate, flags.get("GARDEN_RESTORED", false) and flags.get("B01_DEFEATED", false))
 	_set_gate_open(_works_door, flags.get("WORKS_POWER", false))
 	_set_gate_open(_loft_rail_gate, flags.get("LOFT_RELAY", false) and flags.get("B01_DEFEATED", false))
+	if not _b3.is_empty():
+		_set_gate_open(_b3.get("vault_archive_gate"), flags.get("ARCHIVE_ALIGNED", false))
+		_set_gate_open(_b3.get("vault_map_gate"), flags.get("VAULT_MAP", false))
+		_set_gate_open(_b3.get("memorial_walk_gate"), flags.get("MEMORIAL_SEEN", false))
+		_set_gate_open(_b3.get("reservoir_court_gate"), flags.get("RESERVOIR_STABLE", false))
+		_set_gate_open(_b3.get("reservoir_exit_gate"), flags.get("B03_DEFEATED", false))
+	if not _b4.is_empty():
+		_set_gate_open(_b4.get("keeper_court_gate"), flags.get("KEEPER_EXPOSED", false))
+		_set_gate_open(_b4.get("keeper_exit_gate"), flags.get("B04_DEFEATED", false))
+		_set_gate_open(_b4.get("p09_shutter"), not bool(flags.get("P09_SWITCH_ON", false)) or bool(flags.get("REWIND_TRAINED", false)))
+		_set_gate_open(_b4.get("rewind_exit_gate"), flags.get("REWIND_TRAINED", false) and flags.get("P08_SYNCED", false))
+		_set_gate_open(_b4.get("m16_shutter"), not bool(flags.get("M16_SWITCH_ON", false)) or bool(flags.get("REWIND_RETURN", false)))
+		_set_gate_open(_b4.get("m14_shutter"), not bool(flags.get("M14_SWITCH_ON", false)) or bool(flags.get("NEST_LATCH", false)))
+		_set_gate_open(_b4.get("nest_gate"), flags.get("NEST_LATCH", false))
+		_set_gate_open(_b4.get("folds_ridge_gate"), flags.get("FOLDS_ALIGNED", false))
+		_set_gate_open(_b4.get("final_anchors_gate"), flags.get("ANCHORS_STABLE", false))
+		_set_gate_open(_b4.get("guardian_exit_gate"), flags.get("B06_DEFEATED", false))
 
 func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 	if not is_instance_valid(gate):
@@ -1048,6 +1055,22 @@ func _on_boss_defeated(token: String, at: Vector2) -> void:
 		flags["GOT_MAP04"] = true
 		flags["GOT_ALLOY"] = true
 		hud.show_zone("Mossbound Titan Defeated — Acquired Map Annotation & Alloy")
+	elif token == "B03":
+		flags["COLOSSUS_DOWN"] = true
+		hud.show_zone("Wayfinder Colossus Defeated — Vault Supply Bridge Opened")
+	elif token == "B04":
+		flags["KEEPER_DOWN"] = true
+		hud.show_zone("Reliquary Keeper Defeated — Continuity Shrine Opened")
+	elif token == "B05":
+		flags["DEVOURER_DOWN"] = true
+		flags["GOT_HP04"] = true
+		flags["GOT_MAP06"] = true
+		flags["GOT_MEM05"] = true
+		player.max_hp += 10.0
+		player.hp = player.max_hp
+		hud.show_zone("Rift Devourer Defeated — Acquired HP04 (+10 Max HP), MAP06 & MEM05")
+	elif token == "B06":
+		flags["GUARDIAN_DOWN"] = true
 	_burst(at, Color("b6f3e2"), 24)
 	camera.add_trauma(0.55)
 	_apply_world_gates()
@@ -1113,13 +1136,8 @@ func _draw() -> void:
 			var lit_plate: bool = idx < _vault_plate_step
 			draw_rect(Rect2(vp + Vector2(-8, -14), Vector2(16, 28)), Color("263945"))
 			draw_circle(vp + Vector2(0, -10), 4.5, Color("5ef2d6") if lit_plate else Color("7994a0"))
-	# Draw 3 Rewind Training Pedestals in Rewind Sanctuary
-	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
-		for idx in range(REWIND_TRAINING_SPOTS.size()):
-			var rp: Vector2 = REWIND_TRAINING_SPOTS[idx]
-			var done: bool = _rewind_training_done[idx]
-			draw_rect(Rect2(rp + Vector2(-8, -16), Vector2(16, 28)), Color("1a3040"))
-			draw_circle(rp + Vector2(0, -12), 6.0, Color("aef9eb") if done else Color("336655"))
+	# Draw Batch 3-4 overlays (Verge Anchors, Stabilizer Pylons, Isolators, Shutters)
+	Batch34.draw_overlays(self)
 	# Draw Broken Gate Emergency Beacon
 	var bp := Vector2(18160, 282)
 	draw_rect(Rect2(bp + Vector2(-12, -24), Vector2(24, 40)), Color("425b68"))
@@ -1169,7 +1187,7 @@ func _build_ui() -> void:
 	hud.map_requested.connect(_toggle_map)
 	hud.pause_requested.connect(_toggle_pause)
 	hud.journal_requested.connect(func() -> void:
-		_show_modal("Expedition Log", "Region: %s\nCheckpoint: %s\nRewind: %s" % [current_region, checkpoint, "Unlocked [F]" if player.rewind_unlocked else "Locked"]))
+		_show_modal("Expedition Log & Optional Stories", Batch34.journal_summary(self)))
 	hud.inventory_requested.connect(_open_inventory)
 
 	var layer := CanvasLayer.new()
@@ -1282,6 +1300,8 @@ func _toggle_map() -> void:
 	else:
 		var all_lm := LANDMARKS.duplicate()
 		all_lm.merge(RegionsExt.EXTRA_LANDMARKS)
+		all_lm.merge(AncientBuilder.BATCH3_LANDMARKS)
+		all_lm.merge(FinaleBuilder.BATCH4_LANDMARKS)
 		_map_view.configure_map(explored_cells, all_lm, BENCHES, discovered, player.position, checkpoint)
 		_map_view.show()
 		get_tree().paused = true

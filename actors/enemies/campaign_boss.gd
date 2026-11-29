@@ -10,11 +10,23 @@ var current_attack: String = ""
 
 func _ready() -> void:
 	super._ready()
-	if boss_id == "B02":
-		_setup_boss_art("res://art/runtime/boss_b02_titan.png")
-	elif boss_id != "B01" and is_instance_valid(art):
-		art.queue_free()
-		art = null
+	match boss_id:
+		"B01":
+			pass # mounted by super._ready()
+		"B02":
+			_setup_boss_art("res://art/runtime/boss_b02_titan.png")
+		"B03":
+			_setup_boss_art("res://art/runtime/boss_b03_colossus.png")
+		"B04":
+			_setup_boss_art("res://art/runtime/boss_b04_keeper.png")
+		"B05":
+			_setup_boss_art("res://art/runtime/boss_b05_devourer.png")
+		"B06":
+			_setup_boss_art("res://art/runtime/boss_b06_guardian.png")
+		_:
+			if is_instance_valid(art):
+				art.queue_free()
+				art = null
 
 func _physics_process(dt: float) -> void:
 	_sync_boss_art(dt)
@@ -118,7 +130,7 @@ func _enter_recovery() -> void:
 
 ## Unique visual identity per boss — overrides the B01 warden base draw.
 func _draw() -> void:
-	if boss_id in ["B01", "B02"] and is_instance_valid(art):
+	if boss_id in ["B01", "B02", "B03", "B04", "B05", "B06"] and is_instance_valid(art):
 		if _target_in_arena() or hp < max_health:
 			var frac := clampf(hp / maxf(1.0, max_health), 0.0, 1.0)
 			draw_rect(Rect2(-26, -54, 52, 5), Color("111b2a"))

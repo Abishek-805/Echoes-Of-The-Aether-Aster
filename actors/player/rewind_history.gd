@@ -8,10 +8,11 @@ var playing: bool = false
 var cursor: float = 0
 var origin := Vector2.ZERO
 var recovered: bool = false
+var completions: int = 0
 var moved_during_activation: bool = false
 var saved_shutter_collision: bool = false
 func clear_history(body: CharacterBody2D = null) -> void:
-    if body != null:
+    if body != null and playing:
         body.set_collision_mask_value(5,saved_shutter_collision)
     saved_shutter_collision = false
     history.clear()
@@ -109,6 +110,7 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
         body.hp = minf(body.max_hp,body.hp+minf(floorf(eligible*0.5),maxf(0,float(destination.hp)-body.hp)))
         body.velocity = Vector2.ZERO
         playing = false
+        completions += 1
         cooldown = body.rewind_delay
         body.set_collision_mask_value(5,saved_shutter_collision)
         saved_shutter_collision = false

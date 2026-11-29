@@ -27,6 +27,21 @@ func _run() -> void:
 		["cw_sluice_cavern", Vector2(6140, 542)],
 		["cw_folded_depths", Vector2(16000, 922)],
 		["cw_broken_gate", Vector2(17880, 282)],
+		# Batch 3: Ancient Civilization (Survey Vault -> Echo Reservoir)
+		["p4_survey_vault", Vector2(11480, 282)],
+		["p4_warped_verge", Vector2(12240, 254)],
+		["p4_veraya_fold", Vector2(12960, 254)],
+		["p4_veraya_annex", Vector2(13120, 412)],
+		["p4_silent_gallery", Vector2(13780, 282)],
+		["p4_echo_reservoir", Vector2(14540, 520)],
+		["p4_reservoir_b03", Vector2(14840, 520)],
+		# Batch 4: Rewind Sanctuary -> Warp-Broken Gate
+		["p4_rewind_sanctuary", Vector2(15260, 282)],
+		["p4_p09_shutter_lane", Vector2(15400, 446)],
+		["p4_folded_depths_junc", Vector2(15960, 926)],
+		["p4_devourer_nest_b05", Vector2(16400, 926)],
+		["p4_final_approach", Vector2(17020, 282)],
+		["p4_broken_gate_b06", Vector2(17920, 282)],
 	]:
 		world.player.position = shot_spec[1]
 		world.player.velocity = Vector2.ZERO
@@ -38,15 +53,17 @@ func _run() -> void:
 		var img: Image = root.get_texture().get_image()
 		if img != null:
 			img.save_png("res://art/previews/%s.png" % shot_spec[0])
-	# Restored Batch 2 visual comparison (SLUICE_OPEN, GARDEN_RESTORED, WORKS_POWER)
+	# Restored Batch 2-3 visual comparison (SLUICE_OPEN, GARDEN_RESTORED, WORKS_POWER, RESERVOIR_STABLE)
 	world.flags["SLUICE_OPEN"] = true
 	world.flags["GARDEN_RESTORED"] = true
 	world.flags["WORKS_POWER"] = true
+	world.flags["RESERVOIR_STABLE"] = true
 	world._apply_world_gates()
 	for restored_spec: Array in [
 		["p4_sluice_waterwheel_active", Vector2(6220, 542)],
 		["p4_water_garden_restored", Vector2(9020, 542)],
 		["p4_reliquary_powered", Vector2(10880, 282)],
+		["p4_echo_reservoir_active", Vector2(14540, 520)],
 	]:
 		world.player.position = restored_spec[1]
 		world.player.velocity = Vector2.ZERO

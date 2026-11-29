@@ -29,74 +29,21 @@ static func build_extended_terrain(solid_tiles: TileMapLayer, oneway_tiles: Tile
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(2960, -80, 880, 32), 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2448, -48), 448, 0)
 	pogo_crystals.append({"pos": Vector2(2900, -78), "flash": 0.0})
+	# Batch 3 (11200..15040) and Batch 4 (15040..18400) authored terrain live in:
+	# world/authored/ancient_civilization_builder.gd and world/authored/finale_world_builder.gd
 
-	# Reliquary Works -> Survey Vault -> Warped Verge -> Veraya Fold (11200..13600)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(11200, 304, 800, 896), 2, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(12000, 272, 1440, 928), 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12480, 208), 160, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(12920, 192), 160, 2, true)
-
-	# Silent Gallery (13440..14240, enemy-free memory theatre)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(13440, 304, 800, 896), 1, true)
-
-	# Echo Reservoir (14240..15040, sunken basin at y=560)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14256, 368), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14352, 464), 96, 1, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(14240, 560, 800, 640), 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14912, 464), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15008, 368), 96, 1, true)
-
-	# Base pogo crystal for Rewind Sanctuary (Rootspan/Reliquary crystals now come from hydraulic_world_builder.gd)
-	pogo_crystals.append({"pos": Vector2(15360, 244), "flash": 0.0})
-
-	# Deep Folded Depths (15680..16640, deep cavern at y=944)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15696, 432), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15824, 560), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15696, 688), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15824, 816), 112, 2, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(15680, 944, 960, 320), 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16496, 816), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16368, 688), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16496, 560), 112, 2, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16368, 432), 112, 2, true)
-
-	# Final Approach & Broken Gate Arena (16640..18400)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(16640, 304, 1760, 896), 2, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(18400, -480, 32, 1980), 2, true)
-
-static func spawn_lifts(world: Node2D) -> Array[Dictionary]:
-	# Sluice, Water Garden, and Reliquary lifts are spawned by hydraulic_world_builder.gd.
-	# Retain the Folded Depths lift here.
-	var specs := [
-		[Vector2(15740, 312), Vector2(15740, 928), 6.0, Color("73e4d2")], # Folded Depths Lift
-	]
-	var out: Array[Dictionary] = []
-	for s: Array in specs:
-		var body := AnimatableBody2D.new()
-		body.sync_to_physics = true
-		body.collision_layer = 1
-		body.position = s[0]
-		var col := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = Vector2(64, 14)
-		col.shape = rect
-		body.add_child(col)
-		var poly := Polygon2D.new()
-		poly.polygon = PackedVector2Array([Vector2(-32, -7), Vector2(32, -7), Vector2(32, 7), Vector2(-32, 7)])
-		poly.color = s[3]
-		body.add_child(poly)
-		world.add_child(body)
-		out.append({"body": body, "a": s[0], "b": s[1], "period": float(s[2]), "t": 0.0})
-	return out
+static func spawn_lifts(_world: Node2D) -> Array[Dictionary]:
+	# Moving lifts live in hydraulic_world_builder.gd and finale_world_builder.gd.
+	return []
 
 static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], hazard_cb: Callable, defeat_cb: Callable) -> void:
 	# B02 Mossbound Titan (optional Moss Hollow habitat), B03 Wayfinder Colossus,
 	# B04 Reliquary Keeper, B05 Rift Devourer
 	var boss_specs := [
 		["B02", Vector2(9900, 400),  420.0, Rect2(9520, 280, 720, 170)],
-		["B03", Vector2(12400, 230), 340.0, Rect2(12000, 60, 800, 280)],
-		["B04", Vector2(15280, 260), 360.0, Rect2(15040, 80, 640, 280)],
-		["B05", Vector2(16120, 900), 380.0, Rect2(15680, 740, 960, 260)],
+		["B03", Vector2(14860, 520), 360.0, Rect2(14744, 360, 272, 220)],
+		["B04", Vector2(15280, 260), 360.0, Rect2(15175, 80, 240, 230)],
+		["B05", Vector2(16460, 900), 380.0, Rect2(16300, 760, 320, 200)],
 	]
 	for spec: Array in boss_specs:
 		var bid: String = spec[0]
@@ -125,15 +72,20 @@ static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags
 		["REL-TUR-01", "E04", Vector2(10920, 80),  "",    45.0,  14.0],
 		["REL-GRD-02", "E02", Vector2(10760, 282), "",    55.0,  14.0],
 		["SUR-GRD-01", "E06", Vector2(11520, 282), "",    60.0,  16.0],
-		["VER-SEN-01", "E05", Vector2(13080, 250), "",    55.0,  16.0],
-		["RES-LEE-01", "E07", Vector2(14560, 540), "",    40.0,  10.0],
-		["FOL-STK-01", "E08", Vector2(15920, 926), "",    75.0,  18.0],
-		["FIN-GRD-01", "E06", Vector2(17080, 282), "",    65.0,  16.0],
+		["SUR-TUR-01", "E04", Vector2(11600, 282), "",    45.0,  14.0],
+		["WAR-SKI-01", "E03", Vector2(12540, 254), "",    45.0,  14.0],
+		["VER-SEN-01", "E05", Vector2(13060, 254), "",    55.0,  16.0],
+		["SIL-LEE-01", "E07", Vector2(14140, 282), "",    40.0,  10.0],
+		["RES-SEN-01", "E05", Vector2(14360, 352), "",    55.0,  16.0],
+		["RES-LEE-01", "E07", Vector2(14660, 542), "",    40.0,  10.0],
+		["REW-GRD-01", "E06", Vector2(15110, 282), "",    60.0,  16.0],
+		["FOL-STK-01", "E08", Vector2(16080, 926), "",    75.0,  18.0],
+		["FIN-GRD-01", "E06", Vector2(16760, 282), "",    65.0,  16.0],
 		# Canonical enemy variants V01..V04 (campaign.json)
 		["REL-V01-01", "E02", Vector2(11020, 282), "V01", 110.0, 20.0],
 		["HUN-V02-01", "E01", Vector2(3900, 224),  "V02", 65.0,  15.0],
-		["VER-V03-01", "E04", Vector2(12600, 250), "V03", 75.0,  16.0],
-		["FOL-V04-01", "E08", Vector2(16320, 926), "V04", 125.0, 22.0],
+		["VER-V03-01", "E04", Vector2(13120, 412), "V03", 75.0,  16.0],
+		["FOL-V04-01", "E08", Vector2(16380, 926), "V04", 125.0, 22.0],
 	]
 	for s: Array in specs:
 		if flags.get("DEAD_" + s[0], false):

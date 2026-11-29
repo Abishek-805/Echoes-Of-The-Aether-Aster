@@ -72,9 +72,9 @@ var _anim_state: String = ""
 
 func _ready() -> void:
 	collision_layer = 2
-	# World solids use collision layer 1; one-way platforms use collision layer
-	# bitmask 8 (Godot layer number 4). Enemy bodies use layer bitmask 4.
-	collision_mask = 9
+	# World solids use collision layer 1; one-way platforms use layer 4 (bitmask 8);
+	# history-compatible Rewind shutters use layer 5 (bitmask 16).
+	collision_mask = 25
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(18, 36)

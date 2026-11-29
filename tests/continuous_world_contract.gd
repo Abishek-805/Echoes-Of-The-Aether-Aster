@@ -159,23 +159,55 @@ func run_checks() -> void:
 		world._interact()
 	check(world.flags.get("ARCHIVE_ALIGNED",false), "P4-002b: Receiver->Archive->Anchor order must set ARCHIVE_ALIGNED")
 
-	# P4-003: Rewind training requires REWIND_ACQUIRED and all 3 spots inside Rewind Sanctuary
+	# P4-003: Real P09 Return-Path Terrace Layer-5 Rewind shutter traversal (not 3 independent pedestals)
+	var Batch34 = load("res://world/authored/batch34_mechanisms.gd")
 	world.flags["REWIND_ACQUIRED"] = true
+	world.flags["SLUICE_OPEN"] = true
+	world.flags["VAULT_MAP"] = true
+	world.flags["RESERVOIR_STABLE"] = true
+	p.rewind_unlocked = true
 	world.flags.erase("REWIND_TRAINED")
-	world._rewind_training_done.fill(false)
-	p.position = world.REWIND_TRAINING_SPOTS[0]
+	world.flags.erase("P09_SWITCH_ON")
+	world.flags.erase("P09_REWIND_USED")
+	p.rewind.clear_history(p)
+	p.set_physics_process(true)
+	# Insufficient EE check (energy=10 < rewind_cost=25) & closed shutter check
+	p.position = Batch34.P09_PAD_POS
+	for _r in range(18):
+		p.rewind.record(p, 0.016)
+	p.position = Batch34.P09_SWITCH_POS
 	await physics_frame
 	world._interact()
-	check(not world.flags.get("REWIND_TRAINED",false), "P4-003: One rewind training spot must not complete training")
-	p.position = world.REWIND_TRAINING_SPOTS[1]
+	await physics_frame
+	check(world.flags.get("P09_SWITCH_ON", false) and not world._b4.p09_shutter.get_child(0).disabled, "P4-003: Activating P09 switch must close Layer-5 shutter")
+	p.energy = 10.0
+	check(not p.rewind.begin(p) and not world.flags.get("REWIND_TRAINED", false), "P4-003: Rewind must refuse when EE < 25")
+	# Reset lane refills EE and reopens shutter
+	p.position = Batch34.P09_WEST_RESET_POS
 	await physics_frame
 	world._interact()
-	p.position = world.REWIND_TRAINING_SPOTS[2]
+	check(not world.flags.get("P09_SWITCH_ON", false) and p.energy >= 45.0, "P4-003: Reset terminal must clear switch and restore EE")
+	# Real recorded walk from Pad -> Switch -> close shutter -> real Echo Rewind [F] through Layer-5 shutter
+	p.rewind.clear_history(p)
+	p.position = Batch34.P09_PAD_POS
+	await physics_frame
+	for step_i in range(22):
+		p.position = Batch34.P09_PAD_POS.lerp(Batch34.P09_SWITCH_POS, float(step_i) / 21.0)
+		p.rewind.record(p, 0.05)
+	p.position = Batch34.P09_SWITCH_POS
 	await physics_frame
 	world._interact()
-	check(world.flags.get("REWIND_TRAINED",false), "P4-003: All 3 rewind training spots must set REWIND_TRAINED")
+	check(world.flags.get("P09_SWITCH_ON", false), "P4-003: P09 switch must arm and close shutter")
+	check(p.rewind.begin(p), "P4-003: Real Echo Rewind must begin once EE >= 25 and history valid")
+	for _t in range(60):
+		await physics_frame
+		if not p.rewind.playing:
+			break
+	Batch34.update_tick(world)
+	check(world.flags.get("P09_SWITCH_ON", false) and world.flags.get("REWIND_TRAINED", false), "P4-003: Rewinding across closed Layer-5 shutter must preserve switch and grant REWIND_TRAINED")
+	p.set_physics_process(false)
 
-	# P4-004: All 6 bosses (B01/B02 with AnimatedSprite2D) and all 4 enemy variants V01..V04 must exist cleanly
+	# P4-004: All 6 bosses (B01..B06 with AnimatedSprite2D) and all 4 enemy variants V01..V04 must exist cleanly
 	var found_variants: Array[String] = []
 	for a: CharacterBody2D in world.actors:
 		if a.get("variant_id") != null and not str(a.get("variant_id")).is_empty():
@@ -188,8 +220,7 @@ func run_checks() -> void:
 		for boss: CharacterBody2D in world.actors:
 			if boss.has_method("hit") and boss.get("boss_id") == bid:
 				found_bosses.append(bid)
-				if bid in ["B01", "B02"]:
-					check(is_instance_valid(boss.get("art")), "P4-004: Boss %s must mount dedicated AnimatedSprite2D" % bid)
+				check(is_instance_valid(boss.get("art")), "P4-004: Boss %s must mount dedicated AnimatedSprite2D" % bid)
 				boss.queue_redraw()
 				await process_frame
 	check(found_bosses.size() == 6, "P4-004: All 6 bosses must spawn and draw without error")

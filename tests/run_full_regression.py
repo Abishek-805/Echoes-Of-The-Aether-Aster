@@ -17,6 +17,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +46,7 @@ def resolve_godot(cli_path: str | None) -> str:
 
 
 def production_save_hashes() -> dict[str, str]:
-    """Snapshot hashes of production save files (excluding test_*.json) for isolation checks."""
+    """Snapshot hashes of ALL real user_data files (primary, .backup, .tmp, .cfg) for belt-and-suspenders verification."""
     appdata = os.environ.get("APPDATA")
     if not appdata:
         home = Path.home()
@@ -60,20 +61,37 @@ def production_save_hashes() -> dict[str, str]:
     for base in candidates:
         if not base.exists():
             continue
-        for p in sorted(base.rglob("*.json")):
-            if "test_" in p.name or "smoke" in p.name or "backup" in p.name:
+        for p in sorted(base.rglob("*")):
+            if not p.is_file():
                 continue
             if "Echoes" in str(p) or "Aster" in str(p):
                 hashes[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
     return hashes
 
 
-def run_case(godot: str, label: str, args: list[str], timeout_sec: int) -> tuple[bool, float, str]:
+def isolated_env(temp_root: Path) -> dict[str, str]:
+    """Create a sandboxed user-data environment so Godot tests never touch real production saves or configs."""
+    env = os.environ.copy()
+    appdata = temp_root / "appdata"
+    localappdata = temp_root / "localappdata"
+    xdg_data = temp_root / "xdg_data"
+    xdg_config = temp_root / "xdg_config"
+    for d in (appdata, localappdata, xdg_data, xdg_config):
+        d.mkdir(parents=True, exist_ok=True)
+    env["APPDATA"] = str(appdata)
+    env["LOCALAPPDATA"] = str(localappdata)
+    env["XDG_DATA_HOME"] = str(xdg_data)
+    env["XDG_CONFIG_HOME"] = str(xdg_config)
+    return env
+
+
+def run_case(godot: str, label: str, args: list[str], timeout_sec: int, env: dict[str, str]) -> tuple[bool, float, str]:
     t0 = time.monotonic()
     try:
         proc = subprocess.run(
             [godot, *args],
             cwd=REPO_ROOT,
+            env=env,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -115,28 +133,30 @@ def main() -> int:
             cases.append((f"runner/{p.name}", ["--headless", f"res://tests/{p.name}"], args.runner_timeout))
 
     print(f"Using Godot: {godot}")
-    print(f"Running {len(cases)} test cases...")
+    print(f"Running {len(cases)} test cases in isolated temporary user-data dir...")
     failures: list[tuple[str, str]] = []
     passed = 0
     running_saves = dict(pre_saves)
-    for idx, (label, cmd_args, timeout_sec) in enumerate(cases, start=1):
-        ok, elapsed, out = run_case(godot, label, cmd_args, timeout_sec)
-        cur_saves = production_save_hashes()
-        if cur_saves != running_saves:
-            ok = False
-            out = (out + f"\nSAVE_ISOLATION_VIOLATION by {label}: {running_saves} -> {cur_saves}").strip()
-            running_saves = cur_saves
-        status = "PASS" if ok else "FAIL"
-        summary_line = ""
-        for line in reversed(out.splitlines()):
-            if line.strip():
-                summary_line = line.strip()[:120]
-                break
-        print(f"[{idx:02d}/{len(cases):02d}] {status} {label} ({elapsed:.1f}s) :: {summary_line}", flush=True)
-        if ok:
-            passed += 1
-        else:
-            failures.append((label, out))
+    with tempfile.TemporaryDirectory(prefix="aster_qa_userdata_") as tmp_dir:
+        test_env = isolated_env(Path(tmp_dir))
+        for idx, (label, cmd_args, timeout_sec) in enumerate(cases, start=1):
+            ok, elapsed, out = run_case(godot, label, cmd_args, timeout_sec, test_env)
+            cur_saves = production_save_hashes()
+            if cur_saves != running_saves:
+                ok = False
+                out = (out + f"\nSAVE_ISOLATION_VIOLATION by {label}: {running_saves} -> {cur_saves}").strip()
+                running_saves = cur_saves
+            status = "PASS" if ok else "FAIL"
+            summary_line = ""
+            for line in reversed(out.splitlines()):
+                if line.strip():
+                    summary_line = line.strip()[:120]
+                    break
+            print(f"[{idx:02d}/{len(cases):02d}] {status} {label} ({elapsed:.1f}s) :: {summary_line}", flush=True)
+            if ok:
+                passed += 1
+            else:
+                failures.append((label, out))
 
     post_saves = production_save_hashes()
     if pre_saves != post_saves:

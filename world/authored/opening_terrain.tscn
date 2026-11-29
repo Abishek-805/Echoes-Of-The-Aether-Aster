@@ -31,6 +31,15 @@ color = Color(0.28, 0.39, 0.43, 1)
 
 [node name="BrookRecovery" type="StaticBody2D" parent="."]
 
+[node name="WestRecoveryStep" type="StaticBody2D" parent="."]
+
+[node name="Collision" type="CollisionPolygon2D" parent="WestRecoveryStep"]
+polygon = PackedVector2Array(1800,368,1848,368,1848,400,1800,400)
+
+[node name="Silhouette" type="Polygon2D" parent="WestRecoveryStep"]
+polygon = PackedVector2Array(1800,368,1848,368,1848,400,1800,400)
+color = Color(0.28,0.39,0.43,1)
+
 [node name="Collision" type="CollisionPolygon2D" parent="BrookRecovery"]
 polygon = PackedVector2Array(1760, 400, 2080, 400, 2080, 448, 1760, 448)
 
@@ -59,19 +68,19 @@ color = Color(0.28, 0.39, 0.43, 1)
 [node name="BalconyLanding" type="StaticBody2D" parent="."]
 
 [node name="Collision" type="CollisionPolygon2D" parent="BalconyLanding"]
-polygon = PackedVector2Array(450, 160, 530, 160, 530, 176, 450, 176)
+polygon = PackedVector2Array(430, 160, 530, 160, 530, 176, 430, 176)
 
 [node name="Silhouette" type="Polygon2D" parent="BalconyLanding"]
-polygon = PackedVector2Array(450, 160, 530, 160, 530, 176, 450, 176)
+polygon = PackedVector2Array(430, 160, 530, 160, 530, 176, 430, 176)
 color = Color(0.28, 0.39, 0.43, 1)
 
 [node name="GuildRoof" type="StaticBody2D" parent="."]
 
 [node name="Collision" type="CollisionPolygon2D" parent="GuildRoof"]
-polygon = PackedVector2Array(700, 64, 960, 64, 960, 84, 700, 84)
+polygon = PackedVector2Array(670, 64, 960, 64, 960, 84, 670, 84)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildRoof"]
-polygon = PackedVector2Array(700, 64, 960, 64, 960, 84, 700, 84)
+polygon = PackedVector2Array(670, 64, 960, 64, 960, 84, 670, 84)
 color = Color(0.28, 0.39, 0.43, 1)
 
 [node name="LeftBoundary" type="StaticBody2D" parent="."]
@@ -113,10 +122,10 @@ color = Color(0.28, 0.39, 0.43, 1)
 [node name="GuildStair2" type="StaticBody2D" parent="."]
 
 [node name="Collision" type="CollisionPolygon2D" parent="GuildStair2"]
-polygon = PackedVector2Array(570, 112, 650, 112, 650, 128, 570, 128)
+polygon = PackedVector2Array(550, 112, 650, 112, 650, 128, 550, 128)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildStair2"]
-polygon = PackedVector2Array(570, 112, 650, 112, 650, 128, 570, 128)
+polygon = PackedVector2Array(550, 112, 650, 112, 650, 128, 550, 128)
 color = Color(0.28, 0.39, 0.43, 1)
 
 [node name="GuildRoofSupport" type="Polygon2D" parent="."]
@@ -130,3 +139,22 @@ color = Color(0.38, 0.31, 0.23, 1)
 [node name="ArchiveArch" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(1120, 352, 1132, 352, 1132, 420, 1120, 420)
 color = Color(0.38, 0.31, 0.23, 1)
+
+[node name="WorkshopMaintenanceDeck" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="WorkshopMaintenanceDeck"]
+one_way_collision = true
+polygon = PackedVector2Array(960,176,1460,176,1460,192,960,192)
+
+[node name="Silhouette" type="Polygon2D" parent="WorkshopMaintenanceDeck"]
+polygon = PackedVector2Array(960,176,1460,176,1460,192,960,192)
+color = Color(0.38,0.31,0.23,1)
+
+[node name="WorkshopDeckSupportWest" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(1136,192,1148,192,1148,304,1136,304)
+color = Color(0.38,0.31,0.23,1)
+
+[node name="WorkshopDeckSupportEast" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(1408,192,1420,192,1420,304,1408,304)
+color = Color(0.38,0.31,0.23,1)

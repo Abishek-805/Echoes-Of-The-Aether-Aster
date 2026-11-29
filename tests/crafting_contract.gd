@@ -11,6 +11,9 @@ func run_checks() -> void:
 	root.add_child(game)
 	game.load_room("TOW04")
 	game.player.position.x = 90
+	game.state.owned.append("WPN01")
+	check(game.equip_primary("WPN01"))
+	check(not game.equip_primary("WPN02"))
 	game.state.materials.alloy = 8
 	check(not game.craft_upgrade("BP01"))
 	game.state.collected.BP01 = true
@@ -32,5 +35,8 @@ func run_checks() -> void:
 	game.load_room("OUT01")
 	game.player.position.x = 90
 	check(not game.craft_upgrade("BP02"))
+	game.load_room("OUT02")
+	game.player.position.x = 300
+	check(not game.equip_primary("RIF01") and game.player.weapon_id == "WPN01")
 	print("CRAFTING_CONTRACT failures=",failures)
 	quit(1 if failures else 0)

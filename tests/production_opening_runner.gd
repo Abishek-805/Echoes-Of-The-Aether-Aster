@@ -120,6 +120,48 @@ func run_checks() -> void:
 	await dialogue()
 	if not check(world.flags.get("CAMP_RECORD_SEEN",false),"Camp investigation must be reachable"): return finish()
 	milestones.append("CAMP_RECORD_SEEN")
+
+	# Rest at CAM-SHELTER bench so checkpoint recovery is tested later
+	await press("interact")
+	if not check(world.checkpoint == "CAM-SHELTER","Resting at CAM-SHELTER must set checkpoint"): return finish()
+
+	# Verify post-Warp surface fracture prevents returning west to Guild Town (x < 3200)
+	phase="Warp cut check"
+	Input.action_press("left")
+	for _t in range(420):
+		await get_tree().physics_frame
+		if world.player.position.x <= 3210.0:
+			break
+	Input.action_release("left")
+	if not check(world.player.position.x >= 3190.0,"Warp fracture wall must block return to Guild Town"): return finish()
+	milestones.append("TOWN_CUT_VERIFIED")
+
+	# Plot Bell Sightline & Split Rock / Lost Pack (M04), then commit Survey Alignment Board
+	phase="Survey reconstruction"
+	if not await walk_to(5040): return finish()
+	await press("interact")
+	if not check(world.flags.get("SIGHT_BELL",false),"Bell sightline must plot cleanly"): return finish()
+	if not await walk_to(5380): return finish()
+	await press("interact")
+	if not check(world.flags.get("SIGHT_ROCK",false) and world.flags.get("GOT_MAP03",false),"Split Rock & M04 Lost Pack must plot cleanly"): return finish()
+	if not await walk_to(5540): return finish()
+	await press("interact")
+	if not check(world.flags.get("MAP_ALIGNED",false),"Survey alignment board must unlock MAP_ALIGNED after sightlines"): return finish()
+	milestones.append("MAP_ALIGNED")
+
+	# Walk legitimately past the unlocked maintenance ridge gate into Echo Sluice (SLU-ENTRY)
+	phase="Echo Sluice arrival"
+	if not await walk_to(5760): return finish()
+	if not check(world.discovered.has("SLU-ENTRY") and world.current_region == "Echo Sluice","Physical route must arrive cleanly at Echo Sluice"): return finish()
+	milestones.append("SLUICE_ARRIVED")
+
+	# Verify checkpoint recovery returns player to CAM-SHELTER at full HP
+	phase="Checkpoint recovery"
+	world.player.damage(999.0)
+	for _f in range(10):
+		await get_tree().physics_frame
+	if not check(world.player.position.distance_to(world._landmark_pos("CAM-SHELTER")) < 12.0 and world.player.hp == world.player.max_hp,"Defeat must recover Aster cleanly at active checkpoint"): return finish()
+	milestones.append("CHECKPOINT_RECOVERED")
 	finish()
 
 func finish() -> void:

@@ -3,13 +3,21 @@ extends "res://actors/enemies/warden.gd"
 signal marked_attack(at: Vector2, kind: String, delay: float, damage: float)
 
 var boss_id: String = "B01"
-var max_health: float = 320.0
 var attack_count: int = 0
 var phase: int = 1
 var committed: float = 1.0
 var current_attack: String = ""
 
+func _ready() -> void:
+	super._ready()
+	if boss_id == "B02":
+		_setup_boss_art("res://art/runtime/boss_b02_titan.png")
+	elif boss_id != "B01" and is_instance_valid(art):
+		art.queue_free()
+		art = null
+
 func _physics_process(dt: float) -> void:
+	_sync_boss_art(dt)
 	if not _target_in_arena():
 		velocity.y = minf(650.0, velocity.y + 900.0 * dt)
 		velocity.x = 0.0
@@ -42,6 +50,7 @@ func _physics_process(dt: float) -> void:
 			if timer <= 0.0:
 				state = "guard"
 				timer = 0.6 if boss_id != "B06" else 0.55
+	_sync_boss_art(0.0)
 	move_and_slide()
 	queue_redraw()
 
@@ -109,6 +118,12 @@ func _enter_recovery() -> void:
 
 ## Unique visual identity per boss — overrides the B01 warden base draw.
 func _draw() -> void:
+	if boss_id in ["B01", "B02"] and is_instance_valid(art):
+		if _target_in_arena() or hp < max_health:
+			var frac := clampf(hp / maxf(1.0, max_health), 0.0, 1.0)
+			draw_rect(Rect2(-26, -54, 52, 5), Color("111b2a"))
+			draw_rect(Rect2(-25, -53, 50.0 * frac, 3), Color("56cdc4") if state == "recover" else Color("d95b5b"))
+		return
 	var telling: bool = state in ["tell", "second_tell"]
 	var recovering: bool = state == "recover"
 	var ratio: float = hp / max(max_health, 1.0)

@@ -129,23 +129,23 @@ func run_checks() -> void:
 	world._interact()
 	check(not world.flags.get("GATE_DIAGNOSED",false), "P4-001: GATE_DIAGNOSED must not be set before B06 defeated")
 
-	# P4-002: Survey Camp markers require visiting all 3 distinct positions (MAP_ALIGNED)
+	# P4-002: Survey Camp P02 map reconstruction requires plotting both geographical sightlines before board commit
 	world.flags.erase("MAP_ALIGNED")
+	world.flags.erase("SIGHT_BELL")
+	world.flags.erase("SIGHT_ROCK")
 	world.flags.erase("ARCHIVE_ALIGNED")
-	world._archive_markers_activated.fill(false)
-	p.position = world.ARCHIVE_MARKERS[0]
+	p.position = world.CAM_BOARD_POS
 	await physics_frame
 	world._interact()
-	world._interact()
-	world._interact()
-	check(not world.flags.get("MAP_ALIGNED",false), "P4-002: Pressing E 3x at one archive marker must not set MAP_ALIGNED")
-	p.position = world.ARCHIVE_MARKERS[1]
+	check(not world.flags.get("MAP_ALIGNED",false), "P4-002: Survey board must not align map before Bell & Split Rock sightlines are plotted")
+	for s: Dictionary in world.CAM_SIGHTINGS:
+		p.position = s.pos
+		await physics_frame
+		world._interact()
+	p.position = world.CAM_BOARD_POS
 	await physics_frame
 	world._interact()
-	p.position = world.ARCHIVE_MARKERS[2]
-	await physics_frame
-	world._interact()
-	check(world.flags.get("MAP_ALIGNED",false), "P4-002: All 3 archive markers must set MAP_ALIGNED")
+	check(world.flags.get("MAP_ALIGNED",false) and world.flags.get("GOT_MAP03",false), "P4-002: Plotting sightlines then committing board must grant MAP_ALIGNED and M04 MAP03")
 
 	# P4-002b: Survey Vault plates require Receiver -> Archive -> Anchor order and reset on wrong order
 	world._vault_plate_step = 0
@@ -175,7 +175,7 @@ func run_checks() -> void:
 	world._interact()
 	check(world.flags.get("REWIND_TRAINED",false), "P4-003: All 3 rewind training spots must set REWIND_TRAINED")
 
-	# P4-004: All 6 bosses and all 4 enemy variants V01..V04 must exist and redraw cleanly
+	# P4-004: All 6 bosses (B01/B02 with AnimatedSprite2D) and all 4 enemy variants V01..V04 must exist cleanly
 	var found_variants: Array[String] = []
 	for a: CharacterBody2D in world.actors:
 		if a.get("variant_id") != null and not str(a.get("variant_id")).is_empty():
@@ -188,9 +188,41 @@ func run_checks() -> void:
 		for boss: CharacterBody2D in world.actors:
 			if boss.has_method("hit") and boss.get("boss_id") == bid:
 				found_bosses.append(bid)
+				if bid in ["B01", "B02"]:
+					check(is_instance_valid(boss.get("art")), "P4-004: Boss %s must mount dedicated AnimatedSprite2D" % bid)
 				boss.queue_redraw()
 				await process_frame
 	check(found_bosses.size() == 6, "P4-004: All 6 bosses must spawn and draw without error")
+
+	# P4-005: Ordered Sluice P01 reset on out-of-order + Batch 2 P03 Relay & M05/M06/M08 shortcuts
+	world.flags.erase("SLUICE_OPEN")
+	world._sluice_conductors.fill(false)
+	p.position = world.SLUICE_PLINTHS[1]
+	await physics_frame
+	world._interact()
+	check(not world._sluice_conductors[1] and not world.flags.get("SLUICE_OPEN",false), "P4-005: Operating Bell Feeder before Root Arch must reset P01 sequence")
+	world.flags["SLUICE_OPEN"] = true
+	world.flags["B01_DEFEATED"] = true
+	p.position = world.WORKS_ARCHIVE_SPUR
+	await physics_frame
+	world._interact()
+	check(world._works_step == 0 and not world.flags.get("WORKS_POWER",false), "P4-006: Dead Archive Spur in P03 must reset relay without unlocking Works")
+	for wp: Vector2 in world.WORKS_RELAY_NODES:
+		p.position = wp
+		await physics_frame
+		world._interact()
+	check(world.flags.get("WORKS_POWER",false) and not world._works_door.visible, "P4-006: Valid P03 routing must energize Works and open Foundry door")
+	p.position = world.M05_SPILLWAY_POS
+	await physics_frame
+	world._interact()
+	p.position = world.M06_GARDEN_VALVE_POS
+	await physics_frame
+	world._interact()
+	p.position = world.M08_LOFT_RELAY_POS
+	await physics_frame
+	world._interact()
+	check(world.flags.get("SPILL_OPEN",false) and world.flags.get("GARDEN_RESTORED",false) and world.flags.get("LOFT_RELAY",false), "P4-006: M05/M06/M08 mechanisms must grant shortcut states")
+	check(not world._spillway_gate.visible and not world._underroot_gate.visible and not world._loft_rail_gate.visible, "P4-006: Shortcut gates PATH-035/040/049 must open once unlocked")
 
 	for suffix in ["", ".backup", ".tmp"]:
 		if FileAccess.file_exists(world.save_path+suffix): DirAccess.remove_absolute(world.save_path+suffix)

@@ -38,16 +38,34 @@ const LANDMARKS := {
 	"OUT-BELL":     {"pos": Vector2(2420, 282),  "name": "Bell Overlook",          "region": "Outer Wilds"},
 	"OUT-AQUA":     {"pos": Vector2(2920, 282),  "name": "Broken Aqueduct",        "region": "Outer Wilds"},
 	"HUN-TRAIL":    {"pos": Vector2(3380, 282),  "name": "Hunter Trail",           "region": "Hunter's Reach"},
+	"HUN-SPLIT":    {"pos": Vector2(4160, 224),  "name": "Split Walk",             "region": "Hunter's Reach"},
 	"HUN-TOWER":    {"pos": Vector2(4080, 68),   "name": "Skyhunt Tower",          "region": "Hunter's Reach"},
 	"CAM-SHELTER":  {"pos": Vector2(4820, 282),  "name": "Camp Shelter",           "region": "Survey Camp"},
-	"CAM-SURVEY":   {"pos": Vector2(5460, 282),  "name": "Survey Overlook",        "region": "Survey Camp"},
+	"CAM-CROSS":    {"pos": Vector2(5040, 282),  "name": "Survey Sightline",       "region": "Survey Camp"},
+	"CAM-PACK":     {"pos": Vector2(5380, 282),  "name": "Lost Pack Ledge",        "region": "Survey Camp"},
+	"CAM-SURVEY":   {"pos": Vector2(5540, 282),  "name": "Survey Overlook",        "region": "Survey Camp"},
+	"SLU-ENTRY":    {"pos": Vector2(5760, 352),  "name": "Conduit Entry",          "region": "Echo Sluice"},
+	"SLU-SPILL":    {"pos": Vector2(5740, 192),  "name": "High Spillway",          "region": "Echo Sluice"},
+	"SLU-ROOT":     {"pos": Vector2(5980, 414),  "name": "Root Arch Valve",        "region": "Echo Sluice"},
+	"SLU-BELL":     {"pos": Vector2(6480, 414),  "name": "Bell Feeder Valve",      "region": "Echo Sluice"},
+	"SLU-SPLIT":    {"pos": Vector2(6220, 542),  "name": "Split Stone Regulator",  "region": "Echo Sluice"},
 	"SLU-GALLERY":  {"pos": Vector2(6120, 542),  "name": "Conductor Gallery",      "region": "Echo Sluice"},
 	"SLU-BRIDGE":   {"pos": Vector2(6740, 542),  "name": "Main Sluice Bridge",     "region": "Echo Sluice"},
 	"SLU-REST":     {"pos": Vector2(7340, 542),  "name": "Warden Rest",            "region": "Echo Sluice"},
 	"SLU-COURT":    {"pos": Vector2(7760, 542),  "name": "Warden Court",           "region": "Echo Sluice"},
-	"ROT-CANOPY":   {"pos": Vector2(9050, 220),  "name": "Great Root Canopy",      "region": "Rootspan"},
-	"ROT-GARDEN":   {"pos": Vector2(9960, 282),  "name": "Forgotten Water Garden", "region": "Rootspan"},
-	"REL-WORK":     {"pos": Vector2(10900, 282), "name": "Relic Workshop",         "region": "Reliquary Works"},
+	"SLU-OUTLET":   {"pos": Vector2(8080, 542),  "name": "Garden Outlet",          "region": "Echo Sluice"},
+	"ROT-BRIDGE":   {"pos": Vector2(8260, 464),  "name": "Root Bridge",            "region": "Rootspan"},
+	"ROT-CANOPY":   {"pos": Vector2(9050, 192),  "name": "Great Root Canopy",      "region": "Rootspan"},
+	"ROT-FORK":     {"pos": Vector2(8940, 128),  "name": "Crown Fork",             "region": "Rootspan"},
+	"ROT-GARDEN":   {"pos": Vector2(8860, 542),  "name": "Forgotten Water Garden", "region": "Rootspan"},
+	"ROT-HOLLOW":   {"pos": Vector2(9860, 412),  "name": "Moss Hollow",            "region": "Rootspan"},
+	"ROT-TUNNEL":   {"pos": Vector2(7400, 734),  "name": "Underroot Culvert",      "region": "Rootspan"},
+	"ROT-EAST":     {"pos": Vector2(10380, 282), "name": "Foundry Footbridge",     "region": "Rootspan"},
+	"REL-WORK":     {"pos": Vector2(10640, 282), "name": "Relic Workshop",         "region": "Reliquary Works"},
+	"REL-RELAY":    {"pos": Vector2(10745, 176), "name": "Service Relay",          "region": "Reliquary Works"},
+	"REL-GOLEM":    {"pos": Vector2(10960, 282), "name": "Golem Foundry Walk",     "region": "Reliquary Works"},
+	"REL-LOFT":     {"pos": Vector2(10780, 80),  "name": "Storage Loft",           "region": "Reliquary Works"},
+	"REL-DRAIN":    {"pos": Vector2(10880, 512), "name": "Archive Service Road",   "region": "Reliquary Works"},
 	"GAT-APPROACH": {"pos": Vector2(17400, 282), "name": "Gate Approach",          "region": "Final Approach"},
 	"GAT-CORE":     {"pos": Vector2(17900, 282), "name": "Broken Gate Core",       "region": "Warp-Broken Gate"},
 }
@@ -57,10 +75,25 @@ const BENCHES := [
 	"CAM-SHELTER", "SLU-REST", "ROT-CANOPY", "ROT-GARDEN", "REL-WORK",
 	"SUR-VAULT", "SIL-GALLERY", "REW-SANCTUM", "GAT-APPROACH",
 ]
-const SLUICE_PLINTHS := [Vector2(6020, 542), Vector2(6200, 542), Vector2(6380, 542)]
+## Ordered P01 hydraulic circuit: Root Arch (west feeder) -> Bell Feeder (east feeder) -> Split Stone (center).
+const SLUICE_PLINTHS := [Vector2(5980, 414), Vector2(6480, 414), Vector2(6220, 542)]
 
-## Survey Camp map alignment markers (x=4720..5520). Aligning all 3 sets MAP_ALIGNED (P02).
-const ARCHIVE_MARKERS := [Vector2(4720, 282), Vector2(5080, 282), Vector2(5520, 282)]
+## Survey Camp P02 map reconstruction: plot Bell & Split Rock sightlines before committing board (CAM-SURVEY).
+const CAM_SIGHTINGS := [
+	{"id": "SIGHT_BELL", "pos": Vector2(5040, 282), "label": "Plot Bell Sightline (west overlook)"},
+	{"id": "SIGHT_ROCK", "pos": Vector2(5380, 282), "label": "Plot Split Rock & Inspect Lost Pack (M04)"},
+]
+const CAM_BOARD_POS := Vector2(5540, 282)
+
+## Reliquary Works P03 power routing: Source -> Service Relay -> Receiver (leave Dead Archive Spur isolated).
+const WORKS_RELAY_NODES := [Vector2(10690, 176), Vector2(10745, 176), Vector2(10800, 176)]
+const WORKS_ARCHIVE_SPUR := Vector2(10835, 176)
+
+## Physical Batch 2 minor challenge / shortcut valves
+const M05_SPILLWAY_POS := Vector2(5740, 192)
+const M06_GARDEN_VALVE_POS := Vector2(9120, 542)
+const M07_HOLLOW_MARKER_POS := Vector2(9600, 412)
+const M08_LOFT_RELAY_POS := Vector2(10780, 80)
 
 ## Survey Vault P04 Archive Plates (Receiver -> Archive -> Anchor) before SURVEY_VAULT at x=11400.
 ## Spaced >=50px from Fold Latch (11220) and SUR-VAULT Bench (11400).
@@ -100,14 +133,21 @@ var hazards: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var v4_atlas: Dictionary = {}
 
-var _archive_markers_activated: Array[bool] = [false, false, false]
 var _vault_plate_step: int = 0
+var _works_step: int = 0
 var _rewind_training_done: Array[bool] = [false, false, false]
+var _warp_fracture_wall: StaticBody2D
+var _camp_ridge_gate: StaticBody2D
+var _spillway_gate: StaticBody2D
+var _underroot_gate: StaticBody2D
+var _works_door: StaticBody2D
+var _loft_rail_gate: StaticBody2D
 var _brook_bridge: StaticBody2D
 var _maintenance_gate: StaticBody2D
 var _sluice_bridge: StaticBody2D
 var _warden_gate: StaticBody2D
 var _fold_shutter: StaticBody2D
+var _hyd: Dictionary = {}
 var _sluice_conductors: Array[bool] = [false, false, false]
 var _pause_panel: PanelContainer
 var _modal_panel: PanelContainer
@@ -211,33 +251,25 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0, true)
+	# Warp surface fracture cliff at x=3184 (closed after ECHO_WARP prevents town return)
+	_warp_fracture_wall = _make_gate(Rect2(3184, -480, 32, 784), Color("362848"))
 
-	# 5. Echo Sluice Cavern Descent (5664..8160, drops to y=560) — subterranean stone
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(5600, 432, 64, 384), 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 368), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5792, 432), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 496), 96, 1, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(5664, 560, 896, 256), 1, true)
-	# Sluice Chasm (x=6560..6920)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(6560, 640, 360, 176), 1, true)
-	_sluice_bridge = _make_gate(Rect2(6560, 560, 360, 16), Color("5dc6b4"))
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(6920, 560, 1240, 256), 1, true)
-	_warden_gate = _make_gate(Rect2(7960, 464, 20, 96), Color("70d8c8"))
+	# 4-6. Batch 2 Interconnected Hydraulic World (Echo Sluice, Rootspan, Reliquary Works, 5600..11200)
+	_hyd = preload("res://world/authored/hydraulic_world_builder.gd").build(self, solid_tiles, oneway_tiles, decor_tiles, pogo_crystals)
+	_camp_ridge_gate = _hyd.camp_ridge_gate
+	_spillway_gate = _hyd.spillway_gate
+	_sluice_bridge = _hyd.sluice_bridge
+	_warden_gate = _hyd.warden_gate
+	_underroot_gate = _hyd.underroot_gate
+	_works_door = _hyd.works_door
+	_loft_rail_gate = _hyd.loft_rail_gate
 
-	# 6. Rootspan Ascent & Canopy (8160..10560)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 496), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8224, 432), 96, 1, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 368), 96, 1)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(8256, 304, 2304, 512), 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 240), 160, 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9088, 208), 160, 1)
-
-	# 7. Reliquary Works & Fold Shutter (10560..11200) -> Extended Regions (11200..18400)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 640, 896), 2, true)
+	# 7. Fold Shutter (10960) & Extended Regions (11200..18400)
 	_fold_shutter = _make_gate(Rect2(10960, 176, 16, 128), Color("73e4d2"))
 	_fold_shutter.collision_layer = 16
 	RegionsExt.build_extended_terrain(solid_tiles, oneway_tiles, pogo_crystals)
 	lifts = RegionsExt.spawn_lifts(self)
+	lifts.append_array(_hyd.extra_lifts)
 
 func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -265,8 +297,6 @@ func _build_props_and_crystals() -> void:
 		["Tree3.png", 4460.0, 200.0],
 		["Large Tent.png", 4820.0, 240.0],
 		["Small Tent.png", 5120.0, 272.0],
-		["Tree1.png", 8640.0, 200.0],
-		["Tree2.png", 9760.0, 200.0],
 	]
 	for spec: Array in prop_specs:
 		var path: String = prop_base + str(spec[0])
@@ -324,11 +354,10 @@ func _build_props_and_crystals() -> void:
 		var cy := 546.0 if cx > 6000.0 and cx < 8000.0 else 290.0
 		crates.append({"id": cid, "pos": Vector2(cx, cy), "hp": 2})
 
-	# Pogo crystals over Brook Crossing, Sluice Chasm, and Rootspan Canopy
+	# Pogo crystals over Brook Crossing & Sluice Chasm (Rootspan/Reliquary added in hydraulic_world_builder.gd)
 	for cp: Vector2 in [
 		Vector2(1860, 278), Vector2(1980, 278),
 		Vector2(6660, 534), Vector2(6800, 534),
-		Vector2(8960, 212), Vector2(9160, 180),
 	]:
 		pogo_crystals.append({"pos": cp, "flash": 0.0})
 
@@ -336,13 +365,15 @@ func _spawn_world_pickups() -> void:
 	pickups.clear()
 	_add_pickup("SHD01", Vector2(2432, 174), "shard", "Health Shard (+20 Max HP)")
 	_add_pickup("SHD02", Vector2(3100, -104), "shard", "Health Shard (+20 Max HP)")
+	_add_pickup("AR04",  Vector2(5820, 352), "lore", "Archive Record AR04: Water Circulation")
+	_add_pickup("AR05",  Vector2(6140, 542), "lore", "Archive Record AR05: Conductor Order")
 	_add_pickup("WPN01", Vector2(4080, 76), "weapon", "Scatter Repeater (2)")
 	_add_pickup("WPN02", Vector2(9160, 188), "weapon", "Aether Lance (3)")
 	_add_pickup("WPN03", Vector2(13800, 282), "weapon", "Harmonic Carbine (4)")
 	_add_pickup("REWIND_PEDESTAL", Vector2(15440, 282), "rewind", "Echo Rewind Pedestal")
 
 func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
-	if kind == "shard" and flags.get("GOT_" + id, false):
+	if kind in ["shard", "lore"] and flags.get("GOT_" + id, false):
 		return
 	if kind == "weapon" and flags.get("OWN_" + id, false):
 		return
@@ -443,9 +474,34 @@ func _process(dt: float) -> void:
 		_update_projectiles(dt)
 		_update_hazards(dt)
 		_update_crystals(dt)
+		_sync_hydraulic_visuals(dt)
 		_update_prompt()
 	hud.update_hud(player, dt)
 	queue_redraw()
+
+func _sync_hydraulic_visuals(dt: float) -> void:
+	if _hyd.is_empty():
+		return
+	var wheel: Sprite2D = _hyd.get("wheel")
+	if is_instance_valid(wheel) and flags.get("SLUICE_OPEN", false):
+		wheel.rotation += dt * 0.9
+	var gear_speed: float = 2.6 if flags.get("WORKS_POWER", false) else 0.35
+	for g: Sprite2D in _hyd.get("gears", []):
+		if is_instance_valid(g):
+			g.rotation += dt * gear_speed
+	var sluice_open: bool = bool(flags.get("SLUICE_OPEN", false))
+	for n: Node2D in _hyd.get("sluice_wet", []):
+		if is_instance_valid(n): n.visible = sluice_open
+	for n: Node2D in _hyd.get("sluice_dry", []):
+		if is_instance_valid(n): n.visible = not sluice_open
+	var garden_open: bool = bool(flags.get("GARDEN_RESTORED", false))
+	for n: Node2D in _hyd.get("garden_wet", []):
+		if is_instance_valid(n): n.visible = garden_open
+	for n: Node2D in _hyd.get("garden_dry", []):
+		if is_instance_valid(n): n.visible = not garden_open
+	var works_on: bool = bool(flags.get("WORKS_POWER", false))
+	for n: Node2D in _hyd.get("conduits", []):
+		if is_instance_valid(n): n.visible = works_on
 
 func _physics_process(dt: float) -> void:
 	if get_tree().paused:
@@ -492,16 +548,34 @@ func _update_prompt() -> void:
 	if msg.is_empty() and player.position.distance_to(Vector2(1560, 282)) < 44.0 and not flags.get("BRIDGE_OPEN", false):
 		msg = "[E] Open Brook Bridge & Maintenance Gate"
 	if msg.is_empty() and not flags.get("SLUICE_OPEN", false):
+		const SLUICE_NAMES := ["Root Arch Valve (1/3)", "Bell Feeder Valve (2/3)", "Split Stone Regulator (3/3)"]
 		for idx in range(SLUICE_PLINTHS.size()):
-			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 36.0:
-				msg = "[E] Align Sluice Conductor %d/3" % (idx + 1)
+			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 38.0:
+				msg = "[E] Open " + SLUICE_NAMES[idx]
 				break
 	if msg.is_empty() and not flags.get("MAP_ALIGNED", false):
-		for idx in range(ARCHIVE_MARKERS.size()):
-			if not _archive_markers_activated[idx] and player.position.distance_to(ARCHIVE_MARKERS[idx]) < 44.0:
-				var done := _archive_markers_activated.count(true)
-				msg = "[E] Calibrate Survey Marker %d/3" % (done + 1)
+		for s: Dictionary in CAM_SIGHTINGS:
+			if not flags.get(s.id, false) and player.position.distance_to(s.pos) < 42.0:
+				msg = "[E] " + str(s.label)
 				break
+		if msg.is_empty() and player.position.distance_to(CAM_BOARD_POS) < 42.0:
+			msg = "[E] Align Survey Map Board"
+	if msg.is_empty() and not flags.get("SPILL_OPEN", false) and player.position.distance_to(M05_SPILLWAY_POS) < 40.0:
+		msg = "[E] Operate High Spillway Valve (M05)" if flags.get("SLUICE_OPEN", false) else "Spillway Dry — Restore Sluice Flow First"
+	if msg.is_empty() and not flags.get("GARDEN_RESTORED", false) and player.position.distance_to(M06_GARDEN_VALVE_POS) < 40.0:
+		msg = "[E] Irrigate Forgotten Garden (M06)" if flags.get("SLUICE_OPEN", false) else "Dry Channel — Open Sluice Flow First"
+	if msg.is_empty() and not flags.get("TITAN_MARKED", false) and player.position.distance_to(M07_HOLLOW_MARKER_POS) < 40.0:
+		msg = "[E] Mark Moss Hollow Cairn (M07)"
+	if msg.is_empty() and not flags.get("WORKS_POWER", false):
+		const RELAY_NAMES := ["Bridge Source Conduit", "Bridge Service Relay", "Bridge Receiver"]
+		for idx in range(WORKS_RELAY_NODES.size()):
+			if player.position.distance_to(WORKS_RELAY_NODES[idx]) < 32.0 and idx >= _works_step:
+				msg = "[E] " + RELAY_NAMES[idx]
+				break
+		if msg.is_empty() and player.position.distance_to(WORKS_ARCHIVE_SPUR) < 28.0:
+			msg = "[E] Dead Archive Spur (Overload Risk)"
+	if msg.is_empty() and not flags.get("LOFT_RELAY", false) and player.position.distance_to(M08_LOFT_RELAY_POS) < 40.0:
+		msg = "[E] Connect Storage Loft Relay & Cache (M08)"
 	if msg.is_empty() and not flags.get("ARCHIVE_ALIGNED", false):
 		const PLATE_NAMES := ["Receiver", "Archive", "Anchor"]
 		for idx in range(SURVEY_VAULT_PLATES.size()):
@@ -581,14 +655,27 @@ func _interact() -> void:
 		return
 	if not flags.get("SLUICE_OPEN", false):
 		for idx in range(SLUICE_PLINTHS.size()):
-			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 36.0:
+			if player.position.distance_to(SLUICE_PLINTHS[idx]) < 38.0:
+				if _sluice_conductors[idx]:
+					hud.show_zone("Valve already pressurized — follow relief: Root Arch → Bell Feeder → Split Stone")
+					return
+				var prior_ok := true
+				for prev in range(idx):
+					if not _sluice_conductors[prev]:
+						prior_ok = false
+				if not prior_ok:
+					_sluice_conductors.fill(false)
+					hud.show_zone("Sequence mismatch — relief marks Root Arch → Bell Feeder → Split Stone")
+					return
 				_sluice_conductors[idx] = true
 				_sfx("pickup")
 				_burst(SLUICE_PLINTHS[idx], Color("5ef2d6"), 10)
 				if _sluice_conductors[0] and _sluice_conductors[1] and _sluice_conductors[2]:
 					flags["SLUICE_OPEN"] = true
 					_apply_world_gates()
-					hud.show_zone("Sluice Bridge Restored")
+					hud.show_zone("Sluice Bridge & Water Flow Restored")
+				else:
+					hud.show_zone("Conductor %d/3 pressurized" % (idx + 1))
 				_save_progress()
 				return
 	if player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
@@ -596,21 +683,113 @@ func _interact() -> void:
 		_sfx("pickup")
 		hud.show_zone("Fold Latch Active — Press F to Rewind")
 		return
-	# Survey Camp map alignment markers (P02)
+	# Survey Camp P02 geographical map reconstruction: sight Bell & Split Rock, then commit board
 	if not flags.get("MAP_ALIGNED", false):
-		for idx in range(ARCHIVE_MARKERS.size()):
-			if not _archive_markers_activated[idx] and player.position.distance_to(ARCHIVE_MARKERS[idx]) < 44.0:
-				_archive_markers_activated[idx] = true
+		for s: Dictionary in CAM_SIGHTINGS:
+			if not flags.get(s.id, false) and player.position.distance_to(s.pos) < 42.0:
+				flags[s.id] = true
+				if s.id == "SIGHT_ROCK":
+					flags["GOT_DAWN04"] = true
+					flags["GOT_MAP03"] = true
 				_sfx("pickup")
-				_burst(ARCHIVE_MARKERS[idx], Color("ffe0a0"), 8)
-				var done := _archive_markers_activated.count(true)
-				if done >= 3:
-					flags["MAP_ALIGNED"] = true
-					_save_progress()
-					hud.show_zone("Survey Map Aligned — Hydraulic route charted")
-				else:
-					hud.show_zone("Marker %d/3 calibrated" % done)
+				_burst(s.pos, Color("ffe0a0"), 8)
+				_save_progress()
+				hud.show_zone(str(s.label) + " · Recorded")
 				return
+		if player.position.distance_to(CAM_BOARD_POS) < 42.0:
+			if not flags.get("SIGHT_BELL", false) or not flags.get("SIGHT_ROCK", false):
+				hud.show_zone("Plot Bell & Split Rock sightlines west of camp before aligning map")
+				return
+			flags["MAP_ALIGNED"] = true
+			_apply_world_gates()
+			_sfx("pickup")
+			_burst(CAM_BOARD_POS, Color("ffe0a0"), 12)
+			_save_progress()
+			hud.show_zone("Survey Map Aligned — Sluice Maintenance Descent Open")
+			return
+	# M05 High Spillway -> opens PATH-035 back to Hunter's Split
+	if not flags.get("SPILL_OPEN", false) and player.position.distance_to(M05_SPILLWAY_POS) < 40.0:
+		if not flags.get("SLUICE_OPEN", false):
+			hud.show_zone("Spillway dry — restore Sluice Flow (P01) first")
+			return
+		flags["SPILL_OPEN"] = true
+		flags["GOT_DAWN05"] = true
+		flags["BP02"] = true
+		player.capacity += 10.0
+		_apply_world_gates()
+		_sfx("pickup")
+		_burst(M05_SPILLWAY_POS, Color("56cdc4"), 12)
+		_save_progress()
+		hud.show_zone("Spillway Opened · Hunter Return (PATH-035) Unlocked & Capacity +10")
+		return
+	# M06 Forgotten Water Garden irrigation -> ecological restoration + PATH-040 Underroot return
+	if not flags.get("GARDEN_RESTORED", false) and player.position.distance_to(M06_GARDEN_VALVE_POS) < 40.0:
+		if not flags.get("SLUICE_OPEN", false):
+			hud.show_zone("No downstream water — restore Echo Sluice flow first")
+			return
+		flags["GARDEN_RESTORED"] = true
+		flags["GOT_HP01"] = true
+		flags["GOT_AR06"] = true
+		flags["GOT_MEM02"] = true
+		player.max_hp += 10.0
+		player.hp = player.max_hp
+		_apply_world_gates()
+		_sfx("heal")
+		_burst(M06_GARDEN_VALVE_POS, Color("6ef2d6"), 14)
+		_save_progress()
+		hud.show_zone("Water Garden Restored · Ecology & Underroot Culvert Active (+10 Max HP)")
+		return
+	# M07 Moss Hollow marker (optional Titan arena)
+	if not flags.get("TITAN_MARKED", false) and player.position.distance_to(M07_HOLLOW_MARKER_POS) < 40.0:
+		if not flags.get("B01_DEFEATED", false):
+			hud.show_zone("Hollow dormant — defeat Sluice Warden first")
+			return
+		flags["TITAN_MARKED"] = true
+		_sfx("pickup")
+		_burst(M07_HOLLOW_MARKER_POS, Color("829c6a"), 10)
+		_save_progress()
+		hud.show_zone("Moss Hollow Marked — Optional Titan Stirs East")
+		return
+	# P03 Reliquary Works Service Relay routing (Source -> Relay -> Receiver; isolate Dead Archive Spur)
+	if not flags.get("WORKS_POWER", false):
+		if player.position.distance_to(WORKS_ARCHIVE_SPUR) < 28.0:
+			_works_step = 0
+			hud.show_zone("Overload! Dead archive branch isolated — reset Source -> Relay -> Receiver")
+			return
+		for idx in range(WORKS_RELAY_NODES.size()):
+			if player.position.distance_to(WORKS_RELAY_NODES[idx]) < 32.0:
+				if idx == _works_step:
+					_works_step += 1
+					_sfx("pickup")
+					_burst(WORKS_RELAY_NODES[idx], Color("56cdc4"), 8)
+					if _works_step >= 3:
+						flags["WORKS_POWER"] = true
+						flags["GOT_AR07"] = true
+						_apply_world_gates()
+						_save_progress()
+						hud.show_zone("Foundry Power Restored — Golem Walk Door Opened")
+					else:
+						hud.show_zone("Conduit node %d/3 bridged" % _works_step)
+				else:
+					_works_step = 0
+					hud.show_zone("Relay order mismatch — route Source -> Service Relay -> Receiver")
+				return
+	# M08 Storage Loft Relay -> opens PATH-049 Canopy Rail back to Great Root Canopy
+	if not flags.get("LOFT_RELAY", false) and player.position.distance_to(M08_LOFT_RELAY_POS) < 40.0:
+		flags["LOFT_RELAY"] = true
+		flags["GOT_HP02"] = true
+		flags["BP03"] = true
+		flags["GOT_AR08"] = true
+		flags["GOT_DAWN06"] = true
+		player.max_hp += 10.0
+		player.hp = player.max_hp
+		player.capacity += 10.0
+		_apply_world_gates()
+		_sfx("pickup")
+		_burst(M08_LOFT_RELAY_POS, Color("c5a572"), 12)
+		_save_progress()
+		hud.show_zone("Loft Relay Connected · Canopy Rail (PATH-049) Unlocked & Max HP/EE +10")
+		return
 	# Survey Vault P04 archive alignment (Receiver -> Archive -> Anchor ordered sequence)
 	if not flags.get("ARCHIVE_ALIGNED", false):
 		for idx in range(SURVEY_VAULT_PLATES.size()):
@@ -652,6 +831,10 @@ func _collect_pickup(p: Dictionary) -> void:
 			player.max_hp += 20.0
 			player.hp = player.max_hp
 			_sfx("pickup")
+		"lore":
+			flags["GOT_" + p["id"]] = true
+			_sfx("pickup")
+			hud.show_zone(str(p["label"]))
 		"weapon":
 			flags["OWN_" + p["id"]] = true
 			player.equip(p["id"])
@@ -667,8 +850,14 @@ func _collect_pickup(p: Dictionary) -> void:
 func _apply_world_gates() -> void:
 	_set_gate_open(_brook_bridge, not flags.get("BRIDGE_OPEN", false))
 	_set_gate_open(_maintenance_gate, flags.get("BRIDGE_OPEN", false))
+	_set_gate_open(_warp_fracture_wall, not flags.get("WARP", false))
+	_set_gate_open(_camp_ridge_gate, flags.get("MAP_ALIGNED", false))
+	_set_gate_open(_spillway_gate, flags.get("SLUICE_OPEN", false) and flags.get("SPILL_OPEN", false))
 	_set_gate_open(_sluice_bridge, not flags.get("SLUICE_OPEN", false))
 	_set_gate_open(_warden_gate, flags.get("B01_DEFEATED", false))
+	_set_gate_open(_underroot_gate, flags.get("GARDEN_RESTORED", false) and flags.get("B01_DEFEATED", false))
+	_set_gate_open(_works_door, flags.get("WORKS_POWER", false))
+	_set_gate_open(_loft_rail_gate, flags.get("LOFT_RELAY", false) and flags.get("B01_DEFEATED", false))
 
 func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 	if not is_instance_valid(gate):
@@ -680,6 +869,14 @@ func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 
 func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
 	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * 420.0, "life": 0.9, "dmg": player.weapon_damage})
+
+func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
+	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null or a.get("token") != null else Vector2(10.0, 14.0)
+	var closest := Vector2(
+		clampf(pt.x, a.global_position.x - half.x, a.global_position.x + half.x),
+		clampf(pt.y, a.global_position.y - half.y, a.global_position.y + half.y)
+	)
+	return closest.distance_to(pt)
 
 func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 	var hit_center := origin + aim_dir * 26.0
@@ -704,10 +901,13 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 				crates.remove_at(i)
 				_save_progress()
 	var space := get_world_2d().direct_space_state
-	for a: CharacterBody2D in actors:
-		if not is_instance_valid(a):
+	for raw_a in actors:
+		if not is_instance_valid(raw_a):
 			continue
-		if a.global_position.distance_to(hit_center) < 42.0:
+		var a := raw_a as CharacterBody2D
+		if a == null:
+			continue
+		if _actor_hit_distance(a, hit_center) < 26.0:
 			var ray := PhysicsRayQueryParameters2D.create(origin, a.global_position, 1)
 			ray.exclude = [player.get_rid(), a.get_rid()]
 			if not space.intersect_ray(ray).is_empty():
@@ -755,8 +955,11 @@ func _update_projectiles(dt: float) -> void:
 				hit = true
 				break
 		if not hit:
-			for a: CharacterBody2D in actors:
-				if is_instance_valid(a) and a.global_position.distance_to(pr["pos"]) < 24.0:
+			for raw_a in actors:
+				if not is_instance_valid(raw_a):
+					continue
+				var a := raw_a as CharacterBody2D
+				if a != null and _actor_hit_distance(a, pr["pos"]) < 10.0:
 					var push := signf(pr["vel"].x) * 80.0
 					a.call("hit", pr["dmg"], push)
 					_burst(pr["pos"], Color("69eddb"), 6)
@@ -837,6 +1040,14 @@ func _on_enemy_defeated(token: String, at: Vector2) -> void:
 
 func _on_boss_defeated(token: String, at: Vector2) -> void:
 	flags[token + "_DEFEATED"] = true
+	if token == "B01":
+		flags["WARDEN_DOWN"] = true
+		hud.show_zone("Sluice Warden Defeated — Outlet & Canopy Opened")
+	elif token == "B02":
+		flags["TITAN_DOWN"] = true
+		flags["GOT_MAP04"] = true
+		flags["GOT_ALLOY"] = true
+		hud.show_zone("Mossbound Titan Defeated — Acquired Map Annotation & Alloy")
 	_burst(at, Color("b6f3e2"), 24)
 	camera.add_trauma(0.55)
 	_apply_world_gates()
@@ -869,14 +1080,32 @@ func _draw() -> void:
 		var lit: bool = _sluice_conductors[idx] or bool(flags.get("SLUICE_OPEN", false))
 		draw_rect(Rect2(sp + Vector2(-8, -14), Vector2(16, 28)), Color("324854"))
 		draw_circle(sp + Vector2(0, -10), 5.0, Color("5ef2d6") if lit else Color("d9825b"))
-	# Draw 3 Archive Survey Markers in Survey Camp
+	# Draw Survey Camp P02 Sightlines & Alignment Board
 	if not flags.get("MAP_ALIGNED", false):
-		for idx in range(ARCHIVE_MARKERS.size()):
-			var ap: Vector2 = ARCHIVE_MARKERS[idx]
-			var active: bool = _archive_markers_activated[idx]
-			draw_rect(Rect2(ap + Vector2(-6, -20), Vector2(12, 36)), Color("4a3820"))
-			draw_colored_polygon(PackedVector2Array([ap + Vector2(0,-24), ap + Vector2(8,-16), ap + Vector2(0,-12), ap + Vector2(-8,-16)]),
-				Color("ffe0a0") if active else Color("806040"))
+		for s: Dictionary in CAM_SIGHTINGS:
+			var ap: Vector2 = s.pos
+			var active: bool = bool(flags.get(s.id, false))
+			draw_rect(Rect2(ap + Vector2(-5, -18), Vector2(10, 34)), Color("4a3820"))
+			draw_circle(ap + Vector2(0, -18), 5.0, Color("ffe0a0") if active else Color("806040"))
+		draw_rect(Rect2(CAM_BOARD_POS + Vector2(-12, -22), Vector2(24, 38)), Color("382c22"))
+		draw_rect(Rect2(CAM_BOARD_POS + Vector2(-9, -19), Vector2(18, 18)), Color("5ef2d6") if (flags.get("SIGHT_BELL", false) and flags.get("SIGHT_ROCK", false)) else Color("8a7254"))
+	# Draw Batch 2 Valves / Markers (M05, M06, M07, M08, P03 Relays)
+	for vspec: Array in [
+		[M05_SPILLWAY_POS, flags.get("SPILL_OPEN", false), Color("56cdc4")],
+		[M06_GARDEN_VALVE_POS, flags.get("GARDEN_RESTORED", false), Color("829c6a")],
+		[M07_HOLLOW_MARKER_POS, flags.get("TITAN_MARKED", false), Color("c5a572")],
+		[M08_LOFT_RELAY_POS, flags.get("LOFT_RELAY", false), Color("aef9eb")],
+	]:
+		var vp: Vector2 = vspec[0]
+		var on: bool = bool(vspec[1])
+		draw_rect(Rect2(vp + Vector2(-7, -14), Vector2(14, 28)), Color("2a3a42"))
+		draw_circle(vp + Vector2(0, -12), 5.0, vspec[2] if on else Color("7a624a"))
+	if not flags.get("WORKS_POWER", false):
+		for idx in range(WORKS_RELAY_NODES.size()):
+			var wp: Vector2 = WORKS_RELAY_NODES[idx]
+			draw_rect(Rect2(wp + Vector2(-6, -12), Vector2(12, 24)), Color("364652"))
+			draw_circle(wp + Vector2(0, -8), 4.5, Color("56cdc4") if idx < _works_step else Color("e09c5a"))
+		draw_circle(WORKS_ARCHIVE_SPUR + Vector2(0, -8), 4.5, Color("d95b5b"))
 	# Draw 3 Ordered Archive Plates in Survey Vault (P04)
 	if not flags.get("ARCHIVE_ALIGNED", false):
 		for idx in range(SURVEY_VAULT_PLATES.size()):
@@ -998,6 +1227,7 @@ func _build_ui() -> void:
 			flags[k] = updates[k]
 		if _sid == "DISTRESS_REFUGE" and flags.get("SIGNAL_SENT",false):
 			flags["END_COMPLETE"] = true
+		_apply_world_gates()
 		_save_progress())
 	add_child(story_sequence)
 	add_child(load("res://ui/touch_controls.gd").new())
@@ -1126,3 +1356,4 @@ func _load_progress() -> void:
 		player.overheated = active_heat.get("locked",false)
 		player.since_shot = active_heat.get("since",10.0)
 	player.released = data.get("released_echoes",{}).duplicate(true)
+	_apply_world_gates()

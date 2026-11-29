@@ -64,44 +64,20 @@ of rectangular floors. Read `WORLD_BLUEPRINT.md` in this directory before terrai
 assignment. One lead must approve shared coordinates and transition interfaces;
 independent terrain agents must not assign competing region positions.
 
-Current unfinished gates: **Milestone A** still lacks earned archive/Rewind and
-ending progression despite completed isolated baseline checks; **Milestone B** has
-the historical ledger, live acceptance register and shared geography scaffold;
-**Milestone C** has integrated editable opening graybox routes, but production
-art, original-content parity and the real opening journey remain unaccepted.
-No region is finished solely because its scene, source ID or register exists.
-Continue through milestones C–H; do not restart planning or stop at A/B.
+Current unfinished gates: **Batch 1 (Opening Production Spine)** and **Batch 2 (Hydraulic World)** are physically built, visually inspected in dry/restored states, and verified by dedicated production runners plus the full 66-test regression suite (`44/44` contracts + `22/22` physical runners); **Batches 3–4** (Survey Vault, Warped Verge, Silent Gallery, Echo Reservoir, Rewind Sanctuary, Folded Depths, Warp-Broken Gate, `B03`–`B06` physical combat runners, remaining collectibles/optional stories, and a single unbroken end-to-end campaign playthrough) remain open before any entry reaches full `accepted` status.
+No region is finished solely because its scene, source ID or register exists; continue through Batches 3–4 without touching `main`.
 
 - **Engine**: Godot 4.7.2 (`GL Compatibility`, `640x360` logical view, `1280x720` window)
 - **Active Continuous World**: `res://world/continuous_world.tscn` (launched from `res://ui/title.tscn`)
 - **Legacy Regression Sandbox**: `res://world/campaign.tscn` + `res://world/sandbox.tscn` (retained for legacy contract tests)
 
-## Phase IV checkpoint — 2026-11-29
+## Phase IV Batch 1–2 status — 2026-11-29
 
-Work branch: `codex/phase4-world-production`, baseline `cc3ab5d`.
-Save-path injection and optional domain validation are integrated; QA uses an
-isolated user-data directory and fingerprints production save/config files.
-The intro now triggers, the Rewind sequence uses `ECHO_REWIND`, and a nearer
-pickup takes priority over an overlapping bench. These targeted checks pass;
-all fifteen canonical router entries are now connected, but the archive,
-Rewind-training and emergency-power prerequisites still require legitimate
-mechanics and a combined physical story playthrough.
-
-The exact-ID ledger covers 357 original entries. The editable opening scene is
-wired through `world/authored/opening_builder.gd` into the production controller.
-Its fixture traverses roofs, maintenance deck, Hunter join and lower/brook return
-loop with real movement. The fixture directly changes gate collision and does
-not prove production story, puzzles, combat, pickups or visual quality. The
-separate real-campaign opening runner remains required. Do not label the sixteen
-production regions reconstructed based on this scene or ledger.
-
-Next work: finish earned archive/Rewind/shutter/ending progression; reconcile the
-two-axis scaffold with the opening terrain, integrate licensed opening art and
-original landmarks/content, and test the real fresh production opening before
-expanding the same standard through subsequent batches. Fourth-weapon selection,
-owned gear choices and per-weapon heat/released-Echo reload checks are present;
-physical acquisition and all device controls remain separate acceptance gates.
-The full fresh-expedition-to-Survey-Camp input runner (`tests/production_opening_runner.tscn`) now passes with real walking/jumping/shooting/dialogue input (`INTRO_DONE` -> `BRIEFED` -> `TUTORIAL_DONE` -> `BRIDGE_OPEN` -> `FIRST_ECHO_RELEASED` -> `WARP` -> `CAMP_RECORD_SEEN`). Concept art tile surfaces, houses, stone forge, torches, brook water, aqueduct rocks, tall grass, campfire, and layered townsfolk NPCs were integrated into `opening_builder.gd` and visually inspected in `art/previews/p4_*.png`. Ordered/physical puzzle prerequisites (`P02` `MAP_ALIGNED`, `P04` ordered `ARCHIVE_ALIGNED` with reset, `P09` `REWIND_TRAINED`, `P12` `END_DEVICES`), upgrade-derived save ceilings, canonical enemy variants `V01`–`V04`, and unique visual identities for bosses `B01`–`B06` are active and covered by contract suites (`12/12` continuous/Phase IV checks passing). Regions beyond Survey Camp and full cross-world boss combat runners remain pending acceptance.
+Work branch: `codex/phase4-world-production`, baseline `cc3ab5d` (`main` untouched at `aac2114`).
+1. **Batch 1 Opening Closure (`TOW`, `OUT`, `HUN`, `CAM`)**: `world/authored/opening_builder.gd` and `world/continuous_world.gd` deliver Guild Town buildings, Artificer forge yard, Brook Bridge, Warp fracture wall (`x=3184`), P02 geographical sightlines (`MAP_ALIGNED`), and Camp descent to `SLU-ENTRY`. Verified in `tests/production_opening_runner.tscn` (`11` milestones through `CHECKPOINT_RECOVERED`) and visually reviewed in `art/previews/p4_guild_town_visual.png` through `p4_survey_camp_visual.png`.
+2. **Batch 2 Hydraulic World (`SLU`, `ROT`, `REL`, `5600..11200`)**: `world/authored/hydraulic_world_builder.gd` builds Echo Sluice (`P01` ordered feeder loop, rotating bronze waterwheel, flow-reactive waterfalls/water/glassfin fish, `M05` Spillway, `PATH-035` upper viaduct, 3-tier Sluice lift, animated `B01` Sluice Warden fight), Rootspan (`>=3` elevations with grounded trunk pillars, stairwell to canopy bypass, Forgotten Water Garden `M06` restoration, Float Deck shaft to `PATH-040` Underroot Culvert return, and optional Moss Hollow `M07` + animated `B02` Mossbound Titan fight), and Reliquary Works (4 elevations with furnace/gears, ordered `P03` + isolated dead spur, Crane Lift to `M08` Storage Loft, and `PATH-049` Canopy Rail return).
+3. **Runtime Combat & Hitbox Fixes**: Fixed boss body-bounds hit testing (`_actor_hit_distance`), restored `0.18s` slam timer in `actors/enemies/warden.gd`, and replaced typed `actors` iteration over freed enemies/bosses in `world/continuous_world.gd` so multi-boss defeats do not crash later encounters.
+4. **Verification & Remaining Batches 3–4**: All `44/44` contract tests and `22/22` physical scene runners (`66/66`) pass via `python tests/run_full_regression.py` with production save-hash isolation verified. Dry and restored Batch 2 views (`art/previews/p4_sluice_*.png`, `p4_rootspan_canopy.png`, `p4_water_garden*.png`, `p4_moss_hollow_b02.png`, `p4_reliquary_*.png`) were visually inspected. Remaining Phase IV work: Batches 3–4 reconstruction (`SUR` through `END`), physical combat/puzzle runners for `P04`, `P09`, `P12`, `B03`–`B06`, remaining collectibles/optional stories, and a unified unbroken start-to-ending physical playthrough.
 
 ## Historical phase summaries — not Phase IV acceptance evidence
 1. **Audit & Critical Fixes**: Fixed `BUG-012` (`systems/slice_save.gd` backup corruption guard), verified `BUG-011` (`rewind_history.gd` partial-playback refund already guarded), wired `WorldMap` (`M`) in `continuous_world.gd`.

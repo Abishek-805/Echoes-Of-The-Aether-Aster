@@ -17,6 +17,12 @@ func _run() -> void:
 		["p4_outer_wilds_visual", Vector2(1880, 260)],
 		["p4_hunters_reach_visual", Vector2(3980, 200)],
 		["p4_survey_camp_visual", Vector2(4860, 282)],
+		["p4_sluice_waterwheel", Vector2(6220, 542)],
+		["p4_sluice_warden", Vector2(7680, 542)],
+		["p4_rootspan_canopy", Vector2(9050, 192)],
+		["p4_water_garden", Vector2(9020, 542)],
+		["p4_moss_hollow_b02", Vector2(9760, 412)],
+		["p4_reliquary_foundry", Vector2(10880, 282)],
 		["cw_upper_canopy", Vector2(3100, -102)],
 		["cw_sluice_cavern", Vector2(6140, 542)],
 		["cw_folded_depths", Vector2(16000, 922)],
@@ -32,5 +38,25 @@ func _run() -> void:
 		var img: Image = root.get_texture().get_image()
 		if img != null:
 			img.save_png("res://art/previews/%s.png" % shot_spec[0])
+	# Restored Batch 2 visual comparison (SLUICE_OPEN, GARDEN_RESTORED, WORKS_POWER)
+	world.flags["SLUICE_OPEN"] = true
+	world.flags["GARDEN_RESTORED"] = true
+	world.flags["WORKS_POWER"] = true
+	world._apply_world_gates()
+	for restored_spec: Array in [
+		["p4_sluice_waterwheel_active", Vector2(6220, 542)],
+		["p4_water_garden_restored", Vector2(9020, 542)],
+		["p4_reliquary_powered", Vector2(10880, 282)],
+	]:
+		world.player.position = restored_spec[1]
+		world.player.velocity = Vector2.ZERO
+		if is_instance_valid(world.camera):
+			world.camera.reset_smoothing()
+		for _f in range(10):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img2: Image = root.get_texture().get_image()
+		if img2 != null:
+			img2.save_png("res://art/previews/%s.png" % restored_spec[0])
 	print("CAPTURE_DONE")
 	quit(0)

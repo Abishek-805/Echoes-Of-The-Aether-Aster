@@ -19,7 +19,7 @@ static func _derived_max_hp(flags: Dictionary) -> float:
 		var sk := str(k)
 		if sk.begins_with("GOT_SHD"):
 			bonus += 20.0
-		elif sk in ["HP01", "HP02", "HP03", "HP04"]:
+		elif sk in ["HP01", "HP02", "HP03", "HP04", "GOT_HP01", "GOT_HP02", "GOT_HP03", "GOT_HP04"]:
 			bonus += 10.0
 	return minf(200.0, 100.0 + bonus)
 

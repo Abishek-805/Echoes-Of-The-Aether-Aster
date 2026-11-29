@@ -22,6 +22,8 @@ GATES = ("design_approved", "terrain_authored", "runtime_integrated",
          "physical_validation", "visual_review")
 SOURCES = ("world/continuous_world.gd", "world/continuous_regions_ext.gd",
            "world/authored/opening_builder.gd", "world/authored/opening_terrain.tscn",
+           "world/authored/hydraulic_world_builder.gd",
+           "actors/enemies/warden.gd", "actors/enemies/campaign_boss.gd",
            "systems/continuous_story_router.gd", "systems/continuous_save_validator.gd",
            "actors/player/player.gd", "systems/platform_input.gd")
 SCOPES = {
@@ -97,6 +99,15 @@ def build(revision):
             defects.extend(["Complete all optional collectibles/lore in opening regions",
                             "Continue visual and geography overhaul into Sluice, Rootspan, Works, and later regions"])
         if kind == "region" and ident in ("HUN", "CAM"):
+            partial("terrain_authored", "world/continuous_world.gd",
+                    "Skyhunt Tower archway, stepped ridge terrain, Survey Camp tent and overlook shelf built continuously from TOW/OUT",
+                    "Upper canopy optional caches and side niches remain partial")
+            partial("runtime_integrated", "world/continuous_world.gd",
+                    "Production controller integrates Warp fracture gate (x=3184), P02 sightlines, and Sluice descent cliff lock (x=5600)",
+                    "Downstream optional dialogues and side pickups remain partial")
+            partial("assets_integrated", "world/continuous_world.gd",
+                    "Concept art forest backdrops, timber catwalks, tents, campfire, and aqueduct stone piers visible in production captures",
+                    "Remaining camp inhabitants and ambient fauna pending polish")
             partial("physical_validation", "tests/production_opening_runner.gd",
                     "Fresh production runner physically traverses Hunter Trail, Skyhunt Tower archway, Warp trigger, and Camp Shelter",
                     "Skyhunt upper platform ascent and optional caches need dedicated physical test")
@@ -104,26 +115,100 @@ def build(revision):
                     "Runtime captures art/previews/p4_hunters_reach_visual.png and p4_survey_camp_visual.png inspected cleanly",
                     "Downstream transition toward Echo Sluice still requires visual/terrain pass")
             defects.append("Connect full vertical Skyhunt Tower exploration and optional collectibles")
+        if kind == "region" and ident in ("SLU", "ROT", "REL"):
+            partial("terrain_authored", "world/authored/hydraulic_world_builder.gd",
+                    "Multi-elevation hydraulic cavern (SLU), three-elevation living tree with canopy/garden/hollow (ROT), and four-elevation industrial works (REL)",
+                    "Batch 3-4 regions downstream of Reliquary Works remain un-reconstructed")
+            partial("runtime_integrated", "world/authored/hydraulic_world_builder.gd",
+                    "Interconnected sluice/garden flow states, works power doors, moving lifts (Sluice, Float Deck, Crane), and PATH-035/040/049 wired",
+                    "Rewind Fold Shutter (x=10960) and Archive Vault progression await Batch 3 verification")
+            partial("mechanics_implemented", "tests/production_hydraulic_runner.gd",
+                    "P01 ordered feeder loop, M05/M06/M07/M08 mechanisms, P03 relay isolation, animated B01 & B02 encounters, and checkpoint progression verified",
+                    "Dedicated manual casual playthrough and remaining Batch 3-4 puzzle chains pending")
+            partial("assets_integrated", "world/authored/hydraulic_world_builder.gd",
+                    "Bronze waterwheel, industrial gears, glassfin fish, animated B01/B02 sprite sheets, waterfalls, furnace, torches, and foliage visible",
+                    "Placeholder enemy variants (V01-V04) and downstream Batch 3-4 architecture pending sprite polish")
+            partial("physical_validation", "tests/production_hydraulic_runner.gd",
+                    "Input-driven physical runner traverses SLU -> P01 -> M05/PATH-035 -> B01 -> ROT -> M06/PATH-040 -> P03 -> Crane -> M08/PATH-049 -> B02",
+                    "Runner starts at Survey Camp; full unbroken TOW-to-REL single-session continuity run pending")
+            partial("visual_review", "tools/capture_continuous_views.gd",
+                    "Dry and restored Batch 2 runtime screenshots (sluice waterwheel, warden, rootspan canopy, water garden, moss hollow, reliquary) inspected",
+                    "Moving-lift mid-travel and Sluice High Spillway views can be expanded later")
+            defects.append("Connect seamless unbroken campaign run from TOW-MEM through REL into Batch 3 Survey Vault")
+        if kind == "connection" and ident in ("PATH-035", "PATH-040", "PATH-049"):
+            partial("terrain_authored", "world/authored/hydraulic_world_builder.gd",
+                    "Physical multi-elevation return viaducts (High Spillway, Underroot Culvert under Warden Court, Canopy Rail over Rootspan) authored",
+                    "Full bidirectional enemy/hazard encounters along return loops remain partial")
+            partial("runtime_integrated", "world/authored/hydraulic_world_builder.gd",
+                    "Prerequisite unlock gates tied to SPILL_OPEN, GARDEN_RESTORED+B01_DEFEATED, and LOFT_RELAY+B01_DEFEATED",
+                    "Verify save/reload gate persistence across mid-loop checkpoints")
+            partial("physical_validation", "tests/production_hydraulic_runner.gd",
+                    "Input-driven runner physically rides lifts and walks all three return shortcuts without teleportation",
+                    "Reverse traversal checks on foot after reload still remain")
         if kind == "story_sequence" and ident in ("CIN01_TOWN", "GUILD_BRIEFING", "ARTIFICER_TUTORIAL", "ECHO_WARP", "SURVEY_CAMP"):
             partial("physical_validation", "tests/production_opening_runner.gd",
                     "Triggered and completed via real player input and movement in production scene",
                     "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks")
-        if kind == "major_puzzle" and ident in ("P02", "P04", "P09", "P12"):
+        if kind == "major_puzzle" and ident in ("P01", "P02", "P03", "P04", "P09", "P12"):
             partial("runtime_integrated", "world/continuous_world.gd",
-                    "Physical markers, ordered Survey Vault plates, Rewind Sanctuary training, and END_DEVICES beacon chain wired in world controller",
-                    "Relocation/authored geometry pass for Survey Vault and Rewind Sanctuary remains open")
+                    "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+                    "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open")
             partial("static_validation", "tests/continuous_world_contract.gd",
-                    "Contract verifies anti-cheat spacing, ordered plate reset (P04), and sequential prerequisites (P02, P04, P09, P12)",
-                    "Contract uses teleport positioning; full cross-world physical walk pending")
-            defects.append("Exercise puzzle physically on foot from preceding region without teleportation")
+                    "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+                    "P04/P09/P12 cross-world physical walk pending in Batches 3-4")
+            if ident in ("P01", "P02", "P03"):
+                partial("mechanics_implemented", "tests/continuous_world_contract.gd",
+                        "Out-of-order reset/rejection, dead spur warning (P03), and flow/door state transitions enforced in production scene",
+                        "Manual UX signposting polish remains partial")
+                partial("physical_validation",
+                        "tests/production_opening_runner.gd" if ident == "P02" else "tests/production_hydraulic_runner.gd",
+                        "Solved on foot with real movement and interaction inputs in production runner",
+                        "Combined single-run unbroken opening+hydraulic sequence pending")
+                defects.append("Include this puzzle inside an unbroken start-to-ending production playthrough")
+            else:
+                defects.append("Exercise puzzle physically on foot from preceding region without teleportation")
+        if kind == "minor_challenge" and ident in ("M05", "M06", "M07", "M08"):
+            partial("runtime_integrated", "world/continuous_world.gd",
+                    "Spillway valve (M05), Water Garden valve (M06), Moss Hollow cairn (M07), and Storage Loft relay (M08) wired with rewards and gates",
+                    "Remaining minor challenges M09-M16 belong to Batches 3-4")
+            partial("mechanics_implemented", "tests/production_hydraulic_runner.gd",
+                    "Interactive unlocks, wet garden restoration, TITAN_MARKED flag, and LOFT_RELAY progression exercised in runtime",
+                    "Dedicated failure-state / pre-unlock backtrack tests remain partial")
+            partial("physical_validation", "tests/production_hydraulic_runner.gd",
+                    "Reached via Sluice lift, Float Deck, Canopy Rail, and Crane lift using real controls",
+                    "Combine into single whole-game physical playthrough after Batches 3-4")
+            defects.append("Verify pre-unlock backtrack restrictions and combine into full unbroken playthrough")
+        if kind in ("collectible", "upgrade") and ident in ("HP01", "HP02", "BP02", "BP03", "MAP03", "MAP04", "AR04", "AR05", "AR06", "AR07", "AR08", "DAWN04", "DAWN05", "DAWN06", "MEM02"):
+            partial("runtime_integrated", "world/continuous_world.gd",
+                    "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+                    "UI journal/inventory display of every individual shard/blueprint tier remains partial")
+            partial("mechanics_implemented", "systems/continuous_save_validator.gd",
+                    "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+                    "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4")
+            defects.append("Verify dedicated journal/HUD surface and unbroken pickup collection sweep")
         if kind == "boss" and ident in ("B01", "B02", "B03", "B04", "B05", "B06"):
             partial("runtime_integrated", "actors/enemies/campaign_boss.gd",
-                    "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-                    "Full physical arena defeat playthrough per boss pending")
+                    "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+                    "B03-B06 physical arena defeat playthroughs pending in Batches 3-4")
             partial("static_validation", "tests/continuous_world_contract.gd",
-                    "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-                    "Individual combat balance and win-state routes require dedicated physical runner")
-            defects.append("Run physical input-driven combat victory check against this boss")
+                    "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+                    "B03-B06 individual combat victory runners remain pending")
+            if ident in ("B01", "B02"):
+                partial("assets_integrated", "actors/enemies/warden.gd",
+                        "Animated 12-frame 96x96 sprite sheets for Sluice Warden (B01) and Mossbound Titan (B02) wired to idle/tell/attack/recover states",
+                        "Audio cues and death burst animation refinements remain partial")
+                partial("mechanics_implemented", "tests/production_hydraulic_runner.gd",
+                        "Vulnerability-window damage, shockwave/hazard attacks, WARDEN_DOWN and TITAN_DOWN defeat gates verified",
+                        "Full defeat animation hold before queue_free can be expanded later")
+                partial("physical_validation", "tests/production_hydraulic_runner.gd",
+                        "Defeated using real movement, jump, heal, melee, and ranged inputs inside production arenas",
+                        "Combined with unbroken pre-Sluice run in later phase")
+                partial("visual_review", "tools/capture_continuous_views.gd",
+                        "Runtime arena captures p4_sluice_warden.png and p4_moss_hollow_b02.png visually inspected",
+                        "Mid-attack frames pending additional capture pass")
+                defects.append("Expand defeat animation hold/audio cues and cover inside unbroken full-campaign playthrough")
+            else:
+                defects.append("Run physical input-driven combat victory check against this boss")
         if kind == "enemy_variant" and ident in ("V01", "V02", "V03", "V04"):
             partial("runtime_integrated", "world/continuous_regions_ext.gd",
                     "Canonical variant spawned with canon HP, damage, behavior flag, and distinct visual styling",

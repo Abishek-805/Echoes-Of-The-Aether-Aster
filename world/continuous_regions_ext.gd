@@ -46,8 +46,7 @@ static func build_extended_terrain(solid_tiles: TileMapLayer, oneway_tiles: Tile
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(14912, 464), 96, 1, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(15008, 368), 96, 1, true)
 
-	# Rewind Sanctuary (15040..15680, surface y=304)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(15040, 304, 640, 896), 2, true)
+	# Base pogo crystal for Rewind Sanctuary (Rootspan/Reliquary crystals now come from hydraulic_world_builder.gd)
 	pogo_crystals.append({"pos": Vector2(15360, 244), "flash": 0.0})
 
 	# Deep Folded Depths (15680..16640, deep cavern at y=944)
@@ -66,8 +65,9 @@ static func build_extended_terrain(solid_tiles: TileMapLayer, oneway_tiles: Tile
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(18400, -480, 32, 1980), 2, true)
 
 static func spawn_lifts(world: Node2D) -> Array[Dictionary]:
+	# Sluice, Water Garden, and Reliquary lifts are spawned by hydraulic_world_builder.gd.
+	# Retain the Folded Depths lift here.
 	var specs := [
-		[Vector2(5860, 312), Vector2(5860, 548), 4.2, Color("5dc6b4")],   # Sluice Cavern Lift
 		[Vector2(15740, 312), Vector2(15740, 928), 6.0, Color("73e4d2")], # Folded Depths Lift
 	]
 	var out: Array[Dictionary] = []
@@ -90,10 +90,10 @@ static func spawn_lifts(world: Node2D) -> Array[Dictionary]:
 	return out
 
 static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], hazard_cb: Callable, defeat_cb: Callable) -> void:
-	# B02 Mossbound Titan (Rootspan), B03 Wayfinder Colossus (Warped Verge),
-	# B04 Reliquary Keeper (Rewind Sanctuary), B05 Rift Devourer (Folded Depths)
+	# B02 Mossbound Titan (optional Moss Hollow habitat), B03 Wayfinder Colossus,
+	# B04 Reliquary Keeper, B05 Rift Devourer
 	var boss_specs := [
-		["B02", Vector2(9360, 260), 300.0, Rect2(8900, 80, 720, 280)],
+		["B02", Vector2(9900, 400),  420.0, Rect2(9520, 280, 720, 170)],
 		["B03", Vector2(12400, 230), 340.0, Rect2(12000, 60, 800, 280)],
 		["B04", Vector2(15280, 260), 360.0, Rect2(15040, 80, 640, 280)],
 		["B05", Vector2(16120, 900), 380.0, Rect2(15680, 740, 960, 260)],
@@ -122,14 +122,15 @@ static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags
 	# Columns: [token, archetype, pos, variant_id, hp, damage]
 	var specs := [
 		["SLU-GRD-01", "E02", Vector2(7160, 540),  "",    55.0,  14.0],
-		["REL-TUR-01", "E04", Vector2(10820, 282), "",    45.0,  14.0],
+		["REL-TUR-01", "E04", Vector2(10920, 80),  "",    45.0,  14.0],
+		["REL-GRD-02", "E02", Vector2(10760, 282), "",    55.0,  14.0],
 		["SUR-GRD-01", "E06", Vector2(11520, 282), "",    60.0,  16.0],
 		["VER-SEN-01", "E05", Vector2(13080, 250), "",    55.0,  16.0],
 		["RES-LEE-01", "E07", Vector2(14560, 540), "",    40.0,  10.0],
 		["FOL-STK-01", "E08", Vector2(15920, 926), "",    75.0,  18.0],
 		["FIN-GRD-01", "E06", Vector2(17080, 282), "",    65.0,  16.0],
 		# Canonical enemy variants V01..V04 (campaign.json)
-		["REL-V01-01", "E02", Vector2(10700, 282), "V01", 110.0, 20.0],
+		["REL-V01-01", "E02", Vector2(11020, 282), "V01", 110.0, 20.0],
 		["HUN-V02-01", "E01", Vector2(3900, 224),  "V02", 65.0,  15.0],
 		["VER-V03-01", "E04", Vector2(12600, 250), "V03", 75.0,  16.0],
 		["FOL-V04-01", "E08", Vector2(16320, 926), "V04", 125.0, 22.0],

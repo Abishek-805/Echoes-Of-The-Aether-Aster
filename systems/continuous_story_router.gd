@@ -17,7 +17,7 @@ const TRIGGERS := {
 	"FINAL_WARNING":{"at":Vector2(17000,282),"requires":["REWIND_ACQUIRED","REWIND_TRAINED"],"auto":false},
 	"FOLD_GUARDIAN":{"at":Vector2(17900,282),"requires":["B06_DEFEATED"],"auto":true},
 	"BROKEN_GATE":{"at":Vector2(18040,282),"requires":["B06_DEFEATED","GUARDIAN_SCENE_SEEN"],"auto":false},
-	"DISTRESS_REFUGE":{"at":Vector2(18240,282),"requires":["GATE_DIAGNOSED","BEACON_ACTIVATED"],"auto":true}
+	"DISTRESS_REFUGE":{"at":Vector2(18240,282),"requires":["GATE_DIAGNOSED","BEACON_ACTIVATED","SIGNAL_SENT"],"auto":true}
 }
 
 func available(scene_id: String, flags: Dictionary) -> bool:

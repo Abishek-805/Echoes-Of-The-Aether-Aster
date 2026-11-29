@@ -26,6 +26,7 @@ static func validate(data: Dictionary, checkpoint_ids: Array) -> bool:
 	if not number(data.get("heal_charges", 3), 0, 3) or not number(data.get("rewind_cooldown", 0.0), 0, 60): return false
 	if float(data.get("heal_charges",3)) != floorf(float(data.get("heal_charges",3))): return false
 	if not number(data.get("day_seconds", 420.0), 0, 1000000000): return false
+	if not number(data.get("beacon_transmit_seconds",5.0),0,5): return false
 	if not WEAPONS.has(data.get("weapon", "RIF01")): return false
 	var thermal: Variant = data.get("weapon_states", {})
 	if not thermal is Dictionary: return false

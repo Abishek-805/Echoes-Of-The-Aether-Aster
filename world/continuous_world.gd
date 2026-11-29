@@ -19,6 +19,12 @@ const RegionsExt = preload("res://world/continuous_regions_ext.gd")
 
 const SAVE_PATH := "user://aster_continuous_v2.json"
 var save_path: String = SAVE_PATH
+var beacon_transmit_seconds: float = 5.0
+const END_DEVICES := [
+	{"at":Vector2(18096,282),"flag":"FAILED_ANCHOR_INSPECTED","requires":"GATE_DIAGNOSED","label":"Inspect failed transit anchor"},
+	{"at":Vector2(18144,282),"flag":"TRANSIT_ISOLATED","requires":"FAILED_ANCHOR_INSPECTED","label":"Isolate damaged transit load"},
+	{"at":Vector2(18192,282),"flag":"BEACON_RESERVE_ROUTED","requires":"TRANSIT_ISOLATED","label":"Route reserve power to beacon"},
+	{"at":Vector2(18240,282),"flag":"BEACON_ACTIVATED","requires":"BEACON_RESERVE_ROUTED","label":"Activate distress transmitter"}]
 const WORLD_TILESET := preload("res://art/tiles/world_tileset.tres")
 const ONEWAY_TILESET := preload("res://art/tiles/oneway_tileset.tres")
 const DECOR_TILESET := preload("res://art/tiles/decor_tileset.tres")
@@ -162,6 +168,12 @@ func _ready() -> void:
 	_spawn_world_pickups()
 	_spawn_world_enemies()
 	_build_ui()
+	for device: Dictionary in END_DEVICES:
+		var label := Label.new()
+		label.text = "E: "+str(device.label)
+		label.position = device.at+Vector2(-40,-70-24*END_DEVICES.find(device))
+		label.add_theme_font_size_override("font_size",10)
+		add_child(label)
 	if checkpoint == "TOW-MEM":
 		play_story("CIN01_TOWN")
 
@@ -380,6 +392,12 @@ func _process(dt: float) -> void:
 		player.equip("WPN03")
 
 	if not get_tree().paused:
+		if flags.get("BEACON_ACTIVATED",false) and not flags.get("SIGNAL_SENT",false):
+			beacon_transmit_seconds = maxf(0.0,beacon_transmit_seconds-dt)
+			hud.show_zone("Transmitting distress packet · %.1fs" % beacon_transmit_seconds)
+			if beacon_transmit_seconds == 0.0:
+				flags["SIGNAL_SENT"] = true
+				_save_progress()
 		day_seconds = fmod(day_seconds + dt * 4.0, 1440.0)
 		var daylight := 0.55 + 0.45 * sin((day_seconds / 1440.0) * TAU - PI * 0.5)
 		if player.position.y > 420.0:
@@ -465,6 +483,15 @@ func _pickup_is_nearer() -> bool:
 func _interact() -> void:
 	if story_router.try_play(self,false):
 		return
+	for device: Dictionary in END_DEVICES:
+		if player.global_position.distance_to(device.at)<23.0:
+			if not flags.get("B06_DEFEATED",false) or not flags.get(device.requires,false):
+				hud.show_zone("Circuit locked · inspect and isolate the failed transit anchor first")
+				return
+			flags[device.flag] = true
+			_save_progress()
+			hud.show_zone(device.label+" · complete; transit gate remains broken")
+			return
 	for id: String in BENCHES:
 		if player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
 			checkpoint = id
@@ -516,12 +543,6 @@ func _interact() -> void:
 		_sfx("pickup")
 		hud.show_zone("Fold Latch Active — Press F to Rewind")
 		return
-	if flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false) and player.position.distance_to(Vector2(18160, 282)) < 48.0:
-		flags["SIGNAL_SENT"] = true
-		flags["END_COMPLETE"] = true
-		_sfx("rewind")
-		_save_progress()
-		_show_modal("Broken Gate · Distress Signal Sent", "The transit anchor is physically shattered—Rewind cannot rebuild it.\nAster isolates the broken load, routes reserve power to the diagnostic beacon, and establishes refuge until Orion arrives.")
 
 func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
@@ -852,6 +873,8 @@ func _build_ui() -> void:
 	story_sequence.sequence_finished.connect(func(_sid: String, updates: Dictionary) -> void:
 		for k: String in updates:
 			flags[k] = updates[k]
+		if _sid == "DISTRESS_REFUGE" and flags.get("SIGNAL_SENT",false):
+			flags["END_COMPLETE"] = true
 		_save_progress())
 	add_child(story_sequence)
 	add_child(load("res://ui/touch_controls.gd").new())
@@ -919,6 +942,7 @@ func _save_progress() -> void:
 		saved_echoes[tok] = [ep.x, ep.y]
 	Save.write_state({
 		"schema_version": 2,
+		"beacon_transmit_seconds": beacon_transmit_seconds,
 		"checkpoint": checkpoint,
 		"flags": flags,
 		"discovered": discovered,
@@ -950,6 +974,7 @@ func _load_progress() -> void:
 	if data.is_empty():
 		return
 	flags = data.get("flags", {})
+	beacon_transmit_seconds = float(data.get("beacon_transmit_seconds",5.0))
 	discovered = data.get("discovered", {})
 	explored_cells = data.get("explored_cells", {})
 	var raw_echoes: Variant = data.get("pending_echoes", {})

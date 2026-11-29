@@ -11,6 +11,7 @@ var recovered: bool = false
 var completions: int = 0
 var moved_during_activation: bool = false
 var saved_shutter_collision: bool = false
+var last_attempt: Dictionary = {}
 func clear_history(body: CharacterBody2D = null) -> void:
     if body != null and playing:
         body.set_collision_mask_value(5,saved_shutter_collision)
@@ -20,6 +21,17 @@ func clear_history(body: CharacterBody2D = null) -> void:
     playback.clear()
     playing = false
     moved_during_activation = false
+    last_attempt = {"active": false, "completed": false, "blocked": false, "id": completions}
+
+func has_history_in_zone(min_x: float, max_x: float, min_y: float, max_y: float, expected_domain: String = "") -> bool:
+    for sample: Dictionary in history:
+        var sdom := str(sample.get("domain", "legacy-screen"))
+        if not expected_domain.is_empty() and sdom != expected_domain:
+            continue
+        var pt: Vector2 = sample.at
+        if pt.x >= min_x and pt.x <= max_x and pt.y >= min_y and pt.y <= max_y:
+            return true
+    return false
 func record(body: CharacterBody2D, dt: float) -> void:
     elapsed += dt
     damage_log = damage_log.filter(func(event: Dictionary) -> bool: return elapsed-float(event.time)<6.0)
@@ -68,6 +80,17 @@ func begin(body: CharacterBody2D) -> bool:
     playing = true
     recovered = false
     moved_during_activation = false
+    last_attempt = {
+        "active": true,
+        "completed": false,
+        "blocked": false,
+        "domain": str(body.get_meta("rewind_domain_id", "legacy-screen")),
+        "start_pos": origin,
+        "end_pos": origin,
+        "min_x": origin.x,
+        "max_x": origin.x,
+        "id": completions + 1,
+    }
     return true
 func tick(body: CharacterBody2D, dt: float) -> bool:
     cooldown = maxf(0,cooldown-dt)
@@ -85,6 +108,9 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
             break
         moved_during_activation = moved_during_activation or body.global_position.distance_squared_to(at)>0.01
         body.global_position = at
+        last_attempt["min_x"] = minf(float(last_attempt.get("min_x", at.x)), at.x)
+        last_attempt["max_x"] = maxf(float(last_attempt.get("max_x", at.x)), at.x)
+        last_attempt["end_pos"] = at
         index -= 1
     cursor = next
     if cursor<=0 or blocked:
@@ -98,6 +124,9 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
             body.set_collision_mask_value(5,saved_shutter_collision)
             saved_shutter_collision = false
             moved_during_activation = false
+            last_attempt["active"] = false
+            last_attempt["blocked"] = true
+            last_attempt["completed"] = false
             history.clear()
             playback.clear()
             return true
@@ -111,6 +140,11 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
         body.velocity = Vector2.ZERO
         playing = false
         completions += 1
+        last_attempt["active"] = false
+        last_attempt["blocked"] = blocked
+        last_attempt["completed"] = (not blocked) and moved_during_activation and safe(body, body.global_position, str(last_attempt.get("domain", "legacy-screen")))
+        last_attempt["end_pos"] = body.global_position
+        last_attempt["id"] = completions
         cooldown = body.rewind_delay
         body.set_collision_mask_value(5,saved_shutter_collision)
         saved_shutter_collision = false

@@ -92,17 +92,16 @@ func run_checks() -> void:
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 430.0), "Failed drop from Shrine to Return-Path Terrace"): return finish()
 	if not await walk_to(15540, 24.0, 446.0): return finish()
 	await press("interact") # Refill EE & ensure shutter open
-	world.player.rewind.clear_history(world.player)
 	if not await walk_to(15500, 24.0, 446.0): return finish() # Pad
 	if not await walk_to(15280, 24.0, 446.0): return finish() # Walk past open shutter to switch
 	await press("interact") # Switch ON + close Layer-5 shutter!
-	if not check(world.flags.get("P09_SWITCH_ON", false), "P09 switch must close shutter"): return finish()
+	if not check(bool(world.rewind_trials.get("P09", {}).get("switch_on", false)), "P09 switch must close shutter"): return finish()
 	# Prove normal walking east is blocked by Layer-5 shutter (< 15392)
 	await Helper.walk_to(get_tree(), world, 15500.0, 9999.0, 0.0, 90)
 	if not check(world.player.position.x < 15392.0 and not world.flags.get("REWIND_TRAINED", false), "Normal walking must not pass closed Layer-5 P09 shutter"): return finish()
 	# Return to switch area if drifted slightly, verify Rewind crosses closed shutter back to Return Pad!
 	await do_rewind()
-	if not check(world.flags.get("P09_SWITCH_ON", false) and world.flags.get("REWIND_TRAINED", false), "Real Echo Rewind must cross closed Layer-5 shutter & set REWIND_TRAINED"): return finish()
+	if not check(world.flags.get("REWIND_TRAINED", false), "Real Echo Rewind must cross closed Layer-5 shutter & set REWIND_TRAINED"): return finish()
 	milestones.append("REWIND_TRAINED")
 
 	# Folded Depths: History Landing (AR20 / PATH-086), M16 (PATH-088), P10, optional M14 & B05
@@ -122,7 +121,6 @@ func run_checks() -> void:
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 580.0), "Failed drop through History Landing hatch to One-Way Gallery"): return finish()
 	if not await walk_to(15840, 24.0, 606.0): return finish()
 	await press("interact") # Legally prepare M16 Pad (refill EE + reset trial cooldown)
-	world.player.rewind.clear_history(world.player)
 	if not await walk_to(16000, 24.0, 606.0): return finish()
 	await press("interact") # M16 switch ON (shutter 15920 closes)
 	await do_rewind()
@@ -146,7 +144,6 @@ func run_checks() -> void:
 	# M14 Nest Latch -> Optional B05 Rift Devourer
 	if not await walk_to(16180, 24.0, 926.0): return finish()
 	await press("interact") # Legally prepare M14 Pad (refill EE + reset trial cooldown)
-	world.player.rewind.clear_history(world.player)
 	if not await walk_to(16260, 24.0, 926.0): return finish()
 	await press("interact") # M14 latch closes shutter 16224
 	await do_rewind()

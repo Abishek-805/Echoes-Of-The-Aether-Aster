@@ -193,7 +193,6 @@ func run_checks() -> void:
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 430.0), "Failed drop to Return-Path Terrace"): return finish()
 	if not await walk_to(15540, 24.0, 446.0): return finish()
 	await press("interact")
-	world.player.rewind.clear_history(world.player)
 	if not await walk_to(15500, 24.0, 446.0): return finish()
 	if not await walk_to(15280, 24.0, 446.0): return finish()
 	await press("interact")

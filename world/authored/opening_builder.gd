@@ -44,6 +44,11 @@ static func build(world: Node2D) -> Dictionary:
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2112, 304, 288, 144), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2464, 272, 192, 176), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2736, 304, 464, 144), 0, false)
+	# Outer Wilds Cache Terrace (OUT-CACHE, y=176, <=48px step from Bell plateau y=272 -> 224 -> 176)
+	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2480, 224), 64, 0, true)
+	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2528, 176), 144, 0, true)
+	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2480, 224), 64, 0, true)
+	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2528, 176), 144, 0, true)
 
 	_add_opening_visuals(terrain)
 
@@ -117,6 +122,19 @@ static func _add_opening_visuals(parent: Node2D) -> void:
 	for gx: float in [1640.0, 2160.0, 2310.0, 2520.0, 2610.0, 2810.0, 3120.0]:
 		var gy := 256.0 if gx >= 2470.0 and gx <= 2660.0 else 288.0
 		_sprite_region(parent, gh + "Tall Grass.png", Rect2(0, 0, 48, 32), Vector2(gx, gy), 2)
+	# OUT-CACHE timber support posts & wall circuit cue (Source -> Relay -> Receiver, red dead spur)
+	for px: float in [2536.0, 2662.0]:
+		var post := Polygon2D.new()
+		post.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, 96), Vector2(-4, 96)])
+		post.position = Vector2(px, 176.0)
+		post.color = Color("4f3b2b")
+		post.z_index = -3
+		parent.add_child(post)
+	var line := Polygon2D.new()
+	line.polygon = PackedVector2Array([Vector2(2538, 152), Vector2(2656, 152), Vector2(2656, 156), Vector2(2538, 156)])
+	line.color = Color("56cdc4")
+	line.z_index = -3
+	parent.add_child(line)
 
 static func _house_backing(parent: Node2D, base_center: Vector2, width: float, height: float) -> void:
 	var back := Polygon2D.new()

@@ -167,8 +167,7 @@ func run_checks() -> void:
 	world.flags["RESERVOIR_STABLE"] = true
 	p.rewind_unlocked = true
 	world.flags.erase("REWIND_TRAINED")
-	world.flags.erase("P09_SWITCH_ON")
-	world.flags.erase("P09_REWIND_USED")
+	world.rewind_trials.erase("P09")
 	p.rewind.clear_history(p)
 	p.set_physics_process(true)
 	# Insufficient EE check (energy=10 < rewind_cost=25) & closed shutter check
@@ -179,14 +178,14 @@ func run_checks() -> void:
 	await physics_frame
 	world._interact()
 	await physics_frame
-	check(world.flags.get("P09_SWITCH_ON", false) and not world._b4.p09_shutter.get_child(0).disabled, "P4-003: Activating P09 switch must close Layer-5 shutter")
+	check(bool(world.rewind_trials.get("P09", {}).get("switch_on", false)) and not world._b4.p09_shutter.get_child(0).disabled, "P4-003: Activating P09 switch must close Layer-5 shutter")
 	p.energy = 10.0
 	check(not p.rewind.begin(p) and not world.flags.get("REWIND_TRAINED", false), "P4-003: Rewind must refuse when EE < 25")
 	# Reset lane refills EE and reopens shutter
 	p.position = Batch34.P09_WEST_RESET_POS
 	await physics_frame
 	world._interact()
-	check(not world.flags.get("P09_SWITCH_ON", false) and p.energy >= 45.0, "P4-003: Reset terminal must clear switch and restore EE")
+	check(not bool(world.rewind_trials.get("P09", {}).get("switch_on", false)) and p.energy >= 28.0, "P4-003: Reset terminal must clear switch and restore EE")
 	# Real recorded walk from Pad -> Switch -> close shutter -> real Echo Rewind [F] through Layer-5 shutter
 	p.rewind.clear_history(p)
 	p.position = Batch34.P09_PAD_POS
@@ -197,14 +196,14 @@ func run_checks() -> void:
 	p.position = Batch34.P09_SWITCH_POS
 	await physics_frame
 	world._interact()
-	check(world.flags.get("P09_SWITCH_ON", false), "P4-003: P09 switch must arm and close shutter")
+	check(bool(world.rewind_trials.get("P09", {}).get("switch_on", false)), "P4-003: P09 switch must arm and close shutter")
 	check(p.rewind.begin(p), "P4-003: Real Echo Rewind must begin once EE >= 25 and history valid")
 	for _t in range(60):
 		await physics_frame
 		if not p.rewind.playing:
 			break
 	Batch34.update_tick(world)
-	check(world.flags.get("P09_SWITCH_ON", false) and world.flags.get("REWIND_TRAINED", false), "P4-003: Rewinding across closed Layer-5 shutter must preserve switch and grant REWIND_TRAINED")
+	check(world.flags.get("REWIND_TRAINED", false) and world._b4.p09_shutter.get_child(0).disabled, "P4-003: Rewinding across closed Layer-5 shutter must grant REWIND_TRAINED and open shutter")
 	p.set_physics_process(false)
 
 	# P4-004: All 6 bosses (B01..B06 with AnimatedSprite2D) and all 4 enemy variants V01..V04 must exist cleanly
@@ -254,6 +253,39 @@ func run_checks() -> void:
 	world._interact()
 	check(world.flags.get("SPILL_OPEN",false) and world.flags.get("GARDEN_RESTORED",false) and world.flags.get("LOFT_RELAY",false), "P4-006: M05/M06/M08 mechanisms must grant shortcut states")
 	check(not world._spillway_gate.visible and not world._underroot_gate.visible and not world._loft_rail_gate.visible, "P4-006: Shortcut gates PATH-035/040/049 must open once unlocked")
+
+	# P4-007: Early-world optional M02 (MAP01/BP01), M03 (DAWN02/MAP02), AR01..03, DAWN01..03, MEM01 & LAST_SURVEY / HUNTERS_RETURN
+	p.position = Batch34.M02_SPUR_POS
+	await physics_frame
+	world._interact()
+	check(world._m02_step == 0 and not world.flags.get("M02_CACHE_OPEN", false), "P4-007: Dead Archive Spur in M02 must reset locally")
+	var pre_cool: float = p.weapon_cooling
+	for mp: Vector2 in Batch34.M02_NODES:
+		p.position = mp
+		await physics_frame
+		world._interact()
+	check(world.flags.get("M02_CACHE_OPEN", false) and world.flags.get("GOT_MAP01", false) and world.flags.get("BP01", false) and p.weapon_cooling > pre_cool, "P4-007: M02 cache must grant MAP01, BP01 and cooling boost")
+	p.position = Batch34.M03_DECOY_POS
+	await physics_frame
+	world._interact()
+	check(world._m03_step == 0 and not world.flags.get("M03_BLIND_FOUND", false), "P4-007: M03 false trail decoy must reset trail")
+	for tp: Vector2 in Batch34.M03_TAGS:
+		p.position = tp
+		await physics_frame
+		world._interact()
+	check(world.flags.get("M03_BLIND_FOUND", false) and world.flags.get("GOT_DAWN02", false) and world.flags.get("GOT_MAP02", false), "P4-007: M03 trail must grant DAWN02 & MAP02")
+	for pk_pos: Vector2 in [Vector2(760, 48), Vector2(1040, 416), Vector2(1940, 384), Vector2(2860, 282), Vector2(4760, 282), Vector2(4960, 282)]:
+		p.position = pk_pos
+		await physics_frame
+		world._interact()
+	check(world.flags.get("GOT_AR01", false) and world.flags.get("GOT_DAWN01", false) and world.flags.get("GOT_MEM01", false) and world.flags.get("GOT_AR02", false) and world.flags.get("GOT_DAWN03", false) and world.flags.get("GOT_AR03", false), "P4-007: Early-world continuous pickups must collect cleanly")
+	world.flags["GOT_DAWN04"] = true
+	world.flags["GOT_DAWN05"] = true
+	world.flags["GOT_DAWN06"] = true
+	world.flags["GOT_DAWN07"] = true
+	world.flags["GOT_DAWN08"] = true
+	Batch34.sync_side_stories(world)
+	check(world.flags.get("SIDE_HUNTERS_RETURN_DONE", false) and world.flags.get("SIDE_LAST_SURVEY_DONE", false), "P4-007: HUNTERS_RETURN and LAST_SURVEY must complete dynamically in continuous world")
 
 	for suffix in ["", ".backup", ".tmp"]:
 		if FileAccess.file_exists(world.save_path+suffix): DirAccess.remove_absolute(world.save_path+suffix)

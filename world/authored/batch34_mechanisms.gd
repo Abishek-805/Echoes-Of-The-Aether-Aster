@@ -6,6 +6,12 @@ extends RefCounted
 
 const SideStoryTracker = preload("res://systems/side_story_tracker.gd")
 
+# --- Early-World Optional Shrine Positions (M02 Outer Wilds, M03 Hunter's Reach) ---
+const M02_NODES := [Vector2(2538, 158), Vector2(2568, 158), Vector2(2644, 158)] # Source -> Service Relay -> Receiver
+const M02_SPUR_POS := Vector2(2606, 158) # Dead Archive Spur (resets M02 circuit)
+const M03_TAGS := [Vector2(3540, 254), Vector2(3648, 158), Vector2(3760, 110)] # Tag 1 -> Boot Scuff -> Hunter Blind
+const M03_DECOY_POS := Vector2(3592, 254) # Animal trail decoy (resets M03 trail)
+
 # --- Canon Mechanism Positions ---
 const M09_SHELF_POS := Vector2(11480, 96)
 const PATH086_TOP_POS := Vector2(11620, 96)
@@ -71,37 +77,46 @@ static func update_tick(world: Node2D) -> void:
 		p.set_meta("rewind_domain_id", desired_domain)
 		p.rewind.clear_history(p)
 
-	# Genuine P09 Return-Path Terrace completion:
-	# Rewind must be unlocked, switch at 15280 activated (closing Layer-5 shutter at 15392),
-	# player completed a real Echo Rewind [F] back onto the Return Pad (x >= 15455, y > 380) without losing switch state!
+	# Genuine Layer-5 Rewind Shutter Trials (P09, M16, M14) tracked in transient world.rewind_trials:
+	# Never store ints in world.flags (SaveValidator enforces strict bool flags).
+	var rt: Dictionary = world.rewind_trials
 	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
-		if flags.get("P09_SWITCH_ON", false) and not p.rewind.playing and p.rewind.completions > int(flags.get("P09_BASE_REWIND", 0)):
-			if p.position.x >= 15455.0 and p.position.y > 380.0:
-				flags["REWIND_TRAINED"] = true
-				world._apply_world_gates()
-				world._sfx("heal")
-				world._burst(p.position, Color("aef9eb"), 16)
-				world._save_progress()
-				world.hud.show_zone("Echo Rewind Mastery Verified — Lower Service Route Open")
+		if _trial_crossed(rt, "P09", p, 15392.0, false, 15455.0, 15640.0, 380.0, 470.0):
+			flags["REWIND_TRAINED"] = true
+			rt.erase("P09")
+			world._apply_world_gates()
+			world._sfx("heal")
+			world._burst(p.position, Color("aef9eb"), 16)
+			world._save_progress()
+			world.hud.show_zone("Echo Rewind Mastery Verified — Lower Service Route Open")
+		elif not p.rewind.playing and bool(rt.get("P09", {}).get("switch_on", false)) and int(p.rewind.last_attempt.get("id", 0)) > int(rt.get("P09", {}).get("attempt_id", 0)):
+			rt["P09"]["attempt_id"] = int(p.rewind.last_attempt.get("id", 0))
+			world.hud.show_zone("Rewind must traverse closed shutter (x=15392) back to Return Pad")
 
-	# M16 One-Way Gallery optional Rewind shutter completion (y=540..630)
-	if flags.get("M16_SWITCH_ON", false) and not flags.get("REWIND_RETURN", false):
-		if not p.rewind.playing and p.rewind.completions > int(flags.get("M16_BASE_REWIND", 0)) and p.position.x <= 15890.0 and p.position.y >= 540.0 and p.position.y <= 630.0:
+	if not flags.get("REWIND_RETURN", false):
+		if _trial_crossed(rt, "M16", p, 15920.0, true, 15740.0, 15904.0, 540.0, 630.0):
 			flags["REWIND_RETURN"] = true
+			rt.erase("M16")
 			world._apply_world_gates()
 			world._sfx("pickup")
 			world._save_progress()
 			world.hud.show_zone("Service Alcove Return (PATH-088) Unlocked")
+		elif not p.rewind.playing and bool(rt.get("M16", {}).get("switch_on", false)) and int(p.rewind.last_attempt.get("id", 0)) > int(rt.get("M16", {}).get("attempt_id", 0)):
+			rt["M16"]["attempt_id"] = int(p.rewind.last_attempt.get("id", 0))
+			world.hud.show_zone("Rewind must traverse closed M16 shutter west into the alcove")
 
-	# M14 Devourer Nest optional Rewind latch (y=860..950)
-	if flags.get("M14_SWITCH_ON", false) and not flags.get("NEST_LATCH", false):
-		if not p.rewind.playing and p.rewind.completions > int(flags.get("M14_BASE_REWIND", 0)) and p.position.x <= 16210.0 and p.position.y >= 860.0:
+	if not flags.get("NEST_LATCH", false):
+		if _trial_crossed(rt, "M14", p, 16224.0, true, 16120.0, 16216.0, 860.0, 960.0):
 			flags["PREDATOR_LATCH_SOLVED"] = true
 			flags["NEST_LATCH"] = true
+			rt.erase("M14")
 			world._apply_world_gates()
 			world._sfx("pickup")
 			world._save_progress()
 			world.hud.show_zone("Devourer Nest Latch Solved — Optional Nest Open")
+		elif not p.rewind.playing and bool(rt.get("M14", {}).get("switch_on", false)) and int(p.rewind.last_attempt.get("id", 0)) > int(rt.get("M14", {}).get("attempt_id", 0)):
+			rt["M14"]["attempt_id"] = int(p.rewind.last_attempt.get("id", 0))
+			world.hud.show_zone("Rewind must traverse closed M14 latch west to open Nest")
 
 	# Update dynamic visuals & Layer-5 shutters
 	if not b3.is_empty():
@@ -116,13 +131,43 @@ static func update_tick(world: Node2D) -> void:
 			if is_instance_valid(wn):
 				wn.visible = stable
 	if not b4.is_empty():
-		world._set_gate_open(b4.get("p09_shutter"), not bool(flags.get("P09_SWITCH_ON", false)) or bool(flags.get("REWIND_TRAINED", false)))
-		world._set_gate_open(b4.get("m16_shutter"), not bool(flags.get("M16_SWITCH_ON", false)) or bool(flags.get("REWIND_RETURN", false)))
-		world._set_gate_open(b4.get("m14_shutter"), not bool(flags.get("M14_SWITCH_ON", false)) or bool(flags.get("NEST_LATCH", false)))
+		world._set_gate_open(b4.get("p09_shutter"), not bool(rt.get("P09", {}).get("switch_on", false)) or bool(flags.get("REWIND_TRAINED", false)))
+		world._set_gate_open(b4.get("m16_shutter"), not bool(rt.get("M16", {}).get("switch_on", false)) or bool(flags.get("REWIND_RETURN", false)))
+		world._set_gate_open(b4.get("m14_shutter"), not bool(rt.get("M14", {}).get("switch_on", false)) or bool(flags.get("NEST_LATCH", false)))
+
+static func _trial_crossed(rt: Dictionary, tid: String, p: CharacterBody2D, shutter_x: float, dest_is_west: bool, dmin_x: float, dmax_x: float, dmin_y: float, dmax_y: float) -> bool:
+	var trial: Dictionary = rt.get(tid, {})
+	if not bool(trial.get("switch_on", false)) or p.rewind.playing:
+		return false
+	var att: Dictionary = p.rewind.last_attempt
+	if not bool(att.get("completed", false)) or int(att.get("id", 0)) <= int(trial.get("attempt_id", 0)):
+		return false
+	var start_pos: Vector2 = att.get("start_pos", Vector2.ZERO)
+	var end_pos: Vector2 = att.get("end_pos", Vector2.ZERO)
+	var min_x: float = float(att.get("min_x", start_pos.x))
+	var max_x: float = float(att.get("max_x", start_pos.x))
+	var crossed: bool = (start_pos.x > shutter_x + 8.0 and end_pos.x < shutter_x - 8.0 and min_x < shutter_x - 8.0 and max_x > shutter_x + 8.0) if dest_is_west else (start_pos.x < shutter_x - 8.0 and end_pos.x > shutter_x + 8.0 and min_x < shutter_x - 8.0 and max_x > shutter_x + 8.0)
+	if not crossed:
+		return false
+	return end_pos.x >= dmin_x and end_pos.x <= dmax_x and end_pos.y >= dmin_y and end_pos.y <= dmax_y
 
 static func prompt_for(world: Node2D) -> String:
 	var at: Vector2 = world.player.position
 	var flags: Dictionary = world.flags
+	if not flags.get("M02_CACHE_OPEN", false):
+		const M02_NAMES := ["Source Diverter", "Service Relay", "Cache Receiver"]
+		for idx in range(M02_NODES.size()):
+			if at.distance_to(M02_NODES[idx]) < 30.0 and idx >= world._m02_step:
+				return "[E] Align M02 %s (%d/3)" % [M02_NAMES[idx], world._m02_step + 1]
+		if at.distance_to(M02_SPUR_POS) < 28.0:
+			return "[E] Inspect Dead Archive Spur (Reset Risk)"
+	if not flags.get("M03_BLIND_FOUND", false):
+		const M03_NAMES := ["Inspect Hunter Trail Tag (1/3)", "Follow Boot-Scuffed Tag (2/3)", "Open Covered Hunter Blind (3/3)"]
+		for idx in range(M03_TAGS.size()):
+			if at.distance_to(M03_TAGS[idx]) < 36.0 and idx >= world._m03_step:
+				return "[E] " + M03_NAMES[idx]
+		if at.distance_to(M03_DECOY_POS) < 30.0:
+			return "[E] Inspect Torn Animal Track (Wrong Trail)"
 	if not flags.get("SHELF_OPEN", false) and at.distance_to(M09_SHELF_POS) < 40.0:
 		return "[E] Open Sealed Archive Shelf (M09)"
 	if at.distance_to(PATH086_TOP_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
@@ -177,7 +222,7 @@ static func prompt_for(world: Node2D) -> String:
 	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
 		if at.distance_to(P09_RECHARGE_POS) < 36.0:
 			return "[E] Recharge EE & Reset Training Lane"
-		if at.distance_to(P09_SWITCH_POS) < 36.0 and not flags.get("P09_SWITCH_ON", false):
+		if at.distance_to(P09_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("P09", {}).get("switch_on", false)):
 			return "[E] Activate Switch & Close Shutter (then Press [F] Rewind!)"
 		if at.distance_to(P09_WEST_RESET_POS) < 36.0:
 			return "[E] Reset Training Shutter & Refill EE"
@@ -190,7 +235,7 @@ static func prompt_for(world: Node2D) -> String:
 	if not flags.get("REWIND_RETURN", false):
 		if at.distance_to(M16_PAD_POS) < 36.0:
 			return "[E] Prepare M16 Shutter Trial (Refill EE & Ready Rewind)"
-		if at.distance_to(M16_SWITCH_POS) < 36.0 and not flags.get("M16_SWITCH_ON", false):
+		if at.distance_to(M16_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M16", {}).get("switch_on", false)):
 			return "[E] Activate M16 Gallery Latch (then Rewind [F] West)"
 		if at.distance_to(M16_RESET_POS) < 36.0:
 			return "[E] Reset M16 Shutter & Refill EE"
@@ -203,7 +248,7 @@ static func prompt_for(world: Node2D) -> String:
 	if not flags.get("NEST_LATCH", false):
 		if at.distance_to(M14_PAD_POS) < 36.0:
 			return "[E] Prepare M14 Nest Trial (Refill EE & Ready Rewind)"
-		if at.distance_to(M14_SWITCH_POS) < 36.0 and not flags.get("M14_SWITCH_ON", false):
+		if at.distance_to(M14_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M14", {}).get("switch_on", false)):
 			return "[E] Trigger Devourer Nest Latch (then Rewind [F] West)"
 	if not flags.get("ANCHORS_STABLE", false):
 		if at.distance_to(P11_STAB_A_POS) < 38.0 and not flags.get("STAB_A", false):
@@ -222,6 +267,66 @@ static func try_interact(world: Node2D) -> bool:
 	var p: CharacterBody2D = world.player
 	var at: Vector2 = p.position
 	var flags: Dictionary = world.flags
+
+	# Outer Wilds M02 Hunter Cache (Source -> Service Relay -> Receiver, isolate Dead Archive Spur)
+	if not flags.get("M02_CACHE_OPEN", false):
+		if at.distance_to(M02_SPUR_POS) < 28.0:
+			world._m02_step = 0
+			world._sfx("hurt")
+			world.hud.show_zone("Dead Archive Spur Overload — Route Source -> Service Relay -> Receiver")
+			return true
+		for idx in range(M02_NODES.size()):
+			if at.distance_to(M02_NODES[idx]) < 30.0:
+				if idx == world._m02_step:
+					world._m02_step += 1
+					world._sfx("pickup")
+					world._burst(M02_NODES[idx], Color("56cdc4"), 8)
+					if world._m02_step >= 3:
+						flags["M02_CACHE_OPEN"] = true
+						flags["GOT_MAP01"] = true
+						flags["BP01"] = true
+						p.capacity = minf(160.0, p.capacity + 10.0)
+						p.weapon_cooling *= 1.15
+						sync_side_stories(world)
+						world._sfx("heal")
+						world._save_progress()
+						world.hud.show_zone("Hunter Cache Open (M02) · Acquired MAP01 & BP01 (+15% Cooling, +10 EE)")
+					else:
+						world.hud.show_zone("M02 Relay Step %d/3 Routed" % world._m02_step)
+				else:
+					world._m02_step = 0
+					world._sfx("hurt")
+					world.hud.show_zone("Sequence mismatch — start at Source Diverter")
+				return true
+
+	# Hunter's Reach M03 Hunter Blind Trail (3 tags ascending into canopy blind)
+	if not flags.get("M03_BLIND_FOUND", false):
+		if at.distance_to(M03_DECOY_POS) < 30.0:
+			world._m03_step = 0
+			world._sfx("hurt")
+			world.hud.show_zone("False spore track — look for boot scuffs ascending west")
+			return true
+		for idx in range(M03_TAGS.size()):
+			if at.distance_to(M03_TAGS[idx]) < 36.0:
+				if idx == world._m03_step:
+					world._m03_step += 1
+					world._sfx("pickup")
+					world._burst(M03_TAGS[idx], Color("cfa858"), 8)
+					if world._m03_step >= 3:
+						flags["M03_BLIND_FOUND"] = true
+						flags["GOT_DAWN02"] = true
+						flags["GOT_MAP02"] = true
+						sync_side_stories(world)
+						world._sfx("heal")
+						world._save_progress()
+						world.hud.show_zone("Hunter Blind Found (M03) · Acquired DAWN02 & MAP02")
+					else:
+						world.hud.show_zone("Hunter Trail Clue %d/3 Followed" % world._m03_step)
+				else:
+					world._m03_step = 0
+					world._sfx("hurt")
+					world.hud.show_zone("Lost the trail — start at lower Split Trail Tag")
+				return true
 
 	# Survey Vault M09, PATH-086 & SUR-MAP
 	if not flags.get("SHELF_OPEN", false) and at.distance_to(M09_SHELF_POS) < 40.0:
@@ -459,17 +564,17 @@ static func try_interact(world: Node2D) -> bool:
 		return true
 	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
 		if at.distance_to(P09_RECHARGE_POS) < 36.0 or at.distance_to(P09_WEST_RESET_POS) < 36.0:
-			flags.erase("P09_SWITCH_ON")
-			flags.erase("P09_REWIND_USED")
-			p.energy = maxf(p.energy, 50.0)
+			world.rewind_trials.erase("P09")
+			p.rewind.clear_history(p)
+			p.rewind.record(p, 0.016)
+			p.energy = maxf(p.energy, 30.0)
 			p.rewind.cooldown = 0.0
 			world._apply_world_gates()
 			world._sfx("heal")
 			world.hud.show_zone("Training Lane Reset & EE Refilled — Walk West to Switch then [F] Rewind!")
 			return true
-		if at.distance_to(P09_SWITCH_POS) < 36.0 and not flags.get("P09_SWITCH_ON", false):
-			flags["P09_SWITCH_ON"] = true
-			flags["P09_BASE_REWIND"] = p.rewind.completions
+		if at.distance_to(P09_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("P09", {}).get("switch_on", false)):
+			world.rewind_trials["P09"] = {"switch_on": true, "attempt_id": p.rewind.completions, "pad_ok": p.rewind.has_history_in_zone(15445.0, 15600.0, 380.0, 470.0)}
 			world._apply_world_gates()
 			world._sfx("pickup")
 			world._burst(P09_SWITCH_POS, Color("cfa858"), 12)
@@ -494,17 +599,17 @@ static func try_interact(world: Node2D) -> bool:
 		world.hud.show_zone("Returned via PATH-088 -> Folded Depths One-Way Gallery")
 		return true
 	if not flags.get("REWIND_RETURN", false):
-		if at.distance_to(M16_SWITCH_POS) < 36.0 and not flags.get("M16_SWITCH_ON", false):
-			flags["M16_SWITCH_ON"] = true
-			flags["M16_BASE_REWIND"] = p.rewind.completions
+		if at.distance_to(M16_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M16", {}).get("switch_on", false)):
+			world.rewind_trials["M16"] = {"switch_on": true, "attempt_id": p.rewind.completions, "pad_ok": p.rewind.has_history_in_zone(15740.0, 15912.0, 540.0, 630.0)}
 			world._apply_world_gates()
 			world._sfx("pickup")
 			world.hud.show_zone("M16 Shutter Sealed — Press [F] to Rewind West to Alcove!")
 			return true
 		if at.distance_to(M16_PAD_POS) < 36.0 or at.distance_to(M16_RESET_POS) < 36.0:
-			flags.erase("M16_SWITCH_ON")
-			flags.erase("M16_REWIND_USED")
-			p.energy = maxf(p.energy, 45.0)
+			world.rewind_trials.erase("M16")
+			p.rewind.clear_history(p)
+			p.rewind.record(p, 0.016)
+			p.energy = maxf(p.energy, 30.0)
 			p.rewind.cooldown = 0.0
 			world._apply_world_gates()
 			world._sfx("heal")
@@ -535,17 +640,16 @@ static func try_interact(world: Node2D) -> bool:
 				return true
 	if not flags.get("NEST_LATCH", false):
 		if at.distance_to(M14_PAD_POS) < 36.0:
-			flags.erase("M14_SWITCH_ON")
-			flags.erase("M14_REWIND_USED")
-			p.energy = maxf(p.energy, 45.0)
+			world.rewind_trials.erase("M14")
+			p.rewind.clear_history(p)
+			p.rewind.record(p, 0.016)
+			p.energy = maxf(p.energy, 30.0)
 			p.rewind.cooldown = 0.0
 			world._apply_world_gates()
 			world._sfx("heal")
 			return true
-		if at.distance_to(M14_SWITCH_POS) < 36.0 and not flags.get("M14_SWITCH_ON", false):
-			flags["M14_SWITCH_ON"] = true
-			flags["M14_BASE_REWIND"] = p.rewind.completions
-			p.energy = maxf(p.energy, 35.0)
+		if at.distance_to(M14_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M14", {}).get("switch_on", false)):
+			world.rewind_trials["M14"] = {"switch_on": true, "attempt_id": p.rewind.completions, "pad_ok": p.rewind.has_history_in_zone(16120.0, 16216.0, 860.0, 960.0)}
 			world._apply_world_gates()
 			world._sfx("pickup")
 			world.hud.show_zone("M14 Nest Latch Sealed — Press [F] to Rewind West!")
@@ -590,11 +694,20 @@ static func try_interact(world: Node2D) -> bool:
 
 	return false
 
-static func journal_summary(world: Node2D) -> String:
+static func sync_side_stories(world: Node2D) -> void:
 	var state := SideStoryStateProxy.new(world)
-	SideStoryTracker.refresh(state)
-	for fk: String in state.flags:
-		world.flags[fk] = state.flags[fk]
+	var newly: Array[String] = SideStoryTracker.refresh(state)
+	for story: Dictionary in SideStoryTracker.STORIES:
+		var fk := str(story.flag)
+		if state.flags.get(fk, false):
+			world.flags[fk] = true
+	if not newly.is_empty():
+		var latest := str(newly[-1])
+		world.hud.show_zone("Journal Updated: " + latest)
+
+static func journal_summary(world: Node2D) -> String:
+	sync_side_stories(world)
+	var state := SideStoryStateProxy.new(world)
 	var header := "Region: %s | Checkpoint: %s | Rewind: %s\n" % [
 		world.current_region, world.checkpoint,
 		"Mastered [F]" if world.flags.get("REWIND_TRAINED", false) else ("Unlocked [F]" if world.player.rewind_unlocked else "Locked")
@@ -603,6 +716,22 @@ static func journal_summary(world: Node2D) -> String:
 
 static func draw_overlays(world: Node2D) -> void:
 	var flags: Dictionary = world.flags
+	# M02 Outer Wilds Cache circuit (cyan Source->Relay->Receiver, red Dead Archive Spur)
+	for idx in range(M02_NODES.size()):
+		var mp: Vector2 = M02_NODES[idx]
+		var lit: bool = bool(flags.get("M02_CACHE_OPEN", false)) or idx < int(world._m02_step)
+		world.draw_rect(Rect2(mp + Vector2(-6, -10), Vector2(12, 20)), Color("263945"))
+		world.draw_circle(mp + Vector2(0, -6), 4.0, Color("56cdc4") if lit else Color("e09c5a"))
+	if not flags.get("M02_CACHE_OPEN", false):
+		world.draw_circle(M02_SPUR_POS + Vector2(0, -6), 4.0, Color("d95b5b"))
+	# M03 Hunter's Reach Blind trail tags & decoy
+	for idx in range(M03_TAGS.size()):
+		var tp: Vector2 = M03_TAGS[idx]
+		var lit_m03: bool = bool(flags.get("M03_BLIND_FOUND", false)) or idx < int(world._m03_step)
+		world.draw_rect(Rect2(tp + Vector2(-5, -14), Vector2(10, 16)), Color("6d533b"))
+		world.draw_circle(tp + Vector2(0, -10), 3.5, Color("cfa858") if lit_m03 else Color("8fa8b3"))
+	if not flags.get("M03_BLIND_FOUND", false):
+		world.draw_circle(M03_DECOY_POS + Vector2(0, -8), 3.5, Color("9e5454"))
 	# P05 Anchors
 	for idx in range(WAR_P05_NODES.size()):
 		var ap: Vector2 = WAR_P05_NODES[idx]
@@ -620,7 +749,7 @@ static func draw_overlays(world: Node2D) -> void:
 		[P11_STAB_C_POS, flags.get("STAB_C", false), Color("5ef2d6")],
 		[P07_ISOLATOR_WEST, flags.get("P07_WEST", false), Color("56cdc4")],
 		[P07_ISOLATOR_EAST, flags.get("P07_EAST", false), Color("56cdc4")],
-		[P09_SWITCH_POS, flags.get("P09_SWITCH_ON", false), Color("cfa858")],
+		[P09_SWITCH_POS, bool(world.rewind_trials.get("P09", {}).get("switch_on", false)) or flags.get("REWIND_TRAINED", false), Color("cfa858")],
 	]:
 		world.draw_circle(spec[0] + Vector2(0, -10), 6.0, spec[2] if spec[1] else Color("4a5568"))
 
@@ -632,11 +761,11 @@ class SideStoryStateProxy extends RefCounted:
 	func _init(world: Node2D) -> void:
 		flags = world.flags.duplicate()
 		visited = {
-			"TOW03": world.discovered.has("TOW-GUILD"),
+			"TOW03": world.discovered.has("TOW-GUILD") or world.flags.get("BRIEFED", false) or world.flags.get("GOT_DAWN01", false),
 			"SIL04": world.discovered.has("SIL-SHRINE") or world.flags.get("KEEPER_PROMISE_SOLVED", false),
 			"ROT03": world.discovered.has("ROT-GARDEN") or world.flags.get("GARDEN_RESTORED", false),
-			"HUN04": world.discovered.has("HUN-SPLIT"),
-			"CAM04": world.discovered.has("CAM-SURVEY"),
+			"HUN04": world.discovered.has("HUN-SPLIT") or world.discovered.has("HUN-BLIND") or world.flags.get("M03_BLIND_FOUND", false),
+			"CAM04": world.discovered.has("CAM-SURVEY") or world.flags.get("SIGHT_ROCK", false),
 			"FOL01": world.discovered.has("FOL-LAND"),
 			"FOL03": world.discovered.has("FOL-JUNC"),
 			"FOL04": world.discovered.has("FOL-NEST"),

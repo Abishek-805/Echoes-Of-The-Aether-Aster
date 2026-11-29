@@ -34,19 +34,27 @@ const DECOR_TILESET := preload("res://art/tiles/decor_tileset.tres")
 
 const LANDMARKS := {
 	"TOW-MEM":      {"pos": Vector2(120, 282),   "name": "Release Square",         "region": "Guild Town"},
+	"TOW-ORP":      {"pos": Vector2(280, 282),   "name": "Guild Orphanage",        "region": "Guild Town"},
 	"TOW-GUILD":    {"pos": Vector2(440, 282),   "name": "Guild Hall",             "region": "Guild Town"},
 	"TOW-YARD":     {"pos": Vector2(780, 282),   "name": "Artificer Terrace",      "region": "Guild Town"},
+	"TOW-EXIT":     {"pos": Vector2(1420, 282),  "name": "Town East Gate",         "region": "Guild Town"},
 	"OUT-TRAIL":    {"pos": Vector2(1260, 282),  "name": "Trailhead Shelter",      "region": "Outer Wilds"},
 	"OUT-BROOK":    {"pos": Vector2(1900, 282),  "name": "Brook Crossing",         "region": "Outer Wilds"},
 	"OUT-BELL":     {"pos": Vector2(2420, 282),  "name": "Bell Overlook",          "region": "Outer Wilds"},
+	"OUT-CACHE":    {"pos": Vector2(2590, 158),  "name": "Outer Wilds Cache",      "region": "Outer Wilds"},
 	"OUT-AQUA":     {"pos": Vector2(2920, 282),  "name": "Broken Aqueduct",        "region": "Outer Wilds"},
+	"HUN-FRACT":    {"pos": Vector2(3220, 282),  "name": "Warp Fracture",          "region": "Hunter's Reach"},
 	"HUN-TRAIL":    {"pos": Vector2(3380, 282),  "name": "Hunter Trail",           "region": "Hunter's Reach"},
+	"HUN-BLIND":    {"pos": Vector2(3760, 110),  "name": "Hunter Blind",           "region": "Hunter's Reach"},
 	"HUN-SPLIT":    {"pos": Vector2(4160, 224),  "name": "Split Walk",             "region": "Hunter's Reach"},
 	"HUN-TOWER":    {"pos": Vector2(4080, 68),   "name": "Skyhunt Tower",          "region": "Hunter's Reach"},
+	"HUN-DESC":     {"pos": Vector2(4520, 282),  "name": "Camp Descent Slope",     "region": "Hunter's Reach"},
+	"CAM-TENT":     {"pos": Vector2(4760, 282),  "name": "Expedition Tent",        "region": "Survey Camp"},
 	"CAM-SHELTER":  {"pos": Vector2(4820, 282),  "name": "Camp Shelter",           "region": "Survey Camp"},
 	"CAM-CROSS":    {"pos": Vector2(5040, 282),  "name": "Survey Sightline",       "region": "Survey Camp"},
 	"CAM-PACK":     {"pos": Vector2(5380, 282),  "name": "Lost Pack Ledge",        "region": "Survey Camp"},
 	"CAM-SURVEY":   {"pos": Vector2(5540, 282),  "name": "Survey Overlook",        "region": "Survey Camp"},
+	"CAM-RIDGE":    {"pos": Vector2(5580, 282),  "name": "Camp Descent Ridge",     "region": "Survey Camp"},
 	"SLU-ENTRY":    {"pos": Vector2(5760, 352),  "name": "Conduit Entry",          "region": "Echo Sluice"},
 	"SLU-SPILL":    {"pos": Vector2(5740, 192),  "name": "High Spillway",          "region": "Echo Sluice"},
 	"SLU-ROOT":     {"pos": Vector2(5980, 414),  "name": "Root Arch Valve",        "region": "Echo Sluice"},
@@ -55,6 +63,7 @@ const LANDMARKS := {
 	"SLU-GALLERY":  {"pos": Vector2(6120, 542),  "name": "Conductor Gallery",      "region": "Echo Sluice"},
 	"SLU-BRIDGE":   {"pos": Vector2(6740, 542),  "name": "Main Sluice Bridge",     "region": "Echo Sluice"},
 	"SLU-REST":     {"pos": Vector2(7340, 542),  "name": "Warden Rest",            "region": "Echo Sluice"},
+	"SLU-WARD":     {"pos": Vector2(7680, 542),  "name": "Warden Approach",        "region": "Echo Sluice"},
 	"SLU-COURT":    {"pos": Vector2(7760, 542),  "name": "Warden Court",           "region": "Echo Sluice"},
 	"SLU-OUTLET":   {"pos": Vector2(8080, 542),  "name": "Garden Outlet",          "region": "Echo Sluice"},
 	"ROT-BRIDGE":   {"pos": Vector2(8260, 464),  "name": "Root Bridge",            "region": "Rootspan"},
@@ -113,6 +122,7 @@ var camera: FollowCamera
 var hud: MetroidvaniaHUD
 
 var flags: Dictionary = {}
+var rewind_trials: Dictionary = {}
 var discovered: Dictionary = {}
 var checkpoint: String = "TOW-MEM"
 var current_region: String = ""
@@ -135,6 +145,8 @@ var v4_atlas: Dictionary = {}
 var _vault_plate_step: int = 0
 var _works_step: int = 0
 var _p10_step: int = 0
+var _m02_step: int = 0
+var _m03_step: int = 0
 var _b3: Dictionary = {}
 var _b4: Dictionary = {}
 var _warp_fracture_wall: StaticBody2D
@@ -247,6 +259,10 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
+	# Hunter Blind canopy climb (M03, y=128) & Vertical Skyhunt Tower walls
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3552, 224), 80, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3616, 176), 80, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3696, 128), 128, 0, true)
 	# Vertical Skyhunt Tower walls (48px archway above y=240 floor) + warm timber catwalks
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 144), 0, true)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 144), 0, true)
@@ -366,8 +382,14 @@ func _build_props_and_crystals() -> void:
 
 func _spawn_world_pickups() -> void:
 	pickups.clear()
+	_add_pickup("AR01",  Vector2(760, 48),   "lore", "Archive Record AR01: Founding Release")
+	_add_pickup("DAWN01",Vector2(1040, 416), "lore", "Dawn Record DAWN01: Initial Roster")
+	_add_pickup("MEM01", Vector2(1940, 384), "lore", "Memory Imprint MEM01: Before the Fold")
 	_add_pickup("SHD01", Vector2(2432, 174), "shard", "Health Shard (+20 Max HP)")
+	_add_pickup("AR02",  Vector2(2860, 282), "lore", "Archive Record AR02: Outer Aqueduct Span")
 	_add_pickup("SHD02", Vector2(3100, -104), "shard", "Health Shard (+20 Max HP)")
+	_add_pickup("DAWN03",Vector2(4760, 282), "lore", "Dawn Record DAWN03: Riven's Dispatch")
+	_add_pickup("AR03",  Vector2(4960, 282), "lore", "Archive Record AR03: Sluice Survey Notes")
 	_add_pickup("AR04",  Vector2(5820, 352), "lore", "Archive Record AR04: Water Circulation")
 	_add_pickup("AR05",  Vector2(6140, 542), "lore", "Archive Record AR05: Conductor Order")
 	_add_pickup("AR12",  Vector2(12940, 254), "lore", "Archive Record AR12: Verayan Diagnostics")
@@ -810,6 +832,7 @@ func _interact() -> void:
 					hud.show_zone("Sequence mismatch — align Receiver → Archive → Anchor")
 				return
 	if Batch34.try_interact(self):
+		Batch34.sync_side_stories(self)
 		return
 
 func _collect_pickup(p: Dictionary) -> void:
@@ -835,6 +858,7 @@ func _collect_pickup(p: Dictionary) -> void:
 			_sfx("rewind")
 			hud.show_zone("Echo Rewind Acquired [F]")
 			play_story("ECHO_REWIND")
+	Batch34.sync_side_stories(self)
 	_save_progress()
 
 func _apply_world_gates() -> void:
@@ -857,10 +881,10 @@ func _apply_world_gates() -> void:
 	if not _b4.is_empty():
 		_set_gate_open(_b4.get("keeper_court_gate"), flags.get("KEEPER_EXPOSED", false))
 		_set_gate_open(_b4.get("keeper_exit_gate"), flags.get("B04_DEFEATED", false))
-		_set_gate_open(_b4.get("p09_shutter"), not bool(flags.get("P09_SWITCH_ON", false)) or bool(flags.get("REWIND_TRAINED", false)))
+		_set_gate_open(_b4.get("p09_shutter"), not bool(rewind_trials.get("P09", {}).get("switch_on", false)) or bool(flags.get("REWIND_TRAINED", false)))
 		_set_gate_open(_b4.get("rewind_exit_gate"), flags.get("REWIND_TRAINED", false) and flags.get("P08_SYNCED", false))
-		_set_gate_open(_b4.get("m16_shutter"), not bool(flags.get("M16_SWITCH_ON", false)) or bool(flags.get("REWIND_RETURN", false)))
-		_set_gate_open(_b4.get("m14_shutter"), not bool(flags.get("M14_SWITCH_ON", false)) or bool(flags.get("NEST_LATCH", false)))
+		_set_gate_open(_b4.get("m16_shutter"), not bool(rewind_trials.get("M16", {}).get("switch_on", false)) or bool(flags.get("REWIND_RETURN", false)))
+		_set_gate_open(_b4.get("m14_shutter"), not bool(rewind_trials.get("M14", {}).get("switch_on", false)) or bool(flags.get("NEST_LATCH", false)))
 		_set_gate_open(_b4.get("nest_gate"), flags.get("NEST_LATCH", false))
 		_set_gate_open(_b4.get("folds_ridge_gate"), flags.get("FOLDS_ALIGNED", false))
 		_set_gate_open(_b4.get("final_anchors_gate"), flags.get("ANCHORS_STABLE", false))
@@ -1077,6 +1101,7 @@ func _on_boss_defeated(token: String, at: Vector2) -> void:
 	_save_progress()
 	if token == "B06":
 		hud.show_zone("Fold Guardian Defeated — Inspect Broken Gate [E]")
+	Batch34.sync_side_stories(self)
 
 func _on_player_died() -> void:
 	camera.add_trauma(0.45)
@@ -1307,6 +1332,7 @@ func _toggle_map() -> void:
 		get_tree().paused = true
 
 func _save_progress() -> void:
+	Batch34.sync_side_stories(self)
 	if not persistence_enabled:
 		return
 	var saved_echoes := {}
@@ -1347,6 +1373,7 @@ func _load_progress() -> void:
 	if data.is_empty():
 		return
 	flags = data.get("flags", {})
+	rewind_trials.clear()
 	beacon_transmit_seconds = float(data.get("beacon_transmit_seconds",5.0))
 	discovered = data.get("discovered", {})
 	explored_cells = data.get("explored_cells", {})
@@ -1369,6 +1396,8 @@ func _load_progress() -> void:
 	player.capacity = float(data.get("capacity",100.0))
 	player.rewind.cooldown = float(data.get("rewind_cooldown", 0.0))
 	player.equip(str(data.get("weapon", "RIF01")))
+	if flags.get("BP01", false):
+		player.weapon_cooling *= 1.15
 	player.weapon_states = data.get("weapon_states",{}).duplicate(true)
 	var active_heat: Dictionary = player.weapon_states.get(player.weapon_id,{})
 	if not active_heat.is_empty():

@@ -51,6 +51,7 @@ func climb() -> void:
 
 func run_checks() -> void:
 	game = load("res://world/continuous_opening.tscn").instantiate()
+	game.stories_enabled = false
 	game.persistence_enabled = false
 	add_child(game)
 	for frame in range(30):

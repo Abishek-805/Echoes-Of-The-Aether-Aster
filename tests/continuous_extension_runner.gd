@@ -30,6 +30,7 @@ func jump(x: float) -> void:
 	check(game.player.is_on_floor(),"Must land on authored cliff terrace")
 func run_checks() -> void:
 	game = load("res://world/continuous_opening.tscn").instantiate()
+	game.stories_enabled = false
 	game.persistence_enabled = false
 	game.combat_enabled = false
 	add_child(game)

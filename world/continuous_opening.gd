@@ -37,6 +37,8 @@ var map_panel: Control
 var day_seconds: float = 480.0
 var tint: CanvasModulate
 var combat_enabled: bool = true
+var stories_enabled: bool = true
+var story_sequence: CanvasLayer
 var enemy: CharacterBody2D
 var pending_echo: Dictionary = {}
 var released_echoes: Dictionary = {}
@@ -102,6 +104,27 @@ func _ready() -> void:
 	echo_marker.text = "E: capture and safely release Echo"
 	echo_marker.add_theme_font_size_override("font_size", 11)
 	add_child(echo_marker)
+	story_sequence = load("res://systems/story_sequence.gd").new()
+	story_sequence.layer = 20
+	story_sequence.sequence_finished.connect(_on_story_finished)
+	add_child(story_sequence)
+	var touch: CanvasLayer = load("res://ui/touch_controls.gd").new()
+	touch.expanded = true
+	add_child(touch)
+	play_story("CIN01_TOWN")
+
+func play_story(scene_id: String) -> bool:
+	if not stories_enabled or story_sequence.busy or not story_sequence.scenes.has(scene_id):
+		return false
+	var flag: String = story_sequence.scenes[scene_id].get("complete_flag", "")
+	if not flag.is_empty() and campaign_state.flags.get(flag, false):
+		return false
+	return story_sequence.play(scene_id)
+
+func _on_story_finished(_id: String, flags: Dictionary) -> void:
+	for key: String in flags:
+		campaign_state.flags[key] = flags[key]
+	save_progress()
 
 func solid(rect: Rect2, one_way: bool = false) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -150,6 +173,10 @@ func make_ui() -> void:
 	add_child(valve)
 
 func _process(dt: float) -> void:
+	if is_instance_valid(story_sequence) and story_sequence.busy:
+		return
+	if is_instance_valid(PlatformInput.controls_menu) or get_tree().root.has_node("AccessibilityMenu"):
+		return
 	if Input.is_action_just_pressed("map") or Input.is_action_just_pressed("pause"):
 		map_panel.visible = not map_panel.visible
 		get_tree().paused = map_panel.visible
@@ -165,6 +192,8 @@ func _process(dt: float) -> void:
 		player.spawn = POINTS[checkpoint][0]
 		apply_flow()
 		save_progress()
+		if play_story("ECHO_WARP"):
+			return
 	if is_instance_valid(enemy):
 		enemy.set_physics_process(absf(enemy.position.x-player.position.x) < 300)
 	if is_instance_valid(echo_marker):
@@ -178,6 +207,10 @@ func _process(dt: float) -> void:
 		if player.position.distance_to(POINTS[id][0]) < 90:
 			discovered[id] = true
 	if Input.is_action_just_pressed("interact"):
+		if player.position.distance_to(POINTS["TOW-GUILD"][0]) < 65 and play_story("GUILD_BRIEFING"):
+			return
+		if player.position.distance_to(POINTS["TOW-YARD"][0]) < 65 and play_story("ARTIFICER_TUTORIAL"):
+			return
 		if not pending_echo.is_empty() and player.position.distance_to(Vector2(pending_echo.x,pending_echo.y)) < 40:
 			if player.collect(ENEMY_TOKEN, 18):
 				released_echoes[ENEMY_TOKEN] = true

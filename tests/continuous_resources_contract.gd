@@ -9,6 +9,7 @@ func _initialize() -> void:
 	call_deferred("run_checks")
 func run_checks() -> void:
 	var game = load("res://world/continuous_opening.tscn").instantiate()
+	game.stories_enabled = false
 	game.persistence_enabled = false
 	game.combat_enabled = false
 	root.add_child(game)

@@ -72,8 +72,7 @@ func _begin_attack() -> void:
 			committed = 1.0
 	marked_attack.emit(target_position, current_attack, delay, damage)
 
-	# The final phase adds one offset marker so players must read the arena and
-	# move between two known danger lanes. The attacks remain sequentially timed.
+	# Final phase adds an offset marker so players must read two danger lanes.
 	if boss_id == "B06" and phase == 3 and attack_count % 2 == 0:
 		var offset: float = -90.0 if target_position.x > 320.0 else 90.0
 		marked_attack.emit(target_position + Vector2(offset, 0.0), "fold", 2.25, damage)
@@ -107,3 +106,142 @@ func _enter_recovery() -> void:
 	state = "recover"
 	timer = 1.6 if boss_id in ["B03", "B04", "B06"] else (1.5 if boss_id == "B05" else 1.3)
 	velocity.x = 0.0
+
+## Unique visual identity per boss — overrides the B01 warden base draw.
+func _draw() -> void:
+	var telling: bool = state in ["tell", "second_tell"]
+	var recovering: bool = state == "recover"
+	var ratio: float = hp / max(max_health, 1.0)
+	match boss_id:
+		"B01":
+			# Sluice Warden — hydraulic golem (blue-teal, ram arms)
+			var outline := Color("152632")
+			var stone   := Color("638291")
+			var lift: float = -34.0 if telling else 0.0
+			draw_rect(Rect2(-28, -40, 56, 80), outline)
+			draw_rect(Rect2(-23, -35, 46, 64), stone)
+			draw_rect(Rect2(-18, -30, 7, 53), Color("a6b8ad"))
+			draw_rect(Rect2(-8, -12, 16, 22), Color("aff5dc") if recovering else Color("91704f"))
+			for x: float in [-38.0, 26.0]:
+				draw_rect(Rect2(x, -10.0 + lift, 15, 42), outline)
+				draw_rect(Rect2(x + 2.0, -6.0 + lift, 11, 30), stone)
+			draw_rect(Rect2(-16, -40, 32, 12), outline)
+			draw_line(Vector2(-10, -34), Vector2(10, -34), Color("56cdc4"), 3)
+
+		"B02":
+			# Mossbound Titan — giant root mass (green-brown, expanding spore burst on tell)
+			var bark  := Color("3d2d1a")
+			var moss  := Color("4a6b2e")
+			var spore := Color("8dbe5a")
+			draw_rect(Rect2(-36, -52, 72, 100), bark)
+			draw_rect(Rect2(-28, -44, 56, 80), moss)
+			# Gnarled root arms
+			for side: float in [-1.0, 1.0]:
+				var arm_x: float = side * 36.0
+				var arm_lift: float = -16.0 if telling else 0.0
+				draw_line(Vector2(arm_x, -20.0), Vector2(arm_x + side * 20.0, -40.0 + arm_lift), bark, 8)
+				draw_line(Vector2(arm_x, -20.0), Vector2(arm_x + side * 10.0, -52.0 + arm_lift), moss, 5)
+			# Spore sac core
+			draw_circle(Vector2(0, -16), 14.0, spore if recovering else Color("2e4a1a"))
+			# Health cracks
+			if ratio < 0.5:
+				draw_line(Vector2(-10, -30), Vector2(5, 0), bark, 2)
+				draw_line(Vector2(8, -20), Vector2(-6, 10), bark, 2)
+
+		"B03":
+			# Wayfinder Colossus — ancient machine (grey-gold, rotating sensor dome)
+			var metal  := Color("5a6670")
+			var gold   := Color("c8a840")
+			var sensor := Color("ffe090") if recovering else Color("6b5a20")
+			draw_rect(Rect2(-34, -56, 68, 112), Color("2a3038"))
+			draw_rect(Rect2(-28, -48, 56, 96), metal)
+			# Shoulder plates
+			draw_rect(Rect2(-46, -40, 16, 32), metal)
+			draw_rect(Rect2(30, -40, 16, 32), metal)
+			# Dome head with rotating ring on tell
+			draw_circle(Vector2(0, -48), 18.0, gold)
+			draw_circle(Vector2(0, -48), 11.0, sensor)
+			if telling:
+				draw_arc(Vector2(0, -48), 20.0, 0.0, PI, 12, gold, 3.0)
+			# Gold trim lines
+			for y: float in [-32.0, -8.0, 16.0]:
+				draw_line(Vector2(-28, y), Vector2(28, y), gold, 2)
+
+		"B04":
+			# Reliquary Keeper — energy shield guardian (cyan barrier pulses on tell)
+			var slate   := Color("1e3040")
+			var crystal := Color("3ae8d8")
+			var shield  := Color(0.22, 0.90, 0.84, 0.35 if not telling else 0.65)
+			draw_rect(Rect2(-24, -44, 48, 88), slate)
+			draw_rect(Rect2(-18, -38, 36, 72), Color("2b4a5e"))
+			# Gem core
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0, -24), Vector2(14, 0), Vector2(0, 24), Vector2(-14, 0)
+			]), crystal if recovering else Color("1a6a60"))
+			# Shield ring
+			draw_arc(Vector2(0, 0), 32.0, 0, TAU, 24, shield, 4.0)
+			if telling:
+				draw_arc(Vector2(0, 0), 40.0, 0, TAU, 24, Color(0.22, 0.90, 0.84, 0.25), 2.0)
+			# Relic brackets
+			for side: float in [-1.0, 1.0]:
+				draw_rect(Rect2(side * 24.0 - 6.0, -44.0, 12, 16), crystal)
+
+		"B05":
+			# Rift Devourer — warped creature (purple-void, body distorts on tell)
+			var void_dark  := Color("1a0d2e")
+			var rift_purp  := Color("7b3fc8")
+			var rift_core  := Color("bf6eff") if recovering else Color("4a2080")
+			var warp: float = 6.0 if telling else 0.0
+			# Writhing amorphous body (polygon shifts on tell)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0, -48), Vector2(28 + warp, -20), Vector2(36, 16),
+				Vector2(16, 48), Vector2(-16, 48), Vector2(-36, 16),
+				Vector2(-28 - warp, -20)
+			]), rift_purp)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(0, -36), Vector2(18, -10), Vector2(22, 20),
+				Vector2(0, 36), Vector2(-22, 20), Vector2(-18, -10)
+			]), void_dark)
+			# Void eye cluster
+			for ei: int in range(3):
+				var angle: float = TAU * float(ei) / 3.0 + (0.5 if telling else 0.0)
+				var ep := Vector2(cos(angle), sin(angle)) * 10.0
+				draw_circle(ep, 5.0, rift_core)
+			# Rift tendrils
+			for side: float in [-1.0, 1.0]:
+				draw_line(Vector2(side * 36.0, 16.0), Vector2(side * 54.0, 36.0 - warp), rift_purp, 3)
+
+		"B06":
+			# Fold Guardian — crystalline spatial entity (white-indigo, phases with HP)
+			var indigo  := Color("2d1f6e")
+			var crystal := Color("c8d4ff")
+			var core_c  := Color("ffffff") if recovering else (Color("9988ee") if phase == 3 else (Color("7766cc") if phase == 2 else Color("5544aa")))
+			# Outer crystal shell (hexagonal)
+			var hex_r: float = 36.0
+			var hex_verts := PackedVector2Array()
+			for hi: int in range(6):
+				var a: float = TAU * float(hi) / 6.0
+				hex_verts.append(Vector2(cos(a), sin(a)) * hex_r)
+			draw_colored_polygon(hex_verts, indigo)
+			var hex_outline := hex_verts.duplicate()
+			hex_outline.append(hex_verts[0])
+			draw_polyline(hex_outline, crystal, 2.0)
+			# Inner float crystal
+			var inner_r: float = 20.0 - float(3 - phase) * 3.0
+			var inner_verts := PackedVector2Array()
+			for hi: int in range(6):
+				var a: float = TAU * float(hi) / 6.0 + (0.3 if telling else 0.0)
+				inner_verts.append(Vector2(cos(a), sin(a)) * inner_r)
+			draw_colored_polygon(inner_verts, core_c)
+			# Phase shards at corners for phase 2+
+			if phase >= 2:
+				for hi: int in range(3):
+					var a: float = TAU * float(hi) / 3.0
+					var sp := Vector2(cos(a), sin(a)) * 46.0
+					draw_colored_polygon(PackedVector2Array([
+						sp, sp + Vector2(6, -10), sp + Vector2(-6, -10)
+					]), crystal)
+		_:
+			# Fallback generic visual for any unrecognised boss_id
+			draw_rect(Rect2(-24, -40, 48, 80), Color("445566"))
+			draw_circle(Vector2(0, 0), 12.0, Color("aef9eb") if recovering else Color("665544"))

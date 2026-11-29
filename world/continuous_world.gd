@@ -59,6 +59,18 @@ const BENCHES := [
 ]
 const SLUICE_PLINTHS := [Vector2(6020, 542), Vector2(6200, 542), Vector2(6380, 542)]
 
+## Survey Camp map alignment markers (x=4720..5520). Aligning all 3 sets MAP_ALIGNED (P02).
+const ARCHIVE_MARKERS := [Vector2(4720, 282), Vector2(5080, 282), Vector2(5520, 282)]
+
+## Survey Vault P04 Archive Plates (Receiver -> Archive -> Anchor) before SURVEY_VAULT at x=11400.
+## Spaced >=50px from Fold Latch (11220) and SUR-VAULT Bench (11400).
+## Must be activated in order; activating out of order resets local progress cleanly.
+const SURVEY_VAULT_PLATES := [Vector2(11270, 282), Vector2(11310, 282), Vector2(11350, 282)]
+
+## Rewind training pedestals inside Rewind Sanctuary (solid ground x=15040..15680).
+## Triggering all 3 after REWIND_ACQUIRED completes P09 and sets REWIND_TRAINED.
+const REWIND_TRAINING_SPOTS := [Vector2(15480, 282), Vector2(15550, 282), Vector2(15620, 282)]
+
 var solid_tiles: TileMapLayer
 var oneway_tiles: TileMapLayer
 var decor_tiles: TileMapLayer
@@ -88,6 +100,9 @@ var hazards: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
 var v4_atlas: Dictionary = {}
 
+var _archive_markers_activated: Array[bool] = [false, false, false]
+var _vault_plate_step: int = 0
+var _rewind_training_done: Array[bool] = [false, false, false]
 var _brook_bridge: StaticBody2D
 var _maintenance_gate: StaticBody2D
 var _sluice_bridge: StaticBody2D
@@ -185,20 +200,17 @@ func _build_world_geometry() -> void:
 	_maintenance_gate = opening.maintenance_gate
 	_brook_bridge = opening.brook_bridge
 
-	# 3. Hunter's Reach & Skyhunt Tower (3200..4640)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 1440, 512), 0)
+	# 3. Hunter's Reach & Skyhunt Tower (3200..4640) + Survey Camp (4640..5664) — seamless earth strip
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 2464, 512), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
-	# Vertical Skyhunt Tower walls + alternating ledges
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 160), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 160), 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0)
-
-	# 4. Survey Camp (4640..5760)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(4640, 304, 1024, 512), 0)
+	# Vertical Skyhunt Tower walls (48px archway above y=240 floor) + warm timber catwalks
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 144), 0, true)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 144), 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0, true)
 
 	# 5. Echo Sluice Cavern Descent (5664..8160, drops to y=560) — subterranean stone
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(5600, 432, 64, 384), 1, true)
@@ -247,15 +259,10 @@ func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 func _build_props_and_crystals() -> void:
 	var prop_base := "res://Concept art/GandalfHardcore FREE Platformer Assets/"
 	var prop_specs := [
-		["Angel Statue.png", 120.0, 272.0],
-		["Large Tent.png", 440.0, 240.0],
-		["Tree1.png", 260.0, 200.0],
-		["Birch1.png", 640.0, 248.0],
-		["Small Tent.png", 1260.0, 272.0],
-		["Large Pine Tree.png", 1480.0, 216.0],
-		["Tree2.png", 2240.0, 200.0],
-		["Birch1.png", 2740.0, 248.0],
 		["Large Pine Tree.png", 3320.0, 216.0],
+		["Small Tent.png", 3420.0, 272.0],
+		["Angel Statue.png", 4080.0, 64.0],
+		["Tree3.png", 4460.0, 200.0],
 		["Large Tent.png", 4820.0, 240.0],
 		["Small Tent.png", 5120.0, 272.0],
 		["Tree1.png", 8640.0, 200.0],
@@ -270,6 +277,31 @@ func _build_props_and_crystals() -> void:
 			spr.z_index = -3
 			add_child(spr)
 
+	# Campfire at Survey Camp shelter + foreground grass across Hunter's Reach & Survey Camp
+	var fire_path := prop_base + "Animated Sprites/Campfire sheet.png"
+	if ResourceLoader.exists(fire_path):
+		var fire := Sprite2D.new()
+		fire.texture = load(fire_path)
+		fire.region_enabled = true
+		fire.region_rect = Rect2(0, 0, 32, 32)
+		fire.position = Vector2(4870.0, 288.0)
+		fire.z_index = -2
+		add_child(fire)
+	var grass_path := prop_base + "Tall Grass.png"
+	if ResourceLoader.exists(grass_path):
+		var gtex: Texture2D = load(grass_path)
+		for gspec: Array in [
+			[3260.0, 288.0], [3580.0, 256.0], [3900.0, 224.0],
+			[4200.0, 256.0], [4700.0, 288.0], [5020.0, 288.0], [5400.0, 288.0],
+		]:
+			var gs := Sprite2D.new()
+			gs.texture = gtex
+			gs.region_enabled = true
+			gs.region_rect = Rect2(0, 0, 48, 32)
+			gs.position = Vector2(float(gspec[0]), float(gspec[1]))
+			gs.z_index = 2
+			add_child(gs)
+
 	# Ambient wildlife birds that scatter when Aster approaches
 	var bird_tex_path := prop_base + "birds1.png"
 	var bird_tex: Texture2D = load(bird_tex_path) if ResourceLoader.exists(bird_tex_path) else null
@@ -283,7 +315,7 @@ func _build_props_and_crystals() -> void:
 		wildlife_birds.append({"node": bspr, "home": Vector2(bx, 294.0), "scared": false, "vel": Vector2.ZERO})
 
 	# Destructible Aether Capacitor Crates (unique persistent IDs, no repeat farming)
-	var crate_xs := [860.0, 1620.0, 2680.0, 3460.0, 6240.0, 8820.0]
+	var crate_xs := [860.0, 1620.0, 2760.0, 3460.0, 6240.0, 8820.0]
 	for idx_c in range(crate_xs.size()):
 		var cx: float = crate_xs[idx_c]
 		var cid := "CRATE_%02d" % (idx_c + 1)
@@ -320,7 +352,7 @@ func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
 
 func _spawn_world_enemies() -> void:
 	var specs := [
-		["OUT-FOR-01", "E01", Vector2(2520, 282)],
+		["OUT-FOR-01", "E01", Vector2(2520, 256)],
 		["OUT-FOR-02", "E01", Vector2(2820, 282)],
 		["HUN-SKI-01", "E03", Vector2(3680, 250)],
 		["HUN-FOR-01", "E01", Vector2(4240, 250)],
@@ -341,15 +373,15 @@ func _spawn_world_enemies() -> void:
 		actors.append(e)
 
 	if not flags.get("B01_DEFEATED", false):
-		var warden := Boss.new()
-		warden.boss_id = "B01"
-		warden.token = "B01"
+		var warden: CharacterBody2D = Boss.new()
+		warden.set("boss_id", "B01")
+		warden.set("token", "B01")
 		warden.position = Vector2(7760, 512)
-		warden.target = player
-		warden.arena_bounds = Rect2(7420, 320, 680, 280)
+		warden.set("target", player)
+		warden.set("arena_bounds", Rect2(7420, 320, 680, 280))
 		warden.process_mode = Node.PROCESS_MODE_PAUSABLE
-		warden.shockwave.connect(_spawn_shockwave)
-		warden.defeated.connect(_on_boss_defeated)
+		warden.connect("shockwave", _spawn_shockwave)
+		warden.connect("defeated", _on_boss_defeated)
 		add_child(warden)
 		actors.append(warden)
 
@@ -357,17 +389,17 @@ func _spawn_world_enemies() -> void:
 	RegionsExt.spawn_extended_bosses(self, player, flags, actors, _spawn_hazard, _on_boss_defeated)
 
 	if not flags.get("B06_DEFEATED", false):
-		var guardian := Boss.new()
-		guardian.boss_id = "B06"
-		guardian.token = "B06"
-		guardian.hp = 420.0
-		guardian.max_health = 420.0
+		var guardian: CharacterBody2D = Boss.new()
+		guardian.set("boss_id", "B06")
+		guardian.set("token", "B06")
+		guardian.set("hp", 420.0)
+		guardian.set("max_health", 420.0)
 		guardian.position = Vector2(17940, 260)
-		guardian.target = player
-		guardian.arena_bounds = Rect2(17560, 60, 820, 280)
+		guardian.set("target", player)
+		guardian.set("arena_bounds", Rect2(17560, 60, 820, 280))
 		guardian.process_mode = Node.PROCESS_MODE_PAUSABLE
-		guardian.marked_attack.connect(_spawn_hazard)
-		guardian.defeated.connect(_on_boss_defeated)
+		guardian.connect("marked_attack", _spawn_hazard)
+		guardian.connect("defeated", _on_boss_defeated)
 		add_child(guardian)
 		actors.append(guardian)
 
@@ -464,10 +496,31 @@ func _update_prompt() -> void:
 			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 36.0:
 				msg = "[E] Align Sluice Conductor %d/3" % (idx + 1)
 				break
+	if msg.is_empty() and not flags.get("MAP_ALIGNED", false):
+		for idx in range(ARCHIVE_MARKERS.size()):
+			if not _archive_markers_activated[idx] and player.position.distance_to(ARCHIVE_MARKERS[idx]) < 44.0:
+				var done := _archive_markers_activated.count(true)
+				msg = "[E] Calibrate Survey Marker %d/3" % (done + 1)
+				break
+	if msg.is_empty() and not flags.get("ARCHIVE_ALIGNED", false):
+		const PLATE_NAMES := ["Receiver", "Archive", "Anchor"]
+		for idx in range(SURVEY_VAULT_PLATES.size()):
+			if player.position.distance_to(SURVEY_VAULT_PLATES[idx]) < 36.0 and idx >= _vault_plate_step:
+				msg = "[E] Align Vault Plate: %s (%d/3)" % [PLATE_NAMES[idx], _vault_plate_step + 1]
+				break
+	if msg.is_empty() and flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
+		for idx in range(REWIND_TRAINING_SPOTS.size()):
+			if not _rewind_training_done[idx] and player.position.distance_to(REWIND_TRAINING_SPOTS[idx]) < 44.0:
+				var done := _rewind_training_done.count(true)
+				msg = "[E] Practice Echo Rewind — Step %d/3" % (done + 1)
+				break
 	if msg.is_empty() and player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
 		msg = "[E] Trigger Fold Latch (then Rewind [F] past shutter)"
-	if msg.is_empty() and flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false) and player.position.distance_to(Vector2(18160, 282)) < 48.0:
-		msg = "[E] Inspect Broken Gate & Route Beacon Power"
+	if msg.is_empty() and flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false):
+		for device: Dictionary in END_DEVICES:
+			if not flags.get(device.flag, false) and player.global_position.distance_to(device.at) < 23.0:
+				msg = "[E] " + str(device.label)
+				break
 	hud.set_prompt(msg)
 
 func _pickup_is_nearer() -> bool:
@@ -543,6 +596,54 @@ func _interact() -> void:
 		_sfx("pickup")
 		hud.show_zone("Fold Latch Active — Press F to Rewind")
 		return
+	# Survey Camp map alignment markers (P02)
+	if not flags.get("MAP_ALIGNED", false):
+		for idx in range(ARCHIVE_MARKERS.size()):
+			if not _archive_markers_activated[idx] and player.position.distance_to(ARCHIVE_MARKERS[idx]) < 44.0:
+				_archive_markers_activated[idx] = true
+				_sfx("pickup")
+				_burst(ARCHIVE_MARKERS[idx], Color("ffe0a0"), 8)
+				var done := _archive_markers_activated.count(true)
+				if done >= 3:
+					flags["MAP_ALIGNED"] = true
+					_save_progress()
+					hud.show_zone("Survey Map Aligned — Hydraulic route charted")
+				else:
+					hud.show_zone("Marker %d/3 calibrated" % done)
+				return
+	# Survey Vault P04 archive alignment (Receiver -> Archive -> Anchor ordered sequence)
+	if not flags.get("ARCHIVE_ALIGNED", false):
+		for idx in range(SURVEY_VAULT_PLATES.size()):
+			if player.position.distance_to(SURVEY_VAULT_PLATES[idx]) < 36.0:
+				if idx == _vault_plate_step:
+					_vault_plate_step += 1
+					_sfx("pickup")
+					_burst(SURVEY_VAULT_PLATES[idx], Color("5ef2d6"), 8)
+					if _vault_plate_step >= 3:
+						flags["ARCHIVE_ALIGNED"] = true
+						_save_progress()
+						hud.show_zone("Survey Archive Aligned — Vault record unlocked")
+					else:
+						hud.show_zone("Vault plate %d/3 aligned" % _vault_plate_step)
+				else:
+					_vault_plate_step = 0
+					hud.show_zone("Sequence mismatch — align Receiver → Archive → Anchor")
+				return
+	# Rewind training pedestals — sets REWIND_TRAINED once all 3 are triggered
+	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
+		for idx in range(REWIND_TRAINING_SPOTS.size()):
+			if not _rewind_training_done[idx] and player.position.distance_to(REWIND_TRAINING_SPOTS[idx]) < 44.0:
+				_rewind_training_done[idx] = true
+				_sfx("pickup")
+				_burst(REWIND_TRAINING_SPOTS[idx], Color("aef9eb"), 10)
+				var done := _rewind_training_done.count(true)
+				if done >= 3:
+					flags["REWIND_TRAINED"] = true
+					_save_progress()
+					hud.show_zone("Echo Rewind Training Complete")
+				else:
+					hud.show_zone("Training step %d/3 — keep practising" % done)
+				return
 
 func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
@@ -768,6 +869,28 @@ func _draw() -> void:
 		var lit: bool = _sluice_conductors[idx] or bool(flags.get("SLUICE_OPEN", false))
 		draw_rect(Rect2(sp + Vector2(-8, -14), Vector2(16, 28)), Color("324854"))
 		draw_circle(sp + Vector2(0, -10), 5.0, Color("5ef2d6") if lit else Color("d9825b"))
+	# Draw 3 Archive Survey Markers in Survey Camp
+	if not flags.get("MAP_ALIGNED", false):
+		for idx in range(ARCHIVE_MARKERS.size()):
+			var ap: Vector2 = ARCHIVE_MARKERS[idx]
+			var active: bool = _archive_markers_activated[idx]
+			draw_rect(Rect2(ap + Vector2(-6, -20), Vector2(12, 36)), Color("4a3820"))
+			draw_colored_polygon(PackedVector2Array([ap + Vector2(0,-24), ap + Vector2(8,-16), ap + Vector2(0,-12), ap + Vector2(-8,-16)]),
+				Color("ffe0a0") if active else Color("806040"))
+	# Draw 3 Ordered Archive Plates in Survey Vault (P04)
+	if not flags.get("ARCHIVE_ALIGNED", false):
+		for idx in range(SURVEY_VAULT_PLATES.size()):
+			var vp: Vector2 = SURVEY_VAULT_PLATES[idx]
+			var lit_plate: bool = idx < _vault_plate_step
+			draw_rect(Rect2(vp + Vector2(-8, -14), Vector2(16, 28)), Color("263945"))
+			draw_circle(vp + Vector2(0, -10), 4.5, Color("5ef2d6") if lit_plate else Color("7994a0"))
+	# Draw 3 Rewind Training Pedestals in Rewind Sanctuary
+	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
+		for idx in range(REWIND_TRAINING_SPOTS.size()):
+			var rp: Vector2 = REWIND_TRAINING_SPOTS[idx]
+			var done: bool = _rewind_training_done[idx]
+			draw_rect(Rect2(rp + Vector2(-8, -16), Vector2(16, 28)), Color("1a3040"))
+			draw_circle(rp + Vector2(0, -12), 6.0, Color("aef9eb") if done else Color("336655"))
 	# Draw Broken Gate Emergency Beacon
 	var bp := Vector2(18160, 282)
 	draw_rect(Rect2(bp + Vector2(-12, -24), Vector2(24, 40)), Color("425b68"))

@@ -251,9 +251,59 @@ func _tick_fold_stalker(dt: float) -> void:
 
 func _update_visual() -> void:
 	if is_instance_valid(art):
-		art.flip_h = velocity.x < 0.0
-		art.modulate = Color(1.5, 1.5, 0.8) if state == "tell" else (Color("aff5dc") if state == "recover" else Color.WHITE)
+		if archetype != "E01":
+			art.visible = false
+		else:
+			art.visible = true
+			art.flip_h = velocity.x < 0.0
+			var base_col := Color("d6a4ff") if variant_id == "V02" else Color.WHITE
+			art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color(1.5, 1.5, 0.8) if state == "tell" else base_col)
 	queue_redraw()
+
+func _draw() -> void:
+	if archetype == "E01" and is_instance_valid(art) and art.visible:
+		if variant_id == "V02":
+			draw_circle(Vector2(0, -14), 3.5, Color("c47aff"))
+		return
+	var tell_col: bool = state == "tell"
+	var rec_col: bool = state == "recover"
+	match archetype:
+		"E02", "E06":
+			var body_c := Color("8ca2b0") if variant_id == "V01" else (Color("567d89") if archetype == "E02" else Color("6e5d8f"))
+			if tell_col: body_c = Color("f6d57a")
+			elif rec_col: body_c = Color("86e8d4")
+			draw_rect(Rect2(-14, -18, 28, 30), Color("16222c"))
+			draw_rect(Rect2(-11, -15, 22, 24), body_c)
+			draw_rect(Rect2(-8, -11, 16, 4), Color("7ef0db"))
+			if variant_id == "V01":
+				draw_rect(Rect2(-15, -18, 5, 26), Color("d5e2ea"))
+		"E03":
+			var sc := Color("88b86a") if not tell_col else Color("f6d57a")
+			draw_colored_polygon(PackedVector2Array([Vector2(0,-12), Vector2(14,4), Vector2(-14,4)]), sc)
+			draw_circle(Vector2(0, -4), 3.0, Color("e6ffb4"))
+		"E04":
+			var tc := Color("4ea8b8") if variant_id != "V03" else Color("f09c5a")
+			if tell_col: tc = Color("ffe88a")
+			draw_rect(Rect2(-10, -22, 20, 32), Color("1d303c"))
+			draw_circle(Vector2(0, -10), 7.0, tc)
+			if variant_id == "V03":
+				draw_circle(Vector2(0, -18), 3.5, Color("aef9eb"))
+		"E05":
+			var sent := Color("b46e52") if not tell_col else Color("ff9f70")
+			draw_rect(Rect2(-13, -16, 26, 26), Color("281a18"))
+			draw_rect(Rect2(-10, -13, 20, 20), sent)
+			draw_line(Vector2(-12, -2), Vector2(12, -2), Color("ffd89a"), 2.5)
+		"E07":
+			var lc := Color("56b596") if not tell_col else Color("aef9eb")
+			draw_circle(Vector2(0, -4), 10.0, Color("1c3a32"))
+			draw_circle(Vector2(0, -4), 7.0, lc)
+		"E08":
+			var st := Color("7d48b8") if variant_id != "V04" else Color("d856ff")
+			if tell_col: st = Color("ffb4f0")
+			draw_colored_polygon(PackedVector2Array([Vector2(0,-18), Vector2(12,-2), Vector2(7,12), Vector2(-7,12), Vector2(-12,-2)]), st)
+			draw_circle(Vector2(0, -5), 3.5, Color("f0d8ff"))
+		_:
+			super._draw()
 
 func hit(amount: float, impulse_x: float = 0.0) -> void:
 	if archetype == "E05" and state in ["tell", "lunge"]:

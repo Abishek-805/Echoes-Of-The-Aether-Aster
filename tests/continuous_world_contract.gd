@@ -120,6 +120,78 @@ func run_checks() -> void:
 	check(world.pending_echoes.has("TEST-ECHO-01") and p.heal_charges == 2 and is_equal_approx(p.rewind.cooldown, 5.5), "P2-008/P2-015: Pending Echoes, heal_charges, and rewind_cooldown must persist across save/load")
 
 	check(FileAccess.file_exists(production_path)==production_existed and (not production_existed or FileAccess.get_sha256(production_path)==production_hash),"Contract must not modify the production save")
+
+	# P4-001: GATE_DIAGNOSED must NOT be set when player first approaches gate without defeating B06
+	world.flags.erase("B06_DEFEATED")
+	world.flags.erase("GATE_DIAGNOSED")
+	p.position = Vector2(18160.0, 282.0)
+	await physics_frame
+	world._interact()
+	check(not world.flags.get("GATE_DIAGNOSED",false), "P4-001: GATE_DIAGNOSED must not be set before B06 defeated")
+
+	# P4-002: Survey Camp markers require visiting all 3 distinct positions (MAP_ALIGNED)
+	world.flags.erase("MAP_ALIGNED")
+	world.flags.erase("ARCHIVE_ALIGNED")
+	world._archive_markers_activated.fill(false)
+	p.position = world.ARCHIVE_MARKERS[0]
+	await physics_frame
+	world._interact()
+	world._interact()
+	world._interact()
+	check(not world.flags.get("MAP_ALIGNED",false), "P4-002: Pressing E 3x at one archive marker must not set MAP_ALIGNED")
+	p.position = world.ARCHIVE_MARKERS[1]
+	await physics_frame
+	world._interact()
+	p.position = world.ARCHIVE_MARKERS[2]
+	await physics_frame
+	world._interact()
+	check(world.flags.get("MAP_ALIGNED",false), "P4-002: All 3 archive markers must set MAP_ALIGNED")
+
+	# P4-002b: Survey Vault plates require Receiver -> Archive -> Anchor order and reset on wrong order
+	world._vault_plate_step = 0
+	p.position = world.SURVEY_VAULT_PLATES[1]
+	await physics_frame
+	world._interact()
+	check(world._vault_plate_step == 0 and not world.flags.get("ARCHIVE_ALIGNED",false), "P4-002b: Wrong plate order must reset sequence")
+	for vp: Vector2 in world.SURVEY_VAULT_PLATES:
+		p.position = vp
+		await physics_frame
+		world._interact()
+	check(world.flags.get("ARCHIVE_ALIGNED",false), "P4-002b: Receiver->Archive->Anchor order must set ARCHIVE_ALIGNED")
+
+	# P4-003: Rewind training requires REWIND_ACQUIRED and all 3 spots inside Rewind Sanctuary
+	world.flags["REWIND_ACQUIRED"] = true
+	world.flags.erase("REWIND_TRAINED")
+	world._rewind_training_done.fill(false)
+	p.position = world.REWIND_TRAINING_SPOTS[0]
+	await physics_frame
+	world._interact()
+	check(not world.flags.get("REWIND_TRAINED",false), "P4-003: One rewind training spot must not complete training")
+	p.position = world.REWIND_TRAINING_SPOTS[1]
+	await physics_frame
+	world._interact()
+	p.position = world.REWIND_TRAINING_SPOTS[2]
+	await physics_frame
+	world._interact()
+	check(world.flags.get("REWIND_TRAINED",false), "P4-003: All 3 rewind training spots must set REWIND_TRAINED")
+
+	# P4-004: All 6 bosses and all 4 enemy variants V01..V04 must exist and redraw cleanly
+	var found_variants: Array[String] = []
+	for a: CharacterBody2D in world.actors:
+		if a.get("variant_id") != null and not str(a.get("variant_id")).is_empty():
+			found_variants.append(str(a.get("variant_id")))
+			a.queue_redraw()
+	for vid in ["V01", "V02", "V03", "V04"]:
+		check(found_variants.has(vid), "P4-004: Canonical enemy variant missing: " + vid)
+	var found_bosses: Array[String] = []
+	for bid in ["B01","B02","B03","B04","B05","B06"]:
+		for boss: CharacterBody2D in world.actors:
+			if boss.has_method("hit") and boss.get("boss_id") == bid:
+				found_bosses.append(bid)
+				boss.queue_redraw()
+				await process_frame
+	check(found_bosses.size() == 6, "P4-004: All 6 bosses must spawn and draw without error")
+
 	for suffix in ["", ".backup", ".tmp"]:
 		if FileAccess.file_exists(world.save_path+suffix): DirAccess.remove_absolute(world.save_path+suffix)
 	print("CONTINUOUS_WORLD_CONTRACT failures=", failures)

@@ -117,16 +117,22 @@ static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags:
 		actors.append(b)
 
 static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], defeat_cb: Callable) -> void:
-	# Restore full enemy roster E02, E04, E06, E07, E08 across canon regions
+	# Restore full enemy roster E02, E04, E06, E07, E08 plus all 4 canonical variants V01-V04
 	# (Silent Gallery x=13440..14240 remains enemy-free per canon)
+	# Columns: [token, archetype, pos, variant_id, hp, damage]
 	var specs := [
-		["SLU-GRD-01", "E02", Vector2(7160, 540)],
-		["REL-TUR-01", "E04", Vector2(10820, 282)],
-		["SUR-GRD-01", "E06", Vector2(11520, 282)],
-		["VER-SEN-01", "E05", Vector2(13080, 250)],
-		["RES-LEE-01", "E07", Vector2(14560, 540)],
-		["FOL-STK-01", "E08", Vector2(15920, 926)],
-		["FIN-GRD-01", "E06", Vector2(17080, 282)],
+		["SLU-GRD-01", "E02", Vector2(7160, 540),  "",    55.0,  14.0],
+		["REL-TUR-01", "E04", Vector2(10820, 282), "",    45.0,  14.0],
+		["SUR-GRD-01", "E06", Vector2(11520, 282), "",    60.0,  16.0],
+		["VER-SEN-01", "E05", Vector2(13080, 250), "",    55.0,  16.0],
+		["RES-LEE-01", "E07", Vector2(14560, 540), "",    40.0,  10.0],
+		["FOL-STK-01", "E08", Vector2(15920, 926), "",    75.0,  18.0],
+		["FIN-GRD-01", "E06", Vector2(17080, 282), "",    65.0,  16.0],
+		# Canonical enemy variants V01..V04 (campaign.json)
+		["REL-V01-01", "E02", Vector2(10700, 282), "V01", 110.0, 20.0],
+		["HUN-V02-01", "E01", Vector2(3900, 224),  "V02", 65.0,  15.0],
+		["VER-V03-01", "E04", Vector2(12600, 250), "V03", 75.0,  16.0],
+		["FOL-V04-01", "E08", Vector2(16320, 926), "V04", 125.0, 22.0],
 	]
 	for s: Array in specs:
 		if flags.get("DEAD_" + s[0], false):
@@ -135,6 +141,10 @@ static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags
 		e.token = s[0]
 		e.archetype = s[1]
 		e.position = s[2]
+		e.variant_id = s[3]
+		e.hp = float(s[4])
+		e.attack_damage = float(s[5])
+		e.double_lunge = (e.variant_id == "V02")
 		e.target = player
 		e.process_mode = Node.PROCESS_MODE_PAUSABLE
 		e.defeated.connect(defeat_cb)

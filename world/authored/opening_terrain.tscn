@@ -1,4 +1,7 @@
-[gd_scene format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://Concept art/GandalfHardcore FREE Platformer Assets/BG Dirt1.png" id="1"]
+[ext_resource type="Texture2D" path="res://Concept art/GandalfHardcore FREE Platformer Assets/BG Dirt2.png" id="2"]
 
 [node name="OpeningTerrain" type="Node2D"]
 
@@ -8,8 +11,11 @@
 polygon = PackedVector2Array(0, 304, 1000, 304, 1000, 352, 0, 352)
 
 [node name="Silhouette" type="Polygon2D" parent="MemorialStreet"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(0, 304, 1000, 304, 1000, 352, 0, 352)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.55, 0.58, 0.62, 1)
 
 [node name="WorkshopStreet" type="StaticBody2D" parent="."]
 
@@ -17,8 +23,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(1120, 304, 1450, 304, 1450, 352, 1120, 352)
 
 [node name="Silhouette" type="Polygon2D" parent="WorkshopStreet"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(1120, 304, 1450, 304, 1450, 352, 1120, 352)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.55, 0.58, 0.62, 1)
 
 [node name="WildsBank" type="StaticBody2D" parent="."]
 
@@ -26,26 +35,33 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(1600, 304, 1760, 304, 1800, 336, 1800, 368, 1600, 368)
 
 [node name="Silhouette" type="Polygon2D" parent="WildsBank"]
+z_index = -1
 polygon = PackedVector2Array(1600, 304, 1760, 304, 1800, 336, 1800, 368, 1600, 368)
-color = Color(0.28, 0.39, 0.43, 1)
-
-[node name="BrookRecovery" type="StaticBody2D" parent="."]
+color = Color(0.18, 0.16, 0.08, 1)
 
 [node name="WestRecoveryStep" type="StaticBody2D" parent="."]
 
 [node name="Collision" type="CollisionPolygon2D" parent="WestRecoveryStep"]
-polygon = PackedVector2Array(1800,368,1848,368,1848,400,1800,400)
+polygon = PackedVector2Array(1800, 368, 1848, 368, 1848, 400, 1800, 400)
 
 [node name="Silhouette" type="Polygon2D" parent="WestRecoveryStep"]
-polygon = PackedVector2Array(1800,368,1848,368,1848,400,1800,400)
-color = Color(0.28,0.39,0.43,1)
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("2")
+polygon = PackedVector2Array(1800, 368, 1848, 368, 1848, 400, 1800, 400)
+color = Color(0.62, 0.56, 0.48, 1)
+
+[node name="BrookRecovery" type="StaticBody2D" parent="."]
 
 [node name="Collision" type="CollisionPolygon2D" parent="BrookRecovery"]
 polygon = PackedVector2Array(1760, 400, 2080, 400, 2080, 448, 1760, 448)
 
 [node name="Silhouette" type="Polygon2D" parent="BrookRecovery"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("2")
 polygon = PackedVector2Array(1760, 400, 2080, 400, 2080, 448, 1760, 448)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.55, 0.52, 0.46, 1)
 
 [node name="WildsRise" type="StaticBody2D" parent="."]
 
@@ -53,8 +69,9 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(2040, 368, 2120, 304, 2400, 304, 2470, 272, 2660, 272, 2740, 304, 3200, 304, 3200, 448, 2040, 448)
 
 [node name="Silhouette" type="Polygon2D" parent="WildsRise"]
+z_index = -1
 polygon = PackedVector2Array(2040, 368, 2120, 304, 2400, 304, 2470, 272, 2660, 272, 2740, 304, 3200, 304, 3200, 448, 2040, 448)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.18, 0.16, 0.08, 1)
 
 [node name="ServicePassage" type="StaticBody2D" parent="."]
 
@@ -62,8 +79,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(960, 432, 1450, 432, 1600, 304, 1640, 336, 1460, 480, 960, 480)
 
 [node name="Silhouette" type="Polygon2D" parent="ServicePassage"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(960, 432, 1450, 432, 1600, 304, 1640, 336, 1460, 480, 960, 480)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.48, 0.52, 0.56, 1)
 
 [node name="BalconyLanding" type="StaticBody2D" parent="."]
 
@@ -71,8 +91,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(430, 160, 530, 160, 530, 176, 430, 176)
 
 [node name="Silhouette" type="Polygon2D" parent="BalconyLanding"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(430, 160, 530, 160, 530, 176, 430, 176)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.60, 0.56, 0.50, 1)
 
 [node name="GuildRoof" type="StaticBody2D" parent="."]
 
@@ -80,8 +103,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(670, 64, 960, 64, 960, 84, 670, 84)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildRoof"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(670, 64, 960, 64, 960, 84, 670, 84)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.58, 0.52, 0.48, 1)
 
 [node name="LeftBoundary" type="StaticBody2D" parent="."]
 
@@ -89,8 +115,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(-32, -240, 0, -240, 0, 480, -32, 480)
 
 [node name="Silhouette" type="Polygon2D" parent="LeftBoundary"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(-32, -240, 0, -240, 0, 480, -32, 480)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.45, 0.48, 0.52, 1)
 
 [node name="RightBoundary" type="StaticBody2D" parent="."]
 
@@ -98,6 +127,7 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(3200, -240, 3232, -240, 3232, 480, 3200, 480)
 
 [node name="Silhouette" type="Polygon2D" parent="RightBoundary"]
+z_index = -1
 polygon = PackedVector2Array(3200, -240, 3232, -240, 3232, 480, 3200, 480)
 color = Color(0.28, 0.39, 0.43, 1)
 
@@ -107,8 +137,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(210, 256, 290, 256, 290, 272, 210, 272)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildStair0"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(210, 256, 290, 256, 290, 272, 210, 272)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.60, 0.56, 0.50, 1)
 
 [node name="GuildStair1" type="StaticBody2D" parent="."]
 
@@ -116,8 +149,11 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(330, 208, 410, 208, 410, 224, 330, 224)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildStair1"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(330, 208, 410, 208, 410, 224, 330, 224)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.60, 0.56, 0.50, 1)
 
 [node name="GuildStair2" type="StaticBody2D" parent="."]
 
@@ -125,36 +161,47 @@ color = Color(0.28, 0.39, 0.43, 1)
 polygon = PackedVector2Array(550, 112, 650, 112, 650, 128, 550, 128)
 
 [node name="Silhouette" type="Polygon2D" parent="GuildStair2"]
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
 polygon = PackedVector2Array(550, 112, 650, 112, 650, 128, 550, 128)
-color = Color(0.28, 0.39, 0.43, 1)
+color = Color(0.60, 0.56, 0.50, 1)
 
 [node name="GuildRoofSupport" type="Polygon2D" parent="."]
+z_index = -2
 polygon = PackedVector2Array(715, 84, 729, 84, 729, 304, 715, 304)
-color = Color(0.38, 0.31, 0.23, 1)
+color = Color(0.32, 0.25, 0.19, 1)
 
 [node name="BalconySupport" type="Polygon2D" parent="."]
+z_index = -2
 polygon = PackedVector2Array(470, 176, 482, 176, 482, 304, 470, 304)
-color = Color(0.38, 0.31, 0.23, 1)
+color = Color(0.32, 0.25, 0.19, 1)
 
 [node name="ArchiveArch" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(1120, 352, 1132, 352, 1132, 420, 1120, 420)
-color = Color(0.38, 0.31, 0.23, 1)
+z_index = -2
+polygon = PackedVector2Array(1120, 352, 1132, 352, 1132, 432, 1120, 432)
+color = Color(0.32, 0.25, 0.19, 1)
 
 [node name="WorkshopMaintenanceDeck" type="StaticBody2D" parent="."]
 collision_layer = 8
 
 [node name="Collision" type="CollisionPolygon2D" parent="WorkshopMaintenanceDeck"]
+polygon = PackedVector2Array(960, 176, 1460, 176, 1460, 192, 960, 192)
 one_way_collision = true
-polygon = PackedVector2Array(960,176,1460,176,1460,192,960,192)
 
 [node name="Silhouette" type="Polygon2D" parent="WorkshopMaintenanceDeck"]
-polygon = PackedVector2Array(960,176,1460,176,1460,192,960,192)
-color = Color(0.38,0.31,0.23,1)
+z_index = -1
+texture_repeat = 2
+texture = ExtResource("1")
+polygon = PackedVector2Array(960, 176, 1460, 176, 1460, 192, 960, 192)
+color = Color(0.55, 0.45, 0.34, 1)
 
 [node name="WorkshopDeckSupportWest" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(1136,192,1148,192,1148,304,1136,304)
-color = Color(0.38,0.31,0.23,1)
+z_index = -2
+polygon = PackedVector2Array(1136, 192, 1148, 192, 1148, 304, 1136, 304)
+color = Color(0.32, 0.25, 0.19, 1)
 
 [node name="WorkshopDeckSupportEast" type="Polygon2D" parent="."]
-polygon = PackedVector2Array(1408,192,1420,192,1420,304,1408,304)
-color = Color(0.38,0.31,0.23,1)
+z_index = -2
+polygon = PackedVector2Array(1408, 192, 1420, 192, 1420, 304, 1408, 304)
+color = Color(0.32, 0.25, 0.19, 1)

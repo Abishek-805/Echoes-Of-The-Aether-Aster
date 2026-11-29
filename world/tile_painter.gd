@@ -28,7 +28,10 @@ static func paint_oneway_ledge(layer: TileMapLayer, start_px: Vector2, width_px:
 static func _pick_solid_tile(source_id: int, is_left: bool, is_right: bool, is_top: bool, is_bottom: bool, stone_only: bool) -> Vector2i:
 	if source_id == 0:
 		var col := 0 if is_left else (4 if is_right else 2)
-		var row := (2 if stone_only else 1) if is_top else (4 if is_bottom else 2)
+		if stone_only:
+			var srow := 5 if is_top else 6
+			return Vector2i(col, srow)
+		var row := 1 if is_top else (4 if is_bottom else 2)
 		return Vector2i(col, row)
 	var gcol := 0 if is_left else (5 if is_right else 2)
 	var grow := (1 if stone_only else 0) if is_top else (5 if is_bottom else 2)
@@ -36,5 +39,5 @@ static func _pick_solid_tile(source_id: int, is_left: bool, is_right: bool, is_t
 
 static func _pick_ledge_tile(source_id: int, is_left: bool, is_right: bool, stone_only: bool) -> Vector2i:
 	if source_id == 0:
-		return Vector2i(0 if is_left else (4 if is_right else 2), 6)
+		return Vector2i(0 if is_left else (4 if is_right else 2), 5 if stone_only else 6)
 	return Vector2i(0 if is_left else (5 if is_right else 2), 1 if stone_only else 0)

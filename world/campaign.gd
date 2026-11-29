@@ -1494,7 +1494,10 @@ func fire(origin: Vector2, direction: Vector2) -> void:
 func melee(origin: Vector2, facing: float) -> void:
     for actor: CharacterBody2D in actors.duplicate():
         if is_instance_valid(actor) and origin.distance_to(actor.position)<85 and (actor.position.x-origin.x)*facing>=0:
-            actor.hit(18)
+            var ray := PhysicsRayQueryParameters2D.create(origin,actor.global_position,1)
+            ray.exclude = [player.get_rid(),actor.get_rid()]
+            if get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
+                actor.hit(18)
 func enemy_defeated(token: String, at: Vector2) -> void:
     var entry: Dictionary = encounters.get(token,{"energy":8,"material":"alloy"})
     defeated_local[token]=true

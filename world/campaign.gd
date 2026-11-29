@@ -1370,6 +1370,28 @@ func current_objective_text() -> String:
         return "Wait for the low-power distress packet to finish transmitting."
     return "Aster is sheltered, but the gate remains broken. Orion's story begins with the rescue."
 
+const RECIPES := {"BP01":[4,0,0],"BP02":[3,3,0],"BP03":[5,0,1],"BP04":[4,0,1],"BP05":[3,0,2],"BP06":[2,0,3]}
+
+func can_craft(blueprint: String) -> bool:
+    if player.position.x >= 150 or not "Workbench" in rooms[current].services:
+        return false
+    if not RECIPES.has(blueprint) or not state.collected.has(blueprint) or state.upgrades.has(blueprint):
+        return false
+    var cost: Array = RECIPES[blueprint]
+    return state.materials.get("alloy",0)>=cost[0] and state.materials.get("biological",0)>=cost[1] and state.materials.get("relic",0)>=cost[2]
+
+func craft_upgrade(blueprint: String) -> bool:
+    if not can_craft(blueprint):
+        return false
+    var cost: Array = RECIPES[blueprint]
+    state.materials.alloy -= cost[0]
+    state.materials.biological -= cost[1]
+    state.materials.relic -= cost[2]
+    state.upgrades[blueprint] = true
+    apply_upgrades()
+    commit()
+    return true
+
 func open_inventory() -> void:
     var safe_station: bool = player.position.x<150 and ("Rest" in rooms[current].services or "Workbench" in rooms[current].services or current.begins_with("TOW"))
     panel("Equipment and upgrades","Primary: %s · blade always available\nAlloy %d / biological %d / relic %d\nSwap/craft at a station. Heat persists on weapon swap." % [player.weapon_id,state.materials.get("alloy",0),state.materials.get("biological",0),state.materials.get("relic",0)])
@@ -1379,21 +1401,15 @@ func open_inventory() -> void:
             player.equip(selected)
             apply_upgrades(false)
             open_inventory(),not safe_station)
-    var recipes: Dictionary = {"BP01":[4,0,0],"BP02":[3,3,0],"BP03":[5,0,1],"BP04":[4,0,1],"BP05":[3,0,2],"BP06":[2,0,3]}
+    var recipes: Dictionary = RECIPES
     for id: String in recipes:
         if not state.collected.has(id) or state.upgrades.has(id):
             continue
         var blueprint: String = id
         var cost: Array = recipes[id]
         choice("Craft %s (%d alloy / %d biological / %d relic)" % [id,cost[0],cost[1],cost[2]],func() -> void:
-            if int(state.materials.get("alloy",0))>=cost[0] and int(state.materials.get("biological",0))>=cost[1] and int(state.materials.get("relic",0))>=cost[2]:
-                state.materials.alloy -= cost[0]
-                state.materials.biological -= cost[1]
-                state.materials.relic -= cost[2]
-                state.upgrades[blueprint] = true
-                apply_upgrades()
-                commit()
-            open_inventory(),not safe_station)
+            craft_upgrade(blueprint)
+            open_inventory(),not can_craft(id))
     choice("Return",close_panel)
 func apply_upgrades(reset_weapon: bool = true) -> void:
     if reset_weapon:

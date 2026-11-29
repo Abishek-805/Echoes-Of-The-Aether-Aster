@@ -1,0 +1,668 @@
+extends Node2D
+
+## Continuous interconnected Metroidvania world for Echoes of the Aether: Aster.
+## Uses Concept art TileMapLayers, Parallax2D biomes, directional blade/pogo combat,
+## Sanctuary rest benches, physical Sluice/Rewind puzzles, and boss encounters.
+
+const Player = preload("res://actors/player/player.gd")
+const FollowCamera = preload("res://systems/follow_camera.gd")
+const BiomeBackdrop = preload("res://world/biome_backdrop.gd")
+const TilePainter = preload("res://world/tile_painter.gd")
+const MetroidvaniaHUD = preload("res://ui/metroidvania_hud.gd")
+const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
+const Boss = preload("res://actors/enemies/campaign_boss.gd")
+const Save = preload("res://systems/slice_save.gd")
+const WorldMap = preload("res://ui/continuous_world_map.gd")
+
+const SAVE_PATH := "user://aster_continuous_v2.json"
+const WORLD_TILESET := preload("res://art/tiles/world_tileset.tres")
+const ONEWAY_TILESET := preload("res://art/tiles/oneway_tileset.tres")
+const DECOR_TILESET := preload("res://art/tiles/decor_tileset.tres")
+
+const LANDMARKS := {
+	"TOW-MEM":      {"pos": Vector2(120, 282),   "name": "Release Square",         "region": "Guild Town"},
+	"TOW-GUILD":    {"pos": Vector2(440, 282),   "name": "Guild Hall",             "region": "Guild Town"},
+	"TOW-YARD":     {"pos": Vector2(780, 282),   "name": "Artificer Terrace",      "region": "Guild Town"},
+	"OUT-TRAIL":    {"pos": Vector2(1260, 282),  "name": "Trailhead Shelter",      "region": "Outer Wilds"},
+	"OUT-BROOK":    {"pos": Vector2(1900, 282),  "name": "Brook Crossing",         "region": "Outer Wilds"},
+	"OUT-BELL":     {"pos": Vector2(2420, 282),  "name": "Bell Overlook",          "region": "Outer Wilds"},
+	"OUT-AQUA":     {"pos": Vector2(2920, 282),  "name": "Broken Aqueduct",        "region": "Outer Wilds"},
+	"HUN-TRAIL":    {"pos": Vector2(3380, 282),  "name": "Hunter Trail",           "region": "Hunter's Reach"},
+	"HUN-TOWER":    {"pos": Vector2(4080, 68),   "name": "Skyhunt Tower",          "region": "Hunter's Reach"},
+	"CAM-SHELTER":  {"pos": Vector2(4820, 282),  "name": "Camp Shelter",           "region": "Survey Camp"},
+	"CAM-SURVEY":   {"pos": Vector2(5460, 282),  "name": "Survey Overlook",        "region": "Survey Camp"},
+	"SLU-GALLERY":  {"pos": Vector2(6120, 542),  "name": "Conductor Gallery",      "region": "Echo Sluice"},
+	"SLU-BRIDGE":   {"pos": Vector2(6740, 542),  "name": "Main Sluice Bridge",     "region": "Echo Sluice"},
+	"SLU-REST":     {"pos": Vector2(7340, 542),  "name": "Warden Rest",            "region": "Echo Sluice"},
+	"SLU-COURT":    {"pos": Vector2(7760, 542),  "name": "Warden Court",           "region": "Echo Sluice"},
+	"ROT-CANOPY":   {"pos": Vector2(9050, 220),  "name": "Great Root Canopy",      "region": "Rootspan"},
+	"ROT-GARDEN":   {"pos": Vector2(9960, 282),  "name": "Forgotten Water Garden", "region": "Rootspan"},
+	"REL-WORK":     {"pos": Vector2(10900, 282), "name": "Relic Workshop",         "region": "Relic Archive"},
+	"GAT-APPROACH": {"pos": Vector2(11600, 282), "name": "Gate Approach",          "region": "Broken Gate"},
+	"GAT-CORE":     {"pos": Vector2(12200, 282), "name": "Broken Gate Core",       "region": "Broken Gate"},
+}
+
+const BENCHES := ["TOW-MEM", "OUT-AQUA", "CAM-SHELTER", "SLU-REST", "ROT-GARDEN", "GAT-APPROACH"]
+
+var solid_tiles: TileMapLayer
+var oneway_tiles: TileMapLayer
+var decor_tiles: TileMapLayer
+var backdrop: BiomeBackdrop
+var tint: CanvasModulate
+var player: CharacterBody2D
+var camera: FollowCamera
+var hud: MetroidvaniaHUD
+
+var flags: Dictionary = {}
+var discovered: Dictionary = {}
+var checkpoint: String = "TOW-MEM"
+var current_region: String = ""
+var day_seconds: float = 420.0
+var persistence_enabled: bool = true
+
+var actors: Array[CharacterBody2D] = []
+var pogo_crystals: Array[Dictionary] = []
+var pickups: Array[Dictionary] = []
+var pending_echoes: Dictionary = {}
+var hazards: Array[Dictionary] = []
+var projectiles: Array[Dictionary] = []
+
+var _brook_bridge: StaticBody2D
+var _maintenance_gate: StaticBody2D
+var _sluice_bridge: StaticBody2D
+var _warden_gate: StaticBody2D
+var _fold_shutter: StaticBody2D
+var _sluice_conductors: Array[bool] = [false, false, false]
+var _pause_panel: PanelContainer
+var _modal_panel: PanelContainer
+var _modal_label: Label
+var _map_view: Control
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	RenderingServer.set_default_clear_color(Color("162634"))
+
+	backdrop = BiomeBackdrop.new()
+	add_child(backdrop)
+
+	tint = CanvasModulate.new()
+	add_child(tint)
+
+	solid_tiles = TileMapLayer.new()
+	solid_tiles.tile_set = WORLD_TILESET
+	solid_tiles.z_index = 0
+	add_child(solid_tiles)
+
+	oneway_tiles = TileMapLayer.new()
+	oneway_tiles.tile_set = ONEWAY_TILESET
+	oneway_tiles.z_index = 1
+	add_child(oneway_tiles)
+
+	decor_tiles = TileMapLayer.new()
+	decor_tiles.tile_set = DECOR_TILESET
+	decor_tiles.z_index = -2
+	add_child(decor_tiles)
+
+	_build_world_geometry()
+	_build_props_and_crystals()
+
+	player = Player.new()
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	player.set_meta("rewind_domain_id", "nalora-continuous")
+	player.set_meta("rewind_safe_bounds", Rect2(16.0, -160.0, 12768.0, 860.0))
+	player.set_meta("fall_limit_y", 720.0)
+	add_child(player)
+
+	camera = FollowCamera.new()
+	camera.target = player
+	camera.limit_left = 0
+	camera.limit_right = 12800
+	camera.limit_top = -140
+	camera.limit_bottom = 680
+	player.add_child(camera)
+	camera.make_current()
+
+	if persistence_enabled and not PlatformInput.new_run_requested:
+		_load_progress()
+	PlatformInput.new_run_requested = false
+
+	player.position = LANDMARKS.get(checkpoint, LANDMARKS["TOW-MEM"])["pos"]
+	player.spawn = player.position
+	player.rewind_unlocked = flags.get("REWIND_ACQUIRED", false)
+
+	player.shot.connect(_on_player_shot)
+	player.blade_directed.connect(_on_player_blade)
+	player.died.connect(_on_player_died)
+	player.landed.connect(func(spd: float) -> void:
+		if spd > 280.0:
+			camera.add_trauma(0.15))
+
+	_apply_world_gates()
+	_spawn_world_pickups()
+	_spawn_world_enemies()
+	_build_ui()
+
+func _build_world_geometry() -> void:
+	# Left & right world boundaries
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(-32, -160, 32, 880), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(12800, -160, 32, 880), 2)
+
+	# 1. Guild Town (0..1120) + Artificer elevated loop
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(0, 304, 1760, 128), 0)
+	for step: int in range(4):
+		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(700 + step * 80, 272 - step * 32), 64, 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(1020, 176), 448, 0)
+	_maintenance_gate = _make_gate(Rect2(1180, 112, 16, 64), Color("70d8c8"))
+
+	# 2. Outer Wilds (1120..3200): Brook gap with lower recovery floor + bridge
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 368, 320, 64), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 336, 48, 32), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(2032, 336, 48, 32), 0)
+	_brook_bridge = _make_gate(Rect2(1760, 304, 320, 16), Color("8b6b4a"))
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(2080, 304, 1120, 128), 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2336, 240), 96, 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2384, 192), 96, 0)
+
+	# 3. Hunter's Reach & Skyhunt Tower (3200..4640)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 1440, 128), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
+	# Vertical Skyhunt Tower walls + alternating ledges
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 160), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 160), 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0)
+
+	# 4. Survey Camp (4640..5760)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4640, 304, 1024, 128), 0)
+
+	# 5. Echo Sluice Cavern Descent (5664..8160, drops to y=560)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(5600, 432, 64, 240), 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 368), 96, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5792, 432), 96, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 496), 96, 1)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(5664, 560, 896, 128), 1)
+	# Sluice Chasm (x=6560..6920)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(6560, 640, 360, 64), 1)
+	_sluice_bridge = _make_gate(Rect2(6560, 560, 360, 16), Color("5dc6b4"))
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(6920, 560, 1240, 128), 1)
+	_warden_gate = _make_gate(Rect2(7960, 464, 20, 96), Color("70d8c8"))
+
+	# 6. Rootspan Ascent & Canopy (8160..10560)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 496), 96, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8224, 432), 96, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 368), 96, 1)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(8256, 304, 2304, 128), 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 240), 160, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9088, 208), 160, 1)
+
+	# 7. Relic Archive & Broken Gate (10560..12800)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 2240, 128), 2)
+	_fold_shutter = _make_gate(Rect2(10960, 176, 16, 128), Color("73e4d2"))
+	_fold_shutter.collision_layer = 16
+
+func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.position = rect.get_center()
+	body.collision_layer = 1
+	var col := CollisionShape2D.new()
+	var shp := RectangleShape2D.new()
+	shp.size = rect.size
+	col.shape = shp
+	body.add_child(col)
+	var poly := Polygon2D.new()
+	var hs := rect.size * 0.5
+	poly.polygon = PackedVector2Array([-hs, Vector2(hs.x, -hs.y), hs, Vector2(-hs.x, hs.y)])
+	poly.color = color
+	body.add_child(poly)
+	add_child(body)
+	return body
+
+func _build_props_and_crystals() -> void:
+	# Place Concept art trees & buildings along surface regions
+	var tree_tex_path := "res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/Tree-Assets.png"
+	if ResourceLoader.exists(tree_tex_path):
+		var tree_tex: Texture2D = load(tree_tex_path)
+		for tx: float in [240.0, 920.0, 1440.0, 2240.0, 2740.0, 3320.0, 4740.0, 8640.0, 9760.0]:
+			var spr := Sprite2D.new()
+			spr.texture = tree_tex
+			spr.region_enabled = true
+			spr.region_rect = Rect2(0, 0, 112, 160)
+			spr.position = Vector2(tx, 224)
+			spr.z_index = -3
+			add_child(spr)
+
+	# Pogo crystals over Brook Crossing, Sluice Chasm, and Rootspan Canopy
+	for cp: Vector2 in [
+		Vector2(1860, 278), Vector2(1980, 278),
+		Vector2(6660, 534), Vector2(6800, 534),
+		Vector2(8960, 212), Vector2(9160, 180),
+	]:
+		pogo_crystals.append({"pos": cp, "flash": 0.0})
+
+func _spawn_world_pickups() -> void:
+	pickups.clear()
+	_add_pickup("SHD01", Vector2(2432, 174), "shard", "Health Shard (+20 Max HP)")
+	_add_pickup("WPN01", Vector2(4080, 76), "weapon", "Scatter Repeater (2)")
+	_add_pickup("WPN02", Vector2(9160, 188), "weapon", "Aether Lance (3)")
+	_add_pickup("REWIND_PEDESTAL", Vector2(9960, 282), "rewind", "Echo Rewind Pedestal")
+
+func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
+	if kind == "shard" and flags.get("GOT_" + id, false):
+		return
+	if kind == "weapon" and flags.get("OWN_" + id, false):
+		return
+	if kind == "rewind" and flags.get("REWIND_ACQUIRED", false):
+		return
+	pickups.append({"id": id, "pos": pos, "kind": kind, "label": label})
+
+func _spawn_world_enemies() -> void:
+	var specs := [
+		["OUT-FOR-01", "E01", Vector2(2520, 282)],
+		["OUT-FOR-02", "E01", Vector2(2820, 282)],
+		["HUN-SKI-01", "E03", Vector2(3680, 250)],
+		["HUN-FOR-01", "E01", Vector2(4240, 250)],
+		["ROT-SEN-01", "E05", Vector2(8760, 282)],
+		["ROT-SKI-01", "E03", Vector2(9440, 282)],
+	]
+	for s: Array in specs:
+		if flags.get("DEAD_" + s[0], false):
+			continue
+		var e := Enemy.new()
+		e.token = s[0]
+		e.archetype = s[1]
+		e.position = s[2]
+		e.target = player
+		e.process_mode = Node.PROCESS_MODE_PAUSABLE
+		e.defeated.connect(_on_enemy_defeated)
+		add_child(e)
+		actors.append(e)
+
+	if not flags.get("B01_DEFEATED", false):
+		var warden := Boss.new()
+		warden.boss_id = "B01"
+		warden.token = "B01"
+		warden.position = Vector2(7760, 512)
+		warden.target = player
+		warden.process_mode = Node.PROCESS_MODE_PAUSABLE
+		warden.shockwave.connect(_spawn_shockwave)
+		warden.defeated.connect(_on_boss_defeated)
+		add_child(warden)
+		actors.append(warden)
+
+	if not flags.get("B06_DEFEATED", false):
+		var guardian := Boss.new()
+		guardian.boss_id = "B06"
+		guardian.token = "B06"
+		guardian.hp = 420.0
+		guardian.max_health = 420.0
+		guardian.position = Vector2(12240, 260)
+		guardian.target = player
+		guardian.process_mode = Node.PROCESS_MODE_PAUSABLE
+		guardian.marked_attack.connect(_spawn_hazard)
+		guardian.defeated.connect(_on_boss_defeated)
+		add_child(guardian)
+		actors.append(guardian)
+
+func _process(dt: float) -> void:
+	if Input.is_action_just_pressed("pause"):
+		_toggle_pause()
+	if Input.is_action_just_pressed("map"):
+		_toggle_map()
+	if Input.is_action_just_pressed("interact") and not get_tree().paused:
+		_interact()
+	if Input.is_action_just_pressed("first"):
+		player.equip("RIF01")
+	elif Input.is_action_just_pressed("second") and flags.get("OWN_WPN01", false):
+		player.equip("WPN01")
+	elif Input.is_action_just_pressed("third") and flags.get("OWN_WPN02", false):
+		player.equip("WPN02")
+
+	if not get_tree().paused:
+		day_seconds = fmod(day_seconds + dt * 4.0, 1440.0)
+		var daylight := 0.55 + 0.45 * sin((day_seconds / 1440.0) * TAU - PI * 0.5)
+		if player.position.y > 420.0:
+			tint.color = Color(0.62, 0.76, 0.88)
+		else:
+			tint.color = Color(0.45, 0.52, 0.72).lerp(Color.WHITE, daylight)
+		backdrop.update_for_position(player.position.x, player.position.y, dt)
+		_update_discovery()
+		_update_projectiles(dt)
+		_update_hazards(dt)
+		_update_crystals(dt)
+		_update_prompt()
+	hud.update_hud(player, dt)
+	queue_redraw()
+
+func _update_discovery() -> void:
+	for id: String in LANDMARKS:
+		var lm: Dictionary = LANDMARKS[id]
+		if player.position.distance_to(lm["pos"]) < 130.0:
+			if not discovered.has(id):
+				discovered[id] = true
+			if lm["region"] != current_region:
+				current_region = lm["region"]
+				hud.show_zone(current_region)
+
+func _update_prompt() -> void:
+	var msg := ""
+	for id: String in BENCHES:
+		if player.position.distance_to(LANDMARKS[id]["pos"]) < 44.0:
+			msg = "[E] Rest at Sanctuary Bench"
+			break
+	if msg.is_empty():
+		for p: Dictionary in pickups:
+			if player.position.distance_to(p["pos"]) < 36.0:
+				msg = "[E] Collect " + str(p["label"])
+				break
+	if msg.is_empty() and player.position.distance_to(Vector2(1560, 282)) < 44.0 and not flags.get("BRIDGE_OPEN", false):
+		msg = "[E] Open Brook Bridge & Maintenance Gate"
+	if msg.is_empty() and player.position.x > 5900.0 and player.position.x < 6480.0 and player.position.y > 460.0 and not flags.get("SLUICE_OPEN", false):
+		msg = "[E] Align Sluice Conductor"
+	if msg.is_empty() and player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
+		msg = "[E] Trigger Fold Latch (then Rewind [F] past shutter)"
+	hud.set_prompt(msg)
+
+func _interact() -> void:
+	for id: String in BENCHES:
+		if player.position.distance_to(LANDMARKS[id]["pos"]) < 44.0:
+			checkpoint = id
+			player.spawn = LANDMARKS[id]["pos"]
+			player.hp = player.max_hp
+			player.heal_charges = 3
+			_sfx("heal")
+			_save_progress()
+			hud.show_zone("Rested · Checkpoint Saved")
+			return
+	for i in range(pickups.size() - 1, -1, -1):
+		var p: Dictionary = pickups[i]
+		if player.position.distance_to(p["pos"]) < 36.0:
+			_collect_pickup(p)
+			pickups.remove_at(i)
+			return
+	for tok: String in pending_echoes.keys():
+		var echo_pos: Vector2 = pending_echoes[tok]
+		if player.position.distance_to(echo_pos) < 42.0:
+			if player.collect(tok, 18.0):
+				pending_echoes.erase(tok)
+				_save_progress()
+				return
+	if player.position.distance_to(Vector2(1560, 282)) < 44.0 and not flags.get("BRIDGE_OPEN", false):
+		flags["BRIDGE_OPEN"] = true
+		_apply_world_gates()
+		_sfx("pickup")
+		_save_progress()
+		return
+	if player.position.x > 5900.0 and player.position.x < 6480.0 and player.position.y > 460.0 and not flags.get("SLUICE_OPEN", false):
+		for idx in range(3):
+			if not _sluice_conductors[idx]:
+				_sluice_conductors[idx] = true
+				_sfx("pickup")
+				break
+		if _sluice_conductors[0] and _sluice_conductors[1] and _sluice_conductors[2]:
+			flags["SLUICE_OPEN"] = true
+			_apply_world_gates()
+			hud.show_zone("Sluice Bridge Restored")
+			_save_progress()
+		return
+	if player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
+		flags["M16_LATCH"] = true
+		_sfx("pickup")
+		hud.show_zone("Fold Latch Active — Press F to Rewind")
+
+func _collect_pickup(p: Dictionary) -> void:
+	match p["kind"]:
+		"shard":
+			flags["GOT_" + p["id"]] = true
+			player.max_hp += 20.0
+			player.hp = player.max_hp
+			_sfx("pickup")
+		"weapon":
+			flags["OWN_" + p["id"]] = true
+			player.equip(p["id"])
+			_sfx("pickup")
+		"rewind":
+			flags["REWIND_ACQUIRED"] = true
+			player.rewind_unlocked = true
+			_sfx("rewind")
+			hud.show_zone("Echo Rewind Acquired [F]")
+	_save_progress()
+
+func _apply_world_gates() -> void:
+	_set_gate_open(_brook_bridge, not flags.get("BRIDGE_OPEN", false))
+	_set_gate_open(_maintenance_gate, flags.get("BRIDGE_OPEN", false))
+	_set_gate_open(_sluice_bridge, not flags.get("SLUICE_OPEN", false))
+	_set_gate_open(_warden_gate, flags.get("B01_DEFEATED", false))
+
+func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
+	if not is_instance_valid(gate):
+		return
+	gate.visible = not open
+	for child in gate.get_children():
+		if child is CollisionShape2D:
+			child.set_deferred("disabled", open)
+
+func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
+	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * 420.0, "life": 0.9, "dmg": player.weapon_damage})
+
+func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
+	var hit_center := origin + aim_dir * 26.0
+	var hit_any := false
+	for c: Dictionary in pogo_crystals:
+		if c["pos"].distance_to(hit_center) < 32.0:
+			c["flash"] = 0.25
+			hit_any = true
+			if aim_dir.y > 0.5:
+				player.pogo_bounce()
+			_burst(c["pos"], Color("7df2df"), 8)
+	for a: CharacterBody2D in actors:
+		if not is_instance_valid(a):
+			continue
+		if a.global_position.distance_to(hit_center) < 42.0:
+			var push := signf(a.global_position.x - origin.x) * 140.0
+			if a.has_method("hit"):
+				a.call("hit", 18.0, push)
+			hit_any = true
+			if aim_dir.y > 0.5:
+				player.pogo_bounce()
+			_burst(a.global_position, Color("b6f3e2"), 10)
+	if hit_any:
+		_sfx("hit")
+		camera.add_trauma(0.24)
+		var gf := get_node_or_null("/root/GameFeel")
+		if gf != null:
+			gf.call("hit_stop", 0.04, 0.05)
+
+func _update_projectiles(dt: float) -> void:
+	for i in range(projectiles.size() - 1, -1, -1):
+		var pr: Dictionary = projectiles[i]
+		pr["life"] -= dt
+		pr["pos"] += pr["vel"] * dt
+		var hit := false
+		for a: CharacterBody2D in actors:
+			if is_instance_valid(a) and a.global_position.distance_to(pr["pos"]) < 24.0:
+				var push := signf(pr["vel"].x) * 80.0
+				a.call("hit", pr["dmg"], push)
+				_burst(pr["pos"], Color("69eddb"), 6)
+				_sfx("hit")
+				camera.add_trauma(0.14)
+				hit = true
+				break
+		if hit or pr["life"] <= 0.0:
+			projectiles.remove_at(i)
+
+func _spawn_shockwave(at: Vector2, dir: float) -> void:
+	hazards.append({"pos": at, "vel": Vector2(dir * 165.0, 0.0), "delay": 0.0, "life": 1.8, "dmg": 18.0, "radius": 18.0})
+
+func _spawn_hazard(at: Vector2, _kind: String, delay: float, dmg: float) -> void:
+	hazards.append({"pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.25, "dmg": dmg, "radius": 28.0})
+
+func _update_hazards(dt: float) -> void:
+	for i in range(hazards.size() - 1, -1, -1):
+		var h: Dictionary = hazards[i]
+		h["delay"] = maxf(0.0, h["delay"] - dt)
+		h["life"] -= dt
+		h["pos"] += h["vel"] * dt
+		if h["delay"] <= 0.0 and player.global_position.distance_to(h["pos"]) < h["radius"]:
+			player.damage(h["dmg"])
+			camera.add_trauma(0.35)
+		if h["life"] <= 0.0:
+			hazards.remove_at(i)
+
+func _update_crystals(dt: float) -> void:
+	for c: Dictionary in pogo_crystals:
+		c["flash"] = maxf(0.0, c["flash"] - dt)
+
+func _on_enemy_defeated(token: String, at: Vector2) -> void:
+	flags["DEAD_" + token] = true
+	pending_echoes[token] = at
+	_burst(at, Color("7ef0db"), 14)
+
+func _on_boss_defeated(token: String, at: Vector2) -> void:
+	flags[token + "_DEFEATED"] = true
+	_burst(at, Color("b6f3e2"), 24)
+	camera.add_trauma(0.55)
+	_apply_world_gates()
+	_save_progress()
+	if token == "B06":
+		_show_modal("Broken Gate Secured", "Fold Guardian defeated. Aster routes reserve power to the diagnostic beacon.\nDistress signal sent — refuge holds until Orion arrives.")
+
+func _on_player_died() -> void:
+	camera.add_trauma(0.45)
+
+func _burst(at: Vector2, color: Color, count: int) -> void:
+	var gf := get_node_or_null("/root/GameFeel")
+	if gf != null:
+		gf.call("spawn_burst", self, at, color, count)
+
+func _sfx(kind: String) -> void:
+	var gf := get_node_or_null("/root/GameFeel")
+	if gf != null:
+		gf.call("play_sfx", kind)
+
+func _draw() -> void:
+	# Draw Sanctuary Benches
+	for id: String in BENCHES:
+		var p: Vector2 = LANDMARKS[id]["pos"]
+		draw_rect(Rect2(p + Vector2(-14, 4), Vector2(28, 6)), Color("738f99"))
+		draw_rect(Rect2(p + Vector2(-10, -2), Vector2(20, 6)), Color("56cdc4") if checkpoint == id else Color("496670"))
+	# Draw Pogo Crystals
+	for c: Dictionary in pogo_crystals:
+		var col := Color.WHITE if c["flash"] > 0.0 else Color("5ef2d6")
+		var p: Vector2 = c["pos"]
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -12), p + Vector2(9, 0), p + Vector2(0, 12), p + Vector2(-9, 0)]), col)
+	# Draw Pickups & Pending Echoes
+	for pk: Dictionary in pickups:
+		var p: Vector2 = pk["pos"]
+		draw_circle(p, 8.0, Color("f6d57a") if pk["kind"] == "weapon" else Color("6ef2d6"))
+	for tok: String in pending_echoes:
+		draw_circle(pending_echoes[tok], 7.0, Color("9cf8e8"))
+	# Draw Projectiles & Hazards
+	for pr: Dictionary in projectiles:
+		draw_circle(pr["pos"], 3.5, Color("aef9eb"))
+	for h: Dictionary in hazards:
+		var col := Color(0.95, 0.65, 0.25, 0.45) if h["delay"] > 0.0 else Color("ff5c6c")
+		draw_circle(h["pos"], h["radius"], col)
+
+func _build_ui() -> void:
+	hud = MetroidvaniaHUD.new()
+	add_child(hud)
+	hud.map_requested.connect(_toggle_map)
+	hud.pause_requested.connect(_toggle_pause)
+	hud.journal_requested.connect(func() -> void:
+		_show_modal("Expedition Log", "Region: %s\nCheckpoint: %s\nRewind: %s" % [current_region, checkpoint, "Unlocked [F]" if player.rewind_unlocked else "Locked"]))
+	hud.inventory_requested.connect(func() -> void:
+		_show_modal("Gear", "Equipped: %s\n[1] Expedition Rifle  [2] Scatter Repeater  [3] Aether Lance" % player.weapon_id))
+
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	add_child(layer)
+
+	_pause_panel = PanelContainer.new()
+	_pause_panel.position = Vector2(220, 120)
+	_pause_panel.size = Vector2(200, 120)
+	_pause_panel.hide()
+	var box := VBoxContainer.new()
+	for label_txt: String in ["Resume", "Title Screen"]:
+		var btn := Button.new()
+		btn.text = label_txt
+		btn.pressed.connect(func() -> void:
+			if label_txt == "Resume":
+				_toggle_pause()
+			else:
+				get_tree().paused = false
+				PlatformInput.release_actions()
+				get_tree().change_scene_to_file("res://ui/title.tscn"))
+		box.add_child(btn)
+	_pause_panel.add_child(box)
+	layer.add_child(_pause_panel)
+
+	_modal_panel = PanelContainer.new()
+	_modal_panel.position = Vector2(140, 100)
+	_modal_panel.size = Vector2(360, 150)
+	_modal_panel.hide()
+	var mbox := VBoxContainer.new()
+	_modal_label = Label.new()
+	_modal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mbox.add_child(_modal_label)
+	var close_btn := Button.new()
+	close_btn.text = "Continue"
+	close_btn.pressed.connect(func() -> void:
+		_modal_panel.hide()
+		get_tree().paused = false)
+	mbox.add_child(close_btn)
+	_modal_panel.add_child(mbox)
+	layer.add_child(_modal_panel)
+
+	_map_view = WorldMap.new()
+	_map_view.hide()
+	layer.add_child(_map_view)
+	add_child(load("res://ui/touch_controls.gd").new())
+
+func _show_modal(title: String, body: String) -> void:
+	_modal_label.text = title + "\n\n" + body
+	_modal_panel.show()
+	get_tree().paused = true
+
+func _toggle_pause() -> void:
+	var paused := not _pause_panel.visible
+	_pause_panel.visible = paused
+	get_tree().paused = paused
+
+func _toggle_map() -> void:
+	if _map_view.visible:
+		_map_view.hide()
+		get_tree().paused = false
+	else:
+		_map_view.show()
+		get_tree().paused = true
+
+func _save_progress() -> void:
+	if not persistence_enabled:
+		return
+	Save.write_state({
+		"schema_version": 2,
+		"checkpoint": checkpoint,
+		"flags": flags,
+		"discovered": discovered,
+		"day_seconds": day_seconds,
+		"hp": player.hp,
+		"max_hp": player.max_hp,
+		"energy": player.energy,
+		"weapon": player.weapon_id,
+	}, SAVE_PATH)
+
+func _load_progress() -> void:
+	var data := Save.read_state(SAVE_PATH)
+	if data.is_empty():
+		return
+	flags = data.get("flags", {})
+	discovered = data.get("discovered", {})
+	checkpoint = str(data.get("checkpoint", "TOW-MEM"))
+	day_seconds = float(data.get("day_seconds", 420.0))
+	player.max_hp = float(data.get("max_hp", 100.0))
+	player.hp = float(data.get("hp", player.max_hp))
+	player.energy = float(data.get("energy", 60.0))
+	player.equip(str(data.get("weapon", "RIF01")))

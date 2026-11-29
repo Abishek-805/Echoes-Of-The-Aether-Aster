@@ -11,6 +11,8 @@ var double_lunge: bool = false
 var lunge_chain: int = 0
 var hit_in_lunge: bool = false
 var token: String = "forager-1"
+var hurt_flash: float = 0.0
+var knockback_vx: float = 0.0
 func _ready() -> void:
     collision_layer = 4
     collision_mask = 1
@@ -37,6 +39,8 @@ func _physics_process(dt: float) -> void:
     if not is_instance_valid(target):
         return
     timer -= dt
+    hurt_flash = maxf(0.0, hurt_flash - dt)
+    knockback_vx = move_toward(knockback_vx, 0.0, 680.0 * dt)
     velocity.y = minf(650,velocity.y+900*dt)
     var distance: float = target.global_position.distance_to(global_position)
     match state:
@@ -50,11 +54,12 @@ func _physics_process(dt: float) -> void:
                 state = "patrol"
                 move_and_slide()
                 return
-            velocity.x = signf(target.global_position.x-global_position.x)*45
+            var dir := signf(target.global_position.x-global_position.x)
+            velocity.x = dir*45 if _has_ground_ahead(dir) else 0.0
             if distance < 85:
                 state = "tell"
                 timer = 0.65
-                committed = signf(target.global_position.x-global_position.x)
+                committed = dir
                 lunge_chain = 0
             elif distance > 230:
                 state = "patrol"
@@ -65,7 +70,7 @@ func _physics_process(dt: float) -> void:
                 timer = 0.28
                 hit_in_lunge = false
         "lunge":
-            velocity.x = committed*210
+            velocity.x = committed*210 if _has_ground_ahead(committed) else 0.0
             if distance < 28 and not hit_in_lunge and sees_target():
                 target.damage(contact_damage)
                 hit_in_lunge = true
@@ -82,11 +87,23 @@ func _physics_process(dt: float) -> void:
             velocity.x = 0
             if timer <= 0:
                 state = "patrol"
+    if absf(knockback_vx) > 4.0:
+        velocity.x += knockback_vx
     if is_instance_valid(art):
-        art.flip_h = velocity.x < 0
-        art.modulate = Color(1.5,1.5,0.8) if state=="tell" else Color.WHITE
+        if absf(velocity.x) > 1.0:
+            art.flip_h = velocity.x < 0
+        art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color(1.5,1.5,0.8) if state=="tell" else Color.WHITE)
     move_and_slide()
     queue_redraw()
+func _has_ground_ahead(dir: float) -> bool:
+    if is_zero_approx(dir) or not is_on_floor():
+        return true
+    var space := get_world_2d().direct_space_state
+    var origin := global_position + Vector2(dir * 16.0, 4.0)
+    var ray := PhysicsRayQueryParameters2D.create(origin, origin + Vector2(0.0, 22.0), 9)
+    ray.exclude = [get_rid()]
+    return not space.intersect_ray(ray).is_empty()
+
 func sees_target() -> bool:
     if not is_instance_valid(target):
         return false
@@ -94,10 +111,12 @@ func sees_target() -> bool:
     ray.exclude = [get_rid(), target.get_rid()]
     return get_world_2d().direct_space_state.intersect_ray(ray).is_empty()
 
-func hit(amount: float) -> void:
+func hit(amount: float, impulse_x: float = 0.0) -> void:
     if hp <= 0 or is_queued_for_deletion():
         return
     hp -= amount
+    hurt_flash = 0.14
+    knockback_vx = impulse_x
     if hp <= 0:
         defeated.emit(token, position)
         queue_free()

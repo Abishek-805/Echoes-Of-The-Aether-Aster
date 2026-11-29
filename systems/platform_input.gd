@@ -5,13 +5,13 @@ var touch_aim: Vector2 = Vector2.ZERO
 var touch_override: bool = false
 var new_run_requested: bool = false
 const BINDINGS_PATH := "user://aster_controls.cfg"
-const REBINDABLE: Array[String] = ["left", "right", "down", "jump", "dodge", "interact", "fire", "melee", "heal", "rewind", "map", "journal", "inventory", "first", "second", "third"]
+const REBINDABLE: Array[String] = ["left", "right", "up", "down", "jump", "dodge", "interact", "fire", "melee", "heal", "rewind", "map", "journal", "inventory", "first", "second", "third"]
 var default_keys: Dictionary = {}
 var keyboard_bindings: Dictionary = {}
 var controls_menu: CanvasLayer
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
-    var keys: Dictionary = {"left": KEY_A, "right": KEY_D, "jump": KEY_SPACE, "dodge": KEY_SHIFT, "interact": KEY_E, "first": KEY_1, "second": KEY_2, "third": KEY_3, "pause": KEY_ESCAPE, "map": KEY_M, "journal": KEY_J, "inventory": KEY_I, "heal": KEY_Q, "rewind": KEY_F, "down": KEY_S}
+    var keys: Dictionary = {"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S, "jump": KEY_SPACE, "dodge": KEY_SHIFT, "interact": KEY_E, "first": KEY_1, "second": KEY_2, "third": KEY_3, "pause": KEY_ESCAPE, "map": KEY_M, "journal": KEY_J, "inventory": KEY_I, "heal": KEY_Q, "rewind": KEY_F}
     for action: String in keys:
         InputMap.add_action(action, 0.22)
         var event := InputEventKey.new()
@@ -27,7 +27,7 @@ func _ready() -> void:
         var event := InputEventJoypadButton.new()
         event.button_index = pair[1]
         InputMap.action_add_event(pair[0], event)
-    for pair: Array in [["left", JOY_AXIS_LEFT_X, -1.0], ["right", JOY_AXIS_LEFT_X, 1.0], ["fire", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["aim_left", JOY_AXIS_RIGHT_X, -1.0], ["aim_right", JOY_AXIS_RIGHT_X, 1.0], ["aim_up", JOY_AXIS_RIGHT_Y, -1.0], ["aim_down", JOY_AXIS_RIGHT_Y, 1.0]]:
+    for pair: Array in [["left", JOY_AXIS_LEFT_X, -1.0], ["right", JOY_AXIS_LEFT_X, 1.0], ["up", JOY_AXIS_LEFT_Y, -1.0], ["down", JOY_AXIS_LEFT_Y, 1.0], ["fire", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["aim_left", JOY_AXIS_RIGHT_X, -1.0], ["aim_right", JOY_AXIS_RIGHT_X, 1.0], ["aim_up", JOY_AXIS_RIGHT_Y, -1.0], ["aim_down", JOY_AXIS_RIGHT_Y, 1.0]]:
         var event := InputEventJoypadMotion.new()
         event.axis = pair[1]
         event.axis_value = pair[2]

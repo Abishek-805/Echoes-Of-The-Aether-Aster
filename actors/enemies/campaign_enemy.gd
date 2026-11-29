@@ -255,9 +255,9 @@ func _update_visual() -> void:
 		art.modulate = Color(1.5, 1.5, 0.8) if state == "tell" else (Color("aff5dc") if state == "recover" else Color.WHITE)
 	queue_redraw()
 
-func hit(amount: float) -> void:
+func hit(amount: float, impulse_x: float = 0.0) -> void:
 	if archetype == "E05" and state in ["tell", "lunge"]:
 		return
 	if archetype in ["E02", "E06"] and state != "recover":
 		return
-	super.hit(amount)
+	super.hit(amount, impulse_x)

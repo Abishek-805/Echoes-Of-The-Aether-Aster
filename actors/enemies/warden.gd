@@ -55,7 +55,7 @@ func _physics_process(dt: float) -> void:
                 timer = 0.6
     move_and_slide()
     queue_redraw()
-func hit(amount: float) -> void:
+func hit(amount: float, _impulse_x: float = 0.0) -> void:
     if hp <= 0.0 or is_queued_for_deletion() or state != "recover":
         return
     hp = maxf(0, hp - amount)

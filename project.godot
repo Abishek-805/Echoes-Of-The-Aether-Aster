@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 PlatformInput="*res://systems/platform_input.gd"
+GameFeel="*res://systems/game_feel.gd"
 
 [display]
 
@@ -27,8 +28,8 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 
 [rendering]
-textures/vram_compression/import_etc2_astc=true
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

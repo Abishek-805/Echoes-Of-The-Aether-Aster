@@ -19,20 +19,20 @@ func _ready() -> void:
     title.add_theme_font_size_override("font_size",24)
     stack.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "Early production · full campaign graybox · placeholder art"
+    subtitle.text = "Continuous Metroidvania · Concept Art Tilesets · Hollow Knight / Silksong Combat"
     subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     subtitle.add_theme_font_size_override("font_size",12)
     stack.add_child(subtitle)
     var play := Button.new()
-    play.text = "Continue expedition" if not preload("res://systems/slice_save.gd").read_state("user://aster_campaign_v1.json").is_empty() else "Begin expedition"
+    play.text = "Continue expedition" if not preload("res://systems/slice_save.gd").read_state("user://aster_continuous_v2.json").is_empty() else "Begin expedition"
     play.custom_minimum_size.y = 42
-    play.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://world/campaign.tscn"))
+    play.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://world/continuous_world.tscn"))
     stack.add_child(play)
     var fresh := Button.new()
     fresh.text = "New expedition"
     fresh.pressed.connect(func() -> void:
         PlatformInput.new_run_requested = true
-        get_tree().change_scene_to_file("res://world/campaign.tscn"))
+        get_tree().change_scene_to_file("res://world/continuous_world.tscn"))
     stack.add_child(fresh)
     var touch := CheckButton.new()
     touch.text = "Show touch controls (desktop preview)"

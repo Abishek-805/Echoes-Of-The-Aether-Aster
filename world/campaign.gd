@@ -1412,8 +1412,10 @@ func open_inventory() -> void:
             open_inventory(),not can_craft(id))
     choice("Return",close_panel)
 func apply_upgrades(reset_weapon: bool = true) -> void:
-    if reset_weapon:
-        player.equip(player.weapon_id)
+    var remaining_shot_delay: float = player.shot_timer
+    player.equip(player.weapon_id)
+    if not reset_weapon:
+        player.shot_timer = remaining_shot_delay
     player.capacity = 120 if state.upgrades.has("BP05") else 100
     player.damage_multiplier = 0.9 if state.upgrades.has("BP02") else 1.0
     player.rewind_cost = 22 if state.upgrades.has("BP06") else 25

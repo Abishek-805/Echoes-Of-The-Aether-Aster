@@ -16,6 +16,13 @@ func run_checks() -> void:
 	game.state.collected.BP01 = true
 	check(game.craft_upgrade("BP01"))
 	check(game.state.materials.alloy == 4)
+	var cooling: float = game.player.weapon_cooling
+	game.player.shot_timer = 0.1
+	game.player.heat = 65
+	game.apply_upgrades(false)
+	game.apply_upgrades(false)
+	check(is_equal_approx(game.player.weapon_cooling,cooling))
+	check(game.player.heat == 65 and is_equal_approx(game.player.shot_timer,0.1))
 	check(not game.craft_upgrade("BP01") and game.state.materials.alloy == 4)
 	game.state.collected.BP02 = true
 	check(not game.craft_upgrade("BP02"))

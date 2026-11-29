@@ -669,6 +669,8 @@ func inspect_nearby_landmark() -> bool:
             continue
         if str(landmark.story).strip_edges().is_empty():
             continue
+        if player.position.x > 390 and state.flags.get("LANDMARK_SEEN_"+str(landmark.id).to_upper(),false):
+            continue
         var distance: float = player.position.distance_to(landmark.at)
         if distance < nearest:
             nearest = distance

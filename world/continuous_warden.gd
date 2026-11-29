@@ -11,7 +11,6 @@ var status: Label
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	game.solid(Rect2(7600,300,1200,100))
-	game.solid(Rect2(8800,-180,32,600))
 	entrance = game.solid(Rect2(7620,-180,20,480))
 	exit_gate = game.solid(Rect2(8340,-180,20,480))
 	status = Label.new()

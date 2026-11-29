@@ -27,7 +27,14 @@ const POINTS := {
 	"SLU-BRIDGE": [Vector2(6700,282), "Main Sluice Bridge"],
 	"SLU-REST": [Vector2(7480,282), "Warden Rest"],
 	"SLU-COURT": [Vector2(7960,282), "Warden Court"],
-	"ROT-APPROACH": [Vector2(8520,282), "Rootspan Approach"]}
+	"ROT-APPROACH": [Vector2(8520,282), "Rootspan Approach"],
+	"ROT-BRIDGE": [Vector2(8900,282), "Root Bridge"],
+	"ROT-CANOPY": [Vector2(9400,218), "Great Root Canopy"],
+	"ROT-GARDEN": [Vector2(10000,282), "Forgotten Water Garden"],
+	"ROT-EAST": [Vector2(10300,282), "Foundry Footbridge"],
+	"REL-WORK": [Vector2(10500,250), "Workshop"],
+	"REL-RELAY": [Vector2(11000,250), "Service Relay"],
+	"REL-DRAIN": [Vector2(11800,250), "Archive Service Road"]}
 var warp_occurred: bool = false
 var surface_cut: StaticBody2D
 var player: CharacterBody2D
@@ -86,7 +93,7 @@ func _ready() -> void:
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "eldara-opening")
-	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 8768, 550))
+	player.set_meta("rewind_safe_bounds", Rect2(16, -140, 11968, 550))
 	add_child(player)
 	player.position = POINTS[checkpoint][0]
 	player.spawn = player.position
@@ -95,7 +102,7 @@ func _ready() -> void:
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
 	camera.limit_left = 0
-	camera.limit_right = 8800
+	camera.limit_right = 12000
 	camera.limit_top = -100
 	camera.limit_bottom = 420
 	camera.drag_horizontal_enabled = true
@@ -112,6 +119,9 @@ func _ready() -> void:
 	warden_arena = load("res://world/continuous_warden.gd").new()
 	warden_arena.game = self
 	add_child(warden_arena)
+	var rootspan = load("res://world/continuous_rootspan.gd").new()
+	rootspan.game = self
+	add_child(rootspan)
 	echo_marker = Label.new()
 	echo_marker.text = "E: capture and safely release Echo"
 	echo_marker.add_theme_font_size_override("font_size", 11)
@@ -232,7 +242,7 @@ func _process(dt: float) -> void:
 			flow_restored = true
 			apply_flow()
 			save_progress()
-		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL", "CAM-SHELTER", "SLU-REST"]:
+		for id: String in ["TOW-MEM", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL", "CAM-SHELTER", "SLU-REST", "REL-WORK"]:
 			if player.position.distance_to(POINTS[id][0]) < 65:
 				checkpoint = id
 				player.spawn = POINTS[id][0]
@@ -242,6 +252,8 @@ func _process(dt: float) -> void:
 	var region := "Survey Camp" if player.position.x > 4650 else ("Hunter's Reach" if player.position.x > 3200 else ("Outer Wilds" if player.position.x > 1050 else "Guild Town"))
 	if player.position.x > 5800:
 		region = "Echo Sluice · Rootspan approach" if player.position.x > 7040 else "Echo Sluice"
+	if player.position.x > 8800:
+		region = "Reliquary Works" if player.position.x > 10400 else "Rootspan"
 	hud.text = "Continuous terrain pilot · %s\nE: nearby rest/valve · M: discovered landmarks · %s" % [region, "Warp cut the surface passage; sanctuary trail remains open" if warp_occurred else ("Flow restored: bridge + shortcut open" if flow_restored else "Find the service bypass valve")]
 
 func apply_flow() -> void:

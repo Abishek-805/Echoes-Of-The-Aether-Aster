@@ -41,6 +41,12 @@ func run_checks() -> void:
 	boss._physics_process(0.02)
 	check(boss.state == "slam", "Second slam did not follow its tell")
 	check(shockwaves == 4, "Second slam should create two directional shockwaves")
+	var defeats: Array[int] = [0]
+	boss.defeated.connect(func(_token: String, _at: Vector2) -> void: defeats[0] += 1)
+	boss.state = "recover"
+	boss.hit(1000)
+	boss.hit(1000)
+	check(defeats[0] == 1, "Multiple lethal hits in one frame must emit one boss defeat")
 	print("BOSS_BEHAVIOR_CONTRACT failures=", failures, " shockwaves=", shockwaves)
 	quit(1 if failures else 0)
 

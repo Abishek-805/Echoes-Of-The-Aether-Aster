@@ -8,7 +8,7 @@ static func number(value: Variant, low: float, high: float) -> bool:
 static func bool_map(value: Variant) -> bool:
 	if not value is Dictionary: return false
 	for key: Variant in value:
-		if not key is String or key.is_empty() or not value[key] is bool: return false
+		if not (key is String or key is StringName) or str(key).is_empty() or not value[key] is bool: return false
 	return true
 
 static func validate(data: Dictionary, checkpoint_ids: Array) -> bool:
@@ -17,7 +17,7 @@ static func validate(data: Dictionary, checkpoint_ids: Array) -> bool:
 		for required in ["checkpoint", "flags", "hp", "max_hp", "energy"]:
 			if not data.has(required): return false
 	if not data.get("checkpoint") is String or not checkpoint_ids.has(data.checkpoint): return false
-	for key in ["flags", "discovered", "explored_cells"]:
+	for key in ["flags", "discovered", "explored_cells", "released_echoes"]:
 		if not bool_map(data.get(key, {})): return false
 	var max_hp: Variant = data.get("max_hp", 100.0)
 	var capacity: Variant = data.get("capacity", 100.0)

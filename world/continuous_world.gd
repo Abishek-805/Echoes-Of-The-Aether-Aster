@@ -383,6 +383,8 @@ func _process(dt: float) -> void:
 		player.equip("WPN01")
 	elif Input.is_action_just_pressed("third") and flags.get("OWN_WPN02", false):
 		player.equip("WPN02")
+	elif Input.is_action_just_pressed("fourth") and flags.get("OWN_WPN03", false):
+		player.equip("WPN03")
 
 	if not get_tree().paused:
 		day_seconds = fmod(day_seconds + dt * 4.0, 1440.0)
@@ -914,10 +916,18 @@ func _save_progress() -> void:
 		"energy": player.energy,
 		"rewind_cooldown": player.rewind.cooldown,
 		"weapon": player.weapon_id,
+		"capacity": player.capacity,
+		"weapon_states": _weapon_snapshot(),
+		"released_echoes": player.released,
 	}, save_path, _valid_save)
 
 func _valid_save(data: Dictionary) -> bool:
 	return SaveValidator.validate(data, BENCHES)
+
+func _weapon_snapshot() -> Dictionary:
+	var states: Dictionary = player.weapon_states.duplicate(true)
+	states[player.weapon_id] = {"heat":player.heat,"locked":player.overheated,"since":player.since_shot,"cooling":player.weapon_cooling}
+	return states
 
 func _load_progress() -> void:
 	var data := Save.read_state(save_path, _valid_save)
@@ -942,5 +952,13 @@ func _load_progress() -> void:
 	player.hp = float(data.get("hp", player.max_hp))
 	player.heal_charges = int(data.get("heal_charges", 3))
 	player.energy = float(data.get("energy", 60.0))
+	player.capacity = float(data.get("capacity",100.0))
 	player.rewind.cooldown = float(data.get("rewind_cooldown", 0.0))
 	player.equip(str(data.get("weapon", "RIF01")))
+	player.weapon_states = data.get("weapon_states",{}).duplicate(true)
+	var active_heat: Dictionary = player.weapon_states.get(player.weapon_id,{})
+	if not active_heat.is_empty():
+		player.heat = active_heat.get("heat",0.0)
+		player.overheated = active_heat.get("locked",false)
+		player.since_shot = active_heat.get("since",10.0)
+	player.released = data.get("released_echoes",{}).duplicate(true)

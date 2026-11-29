@@ -5,12 +5,19 @@ var touch_aim: Vector2 = Vector2.ZERO
 var touch_override: bool = false
 var new_run_requested: bool = false
 const BINDINGS_PATH := "user://aster_controls.cfg"
-const REBINDABLE: Array[String] = ["left", "right", "up", "down", "jump", "dodge", "interact", "fire", "melee", "heal", "rewind", "map", "journal", "inventory", "first", "second", "third"]
+const REBINDABLE: Array[String] = ["left", "right", "up", "down", "jump", "dodge", "interact", "fire", "melee", "heal", "rewind", "map", "journal", "inventory", "first", "second", "third", "fourth"]
 var default_keys: Dictionary = {}
 var keyboard_bindings: Dictionary = {}
 var controls_menu: CanvasLayer
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
+    InputMap.add_action("fourth",0.22)
+    var fourth_key := InputEventKey.new()
+    fourth_key.physical_keycode = KEY_4
+    InputMap.action_add_event("fourth",fourth_key)
+    var fourth_pad := InputEventJoypadButton.new()
+    fourth_pad.button_index = JOY_BUTTON_DPAD_DOWN
+    InputMap.action_add_event("fourth",fourth_pad)
     var keys: Dictionary = {"left": KEY_A, "right": KEY_D, "up": KEY_W, "down": KEY_S, "jump": KEY_SPACE, "dodge": KEY_SHIFT, "interact": KEY_E, "first": KEY_1, "second": KEY_2, "third": KEY_3, "pause": KEY_ESCAPE, "map": KEY_M, "journal": KEY_J, "inventory": KEY_I, "heal": KEY_Q, "rewind": KEY_F}
     for action: String in keys:
         InputMap.add_action(action, 0.22)

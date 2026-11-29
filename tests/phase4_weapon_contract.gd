@@ -32,6 +32,18 @@ func run_checks() -> void:
 	world._load_progress()
 	if world.player.weapon_id != "WPN03" or world.player.heat != 83 or not world.player.overheated: failures += 1
 	if not world.player.released.get("TEST_ECHO",false): failures += 1
+	world._open_inventory()
+	var choices := 0
+	for button: Node in world._modal_panel.get_child(0).get_children():
+		if button.has_meta("gear_choice"):
+			choices += 1
+	if choices != 2: failures += 1
+	world._open_inventory()
+	choices = 0
+	for button: Node in world._modal_panel.get_child(0).get_children():
+		if button.has_meta("gear_choice"): choices += 1
+	if choices != 2: failures += 1
+	paused = false
 	world.player.equip("RIF01")
 	if world.player.heat != 46: failures += 1
 	world.queue_free()

@@ -13,6 +13,7 @@ const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
 const Boss = preload("res://actors/enemies/campaign_boss.gd")
 const Save = preload("res://systems/slice_save.gd")
 const SaveValidator = preload("res://systems/continuous_save_validator.gd")
+var story_router = preload("res://systems/continuous_story_router.gd").new()
 const WorldMap = preload("res://ui/explored_terrain_map.gd")
 const RegionsExt = preload("res://world/continuous_regions_ext.gd")
 
@@ -168,21 +169,9 @@ func _build_world_geometry() -> void:
 	# Left world boundary (right boundary is at X=18400 in continuous_regions_ext.gd)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(-32, -480, 32, 1980), 0)
 
-	# 1. Guild Town (0..1120) + Artificer elevated loop
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(0, 304, 1760, 512), 0)
-	for step: int in range(4):
-		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(700 + step * 80, 272 - step * 32), 64, 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(1020, 176), 448, 0)
-	_maintenance_gate = _make_gate(Rect2(1180, 112, 16, 64), Color("70d8c8"))
-
-	# 2. Outer Wilds (1120..3200): Brook gap with lower recovery floor + bridge
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 368, 320, 448), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 336, 48, 32), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(2032, 336, 48, 32), 0)
-	_brook_bridge = _make_gate(Rect2(1760, 304, 320, 16), Color("8b6b4a"))
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(2080, 304, 1120, 512), 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2336, 240), 96, 0)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2384, 192), 96, 0)
+	var opening: Dictionary = preload("res://world/authored/opening_builder.gd").build(self)
+	_maintenance_gate = opening.maintenance_gate
+	_brook_bridge = opening.brook_bridge
 
 	# 3. Hunter's Reach & Skyhunt Tower (3200..4640)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 1440, 512), 0)
@@ -371,6 +360,10 @@ func _spawn_world_enemies() -> void:
 		actors.append(guardian)
 
 func _process(dt: float) -> void:
+	if is_instance_valid(story_sequence) and story_sequence.busy:
+		return
+	if not get_tree().paused and story_router.try_play(self,true):
+		return
 	if Input.is_action_just_pressed("pause"):
 		_toggle_pause()
 	if Input.is_action_just_pressed("map"):
@@ -433,9 +426,9 @@ func _landmark_pos(id: String) -> Vector2:
 	return LANDMARKS["TOW-MEM"]["pos"]
 
 func _update_prompt() -> void:
-	var msg := ""
+	var msg: String = story_router.prompt(player.global_position,flags) if stories_enabled else ""
 	for id: String in BENCHES:
-		if player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
+		if msg.is_empty() and player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
 			msg = "[E] Rest at Sanctuary Bench"
 			break
 	if msg.is_empty():
@@ -470,6 +463,8 @@ func _pickup_is_nearer() -> bool:
 	return false
 
 func _interact() -> void:
+	if story_router.try_play(self,false):
+		return
 	for id: String in BENCHES:
 		if player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
 			checkpoint = id
@@ -802,8 +797,7 @@ func _build_ui() -> void:
 	hud.pause_requested.connect(_toggle_pause)
 	hud.journal_requested.connect(func() -> void:
 		_show_modal("Expedition Log", "Region: %s\nCheckpoint: %s\nRewind: %s" % [current_region, checkpoint, "Unlocked [F]" if player.rewind_unlocked else "Locked"]))
-	hud.inventory_requested.connect(func() -> void:
-		_show_modal("Gear", "Equipped: %s\n[1] Expedition Rifle  [2] Scatter Repeater  [3] Aether Lance" % player.weapon_id))
+	hud.inventory_requested.connect(_open_inventory)
 
 	var layer := CanvasLayer.new()
 	layer.layer = 9
@@ -874,9 +868,31 @@ func play_story(scene_id: String) -> bool:
 	return story_sequence.play(scene_id)
 
 func _show_modal(title: String, body: String) -> void:
+	for child: Node in _modal_panel.get_child(0).get_children():
+		if child.has_meta("gear_choice"):
+			child.get_parent().remove_child(child)
+			child.queue_free()
 	_modal_label.text = title + "\n\n" + body
 	_modal_panel.show()
 	get_tree().paused = true
+
+func _open_inventory() -> void:
+	_show_modal("Gear", "Choose an owned primary. Each weapon retains its heat.")
+	var first: Button
+	for id: String in ["RIF01","WPN01","WPN02","WPN03"]:
+		if id != "RIF01" and not flags.get("OWN_"+id,false):
+			continue
+		var button := Button.new()
+		button.text = id + (" · equipped" if player.weapon_id == id else "")
+		button.set_meta("gear_choice",true)
+		var selected: String = id
+		button.pressed.connect(func() -> void:
+			player.equip(selected)
+			_save_progress()
+			_open_inventory())
+		_modal_panel.get_child(0).add_child(button)
+		if first == null: first = button
+	if first != null: first.grab_focus()
 
 func _toggle_pause() -> void:
 	var paused := not _pause_panel.visible

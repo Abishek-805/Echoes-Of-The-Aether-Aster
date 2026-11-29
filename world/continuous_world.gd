@@ -12,10 +12,12 @@ const MetroidvaniaHUD = preload("res://ui/metroidvania_hud.gd")
 const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
 const Boss = preload("res://actors/enemies/campaign_boss.gd")
 const Save = preload("res://systems/slice_save.gd")
+const SaveValidator = preload("res://systems/continuous_save_validator.gd")
 const WorldMap = preload("res://ui/explored_terrain_map.gd")
 const RegionsExt = preload("res://world/continuous_regions_ext.gd")
 
 const SAVE_PATH := "user://aster_continuous_v2.json"
+var save_path: String = SAVE_PATH
 const WORLD_TILESET := preload("res://art/tiles/world_tileset.tres")
 const ONEWAY_TILESET := preload("res://art/tiles/oneway_tileset.tres")
 const DECOR_TILESET := preload("res://art/tiles/decor_tileset.tres")
@@ -118,7 +120,7 @@ func _ready() -> void:
 	add_child(decor_tiles)
 
 	if persistence_enabled and not PlatformInput.new_run_requested:
-		var pre := Save.read_state(SAVE_PATH)
+		var pre := Save.read_state(save_path, _valid_save)
 		if not pre.is_empty():
 			flags = pre.get("flags", {})
 	_build_world_geometry()
@@ -159,6 +161,8 @@ func _ready() -> void:
 	_spawn_world_pickups()
 	_spawn_world_enemies()
 	_build_ui()
+	if checkpoint == "TOW-MEM":
+		play_story("CIN01_TOWN")
 
 func _build_world_geometry() -> void:
 	# Left world boundary (right boundary is at X=18400 in continuous_regions_ext.gd)
@@ -429,7 +433,7 @@ func _landmark_pos(id: String) -> Vector2:
 func _update_prompt() -> void:
 	var msg := ""
 	for id: String in BENCHES:
-		if player.position.distance_to(_landmark_pos(id)) < 44.0:
+		if player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
 			msg = "[E] Rest at Sanctuary Bench"
 			break
 	if msg.is_empty():
@@ -453,9 +457,19 @@ func _update_prompt() -> void:
 		msg = "[E] Inspect Broken Gate & Route Beacon Power"
 	hud.set_prompt(msg)
 
+func _pickup_is_nearer() -> bool:
+	var bench_distance := 44.0
+	for id: String in BENCHES:
+		bench_distance = minf(bench_distance,player.position.distance_to(_landmark_pos(id)))
+	for pickup: Dictionary in pickups:
+		var distance: float = player.position.distance_to(pickup.pos)
+		if distance < 36.0 and distance <= bench_distance:
+			return true
+	return false
+
 func _interact() -> void:
 	for id: String in BENCHES:
-		if player.position.distance_to(_landmark_pos(id)) < 44.0:
+		if player.position.distance_to(_landmark_pos(id)) < 44.0 and not _pickup_is_nearer():
 			checkpoint = id
 			player.spawn = _landmark_pos(id)
 			player.hp = player.max_hp
@@ -528,7 +542,7 @@ func _collect_pickup(p: Dictionary) -> void:
 			player.rewind_unlocked = true
 			_sfx("rewind")
 			hud.show_zone("Echo Rewind Acquired [F]")
-			play_story("S09")
+			play_story("ECHO_REWIND")
 	_save_progress()
 
 func _apply_world_gates() -> void:
@@ -900,10 +914,13 @@ func _save_progress() -> void:
 		"energy": player.energy,
 		"rewind_cooldown": player.rewind.cooldown,
 		"weapon": player.weapon_id,
-	}, SAVE_PATH)
+	}, save_path, _valid_save)
+
+func _valid_save(data: Dictionary) -> bool:
+	return SaveValidator.validate(data, BENCHES)
 
 func _load_progress() -> void:
-	var data := Save.read_state(SAVE_PATH)
+	var data := Save.read_state(save_path, _valid_save)
 	if data.is_empty():
 		return
 	flags = data.get("flags", {})

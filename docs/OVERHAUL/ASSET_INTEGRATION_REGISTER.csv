@@ -1,0 +1,8 @@
+source,license,original_file,runtime_file,location
+Legacy-Fantasy - High Forest 2.3,CraftPix Free (Concept art/License.txt),Concept art/Legacy-Fantasy - High Forest 2.3/Assets/Tiles.png,art/tiles/world_tileset.tres,world/continuous_world.gd
+GandalfHardcore Platformer Assets,Free (Concept art/GandalfHardcore*),Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles1.png,art/tiles/world_tileset.tres,world/continuous_world.gd
+GandalfHardcore Platformer Assets,Free,Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles2.png,art/tiles/world_tileset.tres,world/continuous_world.gd
+MountainDuskGodot,Bundled in Concept art,Concept art/MountainDuskGodot/MountainsLayers/*.png,art/backgrounds/*.png,world/biome_backdrop.gd
+Garden's Forest,Bundled in Concept art,Concept art/Garden's Forest/frontleaves.png,Concept art/Garden's Forest/frontleaves.png,world/biome_backdrop.gd
+GandalfHardcore Platformer Assets,Free,Concept art/GandalfHardcore FREE Platformer Assets/Tree1.png;Tree2.png;Birch1.png;Large Pine Tree.png;Small Tent.png;Large Tent.png;Angel Statue.png;birds1.png,Direct load,world/continuous_world.gd
+Aster Runtime Sheets,Project original,art/source/aster_*.px.js,art/runtime/aster_*.png (7 sheets),actors/player/player.gd

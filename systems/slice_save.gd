@@ -7,11 +7,18 @@ static func write_state(data: Dictionary, path: String = PATH) -> Error:
     file.store_string(JSON.stringify({"version": 1, "state": data}))
     file.flush()
     file.close()
-    if FileAccess.file_exists(path):
+    if FileAccess.file_exists(path) and _is_valid_save(path):
         var backup_error: Error = DirAccess.copy_absolute(path, path + ".backup")
         if backup_error != OK:
             return backup_error
     return DirAccess.rename_absolute(path + ".tmp", path)
+
+static func _is_valid_save(path: String) -> bool:
+    var parser := JSON.new()
+    if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+        return false
+    var data: Variant = parser.data
+    return data is Dictionary and data.get("version") == 1 and data.get("state") is Dictionary
 static func read_state(path: String = PATH) -> Dictionary:
     var candidates: Array[Dictionary] = read_candidates(path)
     return candidates[0] if not candidates.is_empty() else {}

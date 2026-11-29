@@ -13,6 +13,7 @@ const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
 const Boss = preload("res://actors/enemies/campaign_boss.gd")
 const Save = preload("res://systems/slice_save.gd")
 const WorldMap = preload("res://ui/continuous_world_map.gd")
+const RegionsExt = preload("res://world/continuous_regions_ext.gd")
 
 const SAVE_PATH := "user://aster_continuous_v2.json"
 const WORLD_TILESET := preload("res://art/tiles/world_tileset.tres")
@@ -37,9 +38,9 @@ const LANDMARKS := {
 	"SLU-COURT":    {"pos": Vector2(7760, 542),  "name": "Warden Court",           "region": "Echo Sluice"},
 	"ROT-CANOPY":   {"pos": Vector2(9050, 220),  "name": "Great Root Canopy",      "region": "Rootspan"},
 	"ROT-GARDEN":   {"pos": Vector2(9960, 282),  "name": "Forgotten Water Garden", "region": "Rootspan"},
-	"REL-WORK":     {"pos": Vector2(10900, 282), "name": "Relic Workshop",         "region": "Relic Archive"},
-	"GAT-APPROACH": {"pos": Vector2(11600, 282), "name": "Gate Approach",          "region": "Broken Gate"},
-	"GAT-CORE":     {"pos": Vector2(12200, 282), "name": "Broken Gate Core",       "region": "Broken Gate"},
+	"REL-WORK":     {"pos": Vector2(10900, 282), "name": "Relic Workshop",         "region": "Reliquary Works"},
+	"GAT-APPROACH": {"pos": Vector2(17400, 282), "name": "Gate Approach",          "region": "Final Approach"},
+	"GAT-CORE":     {"pos": Vector2(17900, 282), "name": "Broken Gate Core",       "region": "Warp-Broken Gate"},
 }
 
 const BENCHES := ["TOW-MEM", "OUT-AQUA", "CAM-SHELTER", "SLU-REST", "ROT-GARDEN", "GAT-APPROACH"]
@@ -63,9 +64,13 @@ var persistence_enabled: bool = true
 var actors: Array[CharacterBody2D] = []
 var pogo_crystals: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
+var crates: Array[Dictionary] = []
+var wildlife_birds: Array[Dictionary] = []
+var release_beams: Array[Dictionary] = []
 var pending_echoes: Dictionary = {}
 var hazards: Array[Dictionary] = []
 var projectiles: Array[Dictionary] = []
+var v4_atlas: Dictionary = {}
 
 var _brook_bridge: StaticBody2D
 var _maintenance_gate: StaticBody2D
@@ -109,16 +114,16 @@ func _ready() -> void:
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "nalora-continuous")
-	player.set_meta("rewind_safe_bounds", Rect2(16.0, -160.0, 12768.0, 860.0))
+	player.set_meta("rewind_safe_bounds", Rect2(16.0, -160.0, 18368.0, 860.0))
 	player.set_meta("fall_limit_y", 720.0)
 	add_child(player)
 
 	camera = FollowCamera.new()
 	camera.target = player
 	camera.limit_left = 0
-	camera.limit_right = 12800
+	camera.limit_right = 18400
 	camera.limit_top = -140
-	camera.limit_bottom = 680
+	camera.limit_bottom = 780
 	player.add_child(camera)
 	camera.make_current()
 
@@ -148,23 +153,23 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(12800, -160, 32, 880), 2)
 
 	# 1. Guild Town (0..1120) + Artificer elevated loop
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(0, 304, 1760, 128), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(0, 304, 1760, 512), 0)
 	for step: int in range(4):
 		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(700 + step * 80, 272 - step * 32), 64, 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(1020, 176), 448, 0)
 	_maintenance_gate = _make_gate(Rect2(1180, 112, 16, 64), Color("70d8c8"))
 
 	# 2. Outer Wilds (1120..3200): Brook gap with lower recovery floor + bridge
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 368, 320, 64), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 368, 320, 448), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(1760, 336, 48, 32), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(2032, 336, 48, 32), 0)
 	_brook_bridge = _make_gate(Rect2(1760, 304, 320, 16), Color("8b6b4a"))
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(2080, 304, 1120, 128), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(2080, 304, 1120, 512), 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2336, 240), 96, 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2384, 192), 96, 0)
 
 	# 3. Hunter's Reach & Skyhunt Tower (3200..4640)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 1440, 128), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 1440, 512), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
@@ -176,32 +181,33 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0)
 
 	# 4. Survey Camp (4640..5760)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(4640, 304, 1024, 128), 0)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4640, 304, 1024, 512), 0)
 
-	# 5. Echo Sluice Cavern Descent (5664..8160, drops to y=560)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(5600, 432, 64, 240), 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 368), 96, 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5792, 432), 96, 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 496), 96, 1)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(5664, 560, 896, 128), 1)
+	# 5. Echo Sluice Cavern Descent (5664..8160, drops to y=560) — subterranean stone
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(5600, 432, 64, 384), 1, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 368), 96, 1, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5792, 432), 96, 1, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5680, 496), 96, 1, true)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(5664, 560, 896, 256), 1, true)
 	# Sluice Chasm (x=6560..6920)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(6560, 640, 360, 64), 1)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(6560, 640, 360, 176), 1, true)
 	_sluice_bridge = _make_gate(Rect2(6560, 560, 360, 16), Color("5dc6b4"))
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(6920, 560, 1240, 128), 1)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(6920, 560, 1240, 256), 1, true)
 	_warden_gate = _make_gate(Rect2(7960, 464, 20, 96), Color("70d8c8"))
 
 	# 6. Rootspan Ascent & Canopy (8160..10560)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 496), 96, 1)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8224, 432), 96, 1)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 496), 96, 1, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8224, 432), 96, 1, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8128, 368), 96, 1)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(8256, 304, 2304, 128), 1)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(8256, 304, 2304, 512), 1)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 240), 160, 1)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9088, 208), 160, 1)
 
-	# 7. Relic Archive & Broken Gate (10560..12800)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 2240, 128), 2)
+	# 7. Reliquary Works & Fold Shutter (10560..11200) -> Extended Regions (11200..18400)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 640, 512), 2, true)
 	_fold_shutter = _make_gate(Rect2(10960, 176, 16, 128), Color("73e4d2"))
 	_fold_shutter.collision_layer = 16
+	RegionsExt.build_extended_terrain(solid_tiles, oneway_tiles, pogo_crystals)
 
 func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -221,18 +227,47 @@ func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	return body
 
 func _build_props_and_crystals() -> void:
-	# Place Concept art trees & buildings along surface regions
-	var tree_tex_path := "res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/Tree-Assets.png"
-	if ResourceLoader.exists(tree_tex_path):
-		var tree_tex: Texture2D = load(tree_tex_path)
-		for tx: float in [240.0, 920.0, 1440.0, 2240.0, 2740.0, 3320.0, 4740.0, 8640.0, 9760.0]:
+	var prop_base := "res://Concept art/GandalfHardcore FREE Platformer Assets/"
+	var prop_specs := [
+		["Angel Statue.png", 120.0, 272.0],
+		["Large Tent.png", 440.0, 240.0],
+		["Tree1.png", 260.0, 200.0],
+		["Birch1.png", 640.0, 248.0],
+		["Small Tent.png", 1260.0, 272.0],
+		["Large Pine Tree.png", 1480.0, 216.0],
+		["Tree2.png", 2240.0, 200.0],
+		["Birch1.png", 2740.0, 248.0],
+		["Large Pine Tree.png", 3320.0, 216.0],
+		["Large Tent.png", 4820.0, 240.0],
+		["Small Tent.png", 5120.0, 272.0],
+		["Tree1.png", 8640.0, 200.0],
+		["Tree2.png", 9760.0, 200.0],
+	]
+	for spec: Array in prop_specs:
+		var path: String = prop_base + str(spec[0])
+		if ResourceLoader.exists(path):
 			var spr := Sprite2D.new()
-			spr.texture = tree_tex
-			spr.region_enabled = true
-			spr.region_rect = Rect2(0, 0, 112, 160)
-			spr.position = Vector2(tx, 224)
+			spr.texture = load(path)
+			spr.position = Vector2(float(spec[1]), float(spec[2]))
 			spr.z_index = -3
 			add_child(spr)
+
+	# Ambient wildlife birds that scatter when Aster approaches
+	var bird_tex_path := prop_base + "birds1.png"
+	var bird_tex: Texture2D = load(bird_tex_path) if ResourceLoader.exists(bird_tex_path) else null
+	for bx: float in [290.0, 560.0, 1340.0, 2180.0, 3280.0, 4940.0, 8560.0]:
+		var bspr := Sprite2D.new()
+		if bird_tex != null:
+			bspr.texture = bird_tex
+		bspr.position = Vector2(bx, 294.0)
+		bspr.z_index = 2
+		add_child(bspr)
+		wildlife_birds.append({"node": bspr, "home": Vector2(bx, 294.0), "scared": false, "vel": Vector2.ZERO})
+
+	# Destructible Aether Crates (give +8 EE on break)
+	for cx: float in [860.0, 1620.0, 2680.0, 3460.0, 6240.0, 8820.0]:
+		var cy := 546.0 if cx > 6000.0 and cx < 8000.0 else 290.0
+		crates.append({"pos": Vector2(cx, cy), "hp": 2})
 
 	# Pogo crystals over Brook Crossing, Sluice Chasm, and Rootspan Canopy
 	for cp: Vector2 in [
@@ -292,13 +327,15 @@ func _spawn_world_enemies() -> void:
 		add_child(warden)
 		actors.append(warden)
 
+	RegionsExt.spawn_extended_bosses(self, player, flags, actors, _spawn_hazard, _on_boss_defeated)
+
 	if not flags.get("B06_DEFEATED", false):
 		var guardian := Boss.new()
 		guardian.boss_id = "B06"
 		guardian.token = "B06"
 		guardian.hp = 420.0
 		guardian.max_health = 420.0
-		guardian.position = Vector2(12240, 260)
+		guardian.position = Vector2(17940, 260)
 		guardian.target = player
 		guardian.process_mode = Node.PROCESS_MODE_PAUSABLE
 		guardian.marked_attack.connect(_spawn_hazard)
@@ -329,6 +366,8 @@ func _process(dt: float) -> void:
 			tint.color = Color(0.45, 0.52, 0.72).lerp(Color.WHITE, daylight)
 		backdrop.update_for_position(player.position.x, player.position.y, dt)
 		_update_discovery()
+		_update_wildlife(dt)
+		_update_beams(dt)
 		_update_projectiles(dt)
 		_update_hazards(dt)
 		_update_crystals(dt)
@@ -337,14 +376,15 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _update_discovery() -> void:
-	for id: String in LANDMARKS:
-		var lm: Dictionary = LANDMARKS[id]
-		if player.position.distance_to(lm["pos"]) < 130.0:
-			if not discovered.has(id):
-				discovered[id] = true
-			if lm["region"] != current_region:
-				current_region = lm["region"]
-				hud.show_zone(current_region)
+	for lm_dict: Dictionary in [LANDMARKS, RegionsExt.EXTRA_LANDMARKS]:
+		for id: String in lm_dict:
+			var lm: Dictionary = lm_dict[id]
+			if player.position.distance_to(lm["pos"]) < 130.0:
+				if not discovered.has(id):
+					discovered[id] = true
+				if lm["region"] != current_region:
+					current_region = lm["region"]
+					hud.show_zone(current_region)
 
 func _update_prompt() -> void:
 	var msg := ""
@@ -386,6 +426,8 @@ func _interact() -> void:
 		var echo_pos: Vector2 = pending_echoes[tok]
 		if player.position.distance_to(echo_pos) < 42.0:
 			if player.collect(tok, 18.0):
+				release_beams.append({"pos": echo_pos, "life": 0.65})
+				_burst(echo_pos, Color("aef9eb"), 12)
 				pending_echoes.erase(tok)
 				_save_progress()
 				return
@@ -457,6 +499,16 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 			if aim_dir.y > 0.5:
 				player.pogo_bounce()
 			_burst(c["pos"], Color("7df2df"), 8)
+	for i in range(crates.size() - 1, -1, -1):
+		var cr: Dictionary = crates[i]
+		if cr["pos"].distance_to(hit_center) < 30.0:
+			cr["hp"] -= 1
+			hit_any = true
+			_burst(cr["pos"], Color("c29b6c"), 8)
+			if cr["hp"] <= 0:
+				player.energy = minf(player.capacity, player.energy + 8.0)
+				_sfx("pickup")
+				crates.remove_at(i)
 	for a: CharacterBody2D in actors:
 		if not is_instance_valid(a):
 			continue
@@ -481,15 +533,27 @@ func _update_projectiles(dt: float) -> void:
 		pr["life"] -= dt
 		pr["pos"] += pr["vel"] * dt
 		var hit := false
-		for a: CharacterBody2D in actors:
-			if is_instance_valid(a) and a.global_position.distance_to(pr["pos"]) < 24.0:
-				var push := signf(pr["vel"].x) * 80.0
-				a.call("hit", pr["dmg"], push)
-				_burst(pr["pos"], Color("69eddb"), 6)
+		for i_cr in range(crates.size() - 1, -1, -1):
+			var cr: Dictionary = crates[i_cr]
+			if cr["pos"].distance_to(pr["pos"]) < 18.0:
+				cr["hp"] -= 1
+				_burst(cr["pos"], Color("c29b6c"), 6)
 				_sfx("hit")
-				camera.add_trauma(0.14)
+				if cr["hp"] <= 0:
+					player.energy = minf(player.capacity, player.energy + 8.0)
+					crates.remove_at(i_cr)
 				hit = true
 				break
+		if not hit:
+			for a: CharacterBody2D in actors:
+				if is_instance_valid(a) and a.global_position.distance_to(pr["pos"]) < 24.0:
+					var push := signf(pr["vel"].x) * 80.0
+					a.call("hit", pr["dmg"], push)
+					_burst(pr["pos"], Color("69eddb"), 6)
+					_sfx("hit")
+					camera.add_trauma(0.14)
+					hit = true
+					break
 		if hit or pr["life"] <= 0.0:
 			projectiles.remove_at(i)
 
@@ -514,6 +578,31 @@ func _update_hazards(dt: float) -> void:
 func _update_crystals(dt: float) -> void:
 	for c: Dictionary in pogo_crystals:
 		c["flash"] = maxf(0.0, c["flash"] - dt)
+
+func _update_wildlife(dt: float) -> void:
+	for b: Dictionary in wildlife_birds:
+		var node: Sprite2D = b["node"]
+		if not is_instance_valid(node):
+			continue
+		if not b["scared"] and player.position.distance_to(node.position) < 95.0:
+			b["scared"] = true
+			var dir := signf(node.position.x - player.position.x)
+			if is_zero_approx(dir):
+				dir = 1.0
+			b["vel"] = Vector2(dir * randf_range(75.0, 125.0), randf_range(-130.0, -90.0))
+			node.flip_h = dir < 0.0
+		if b["scared"]:
+			node.position += b["vel"] * dt
+			b["vel"].y -= 15.0 * dt
+			node.modulate.a = maxf(0.0, node.modulate.a - dt * 0.45)
+			if node.modulate.a <= 0.0:
+				node.hide()
+
+func _update_beams(dt: float) -> void:
+	for i in range(release_beams.size() - 1, -1, -1):
+		release_beams[i]["life"] -= dt
+		if release_beams[i]["life"] <= 0.0:
+			release_beams.remove_at(i)
 
 func _on_enemy_defeated(token: String, at: Vector2) -> void:
 	flags["DEAD_" + token] = true
@@ -559,6 +648,17 @@ func _draw() -> void:
 		draw_circle(p, 8.0, Color("f6d57a") if pk["kind"] == "weapon" else Color("6ef2d6"))
 	for tok: String in pending_echoes:
 		draw_circle(pending_echoes[tok], 7.0, Color("9cf8e8"))
+	# Draw Destructible Aether Crates
+	for cr: Dictionary in crates:
+		var p: Vector2 = cr["pos"]
+		draw_rect(Rect2(p + Vector2(-10, -10), Vector2(20, 20)), Color("6d533b"))
+		draw_rect(Rect2(p + Vector2(-8, -8), Vector2(16, 16)), Color("8f6f4f"))
+		draw_line(p + Vector2(-7, -7), p + Vector2(7, 7), Color("56cdc4"), 1.5)
+	# Draw Echo Release Beams
+	for bm: Dictionary in release_beams:
+		var alpha: float = clampf(bm["life"] / 0.65, 0.0, 1.0)
+		var p: Vector2 = bm["pos"]
+		draw_line(p, p + Vector2(0, -180.0 * (1.0 - alpha) - 40.0), Color(0.55, 0.98, 0.90, alpha), 3.0)
 	# Draw Projectiles & Hazards
 	for pr: Dictionary in projectiles:
 		draw_circle(pr["pos"], 3.5, Color("aef9eb"))
@@ -617,8 +717,14 @@ func _build_ui() -> void:
 	layer.add_child(_modal_panel)
 
 	_map_view = WorldMap.new()
+	_map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map_view.hide()
 	layer.add_child(_map_view)
+	if ResourceLoader.exists("res://data/continuous_world_v4.json") or FileAccess.file_exists("res://data/continuous_world_v4.json"):
+		var raw := FileAccess.get_file_as_string("res://data/continuous_world_v4.json")
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			v4_atlas = parsed
 	add_child(load("res://ui/touch_controls.gd").new())
 
 func _show_modal(title: String, body: String) -> void:
@@ -636,6 +742,13 @@ func _toggle_map() -> void:
 		_map_view.hide()
 		get_tree().paused = false
 	else:
+		if not v4_atlas.is_empty():
+			var explored_legacy := {}
+			for lm_id: String in discovered:
+				var prefix := lm_id.substr(0, 3) + "01"
+				explored_legacy[prefix] = true
+			explored_legacy["TOW01"] = true
+			_map_view.configure(v4_atlas, explored_legacy, checkpoint.substr(0, 3) + "01", flags)
 		_map_view.show()
 		get_tree().paused = true
 

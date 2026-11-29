@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reviewed_revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+  "reviewed_revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
   "historical_baseline": {
     "path": "data/world_phase4_migration.json",
     "commit": "cc3ab5d7c26fc207a0bacdb74c9bb41a5514584d",
@@ -24,12 +24,15 @@
     "not_applicable"
   ],
   "source_hashes": {
-    "world/continuous_world.gd": "ea1f016af37de47df59cb3c98ef7cb1c713968616dee33f072c6b37eacad0b1f",
-    "world/continuous_regions_ext.gd": "e3d91c4d355e80ceafbf160fc1f7d7be824d187d21242798f1d95c7d5ef5bb2b",
+    "world/continuous_world.gd": "bcd41c9419e108f05cbc3dd3eeb6501c2e1d86ee342d389f18839b0d6d70b806",
+    "world/continuous_regions_ext.gd": "6a7e6c3d144c377f826a5e005e578dc5a9f8b7aee3c4bd1ece12989175e294dd",
     "world/authored/opening_builder.gd": "19433f9e435a913cf3a998e44bb6e5d1fc00918f07a3be615b1a60fde8923066",
     "world/authored/opening_terrain.tscn": "2da99042cec07f6b028f7dbd70834d8ecf338cc8383b21a79dcbaff01af50fc8",
+    "world/authored/hydraulic_world_builder.gd": "05999509ed3b9e6acfa94ace42f6f12ec894e5e11e4ee6b6a15c228a3a76c60e",
+    "actors/enemies/warden.gd": "8a81543a79f9325356f7f3d59524b5a0a44fa38b628de82560d543c6c04e3fef",
+    "actors/enemies/campaign_boss.gd": "8f37bba6f76c0026cc18630a8d64b5dc8262c6c9b3dfefef5f55a2470ee2f149",
     "systems/continuous_story_router.gd": "0fef26a7335eae89540b74c871bd438029b9a2d279bf948048bdefb443214c34",
-    "systems/continuous_save_validator.gd": "4c2106ef5d4153f1735a17a39eab493347b2e9b153feceb7f0420dd47494b55d",
+    "systems/continuous_save_validator.gd": "8b274b9a2748728f8143b915577b1fb44b2e66553df475dc4131630540a4c5dd",
     "actors/player/player.gd": "f23334351733e5ff896fffaf7b975b5f3095d58b1e44d0434c9ec346ab2ffe07",
     "systems/platform_input.gd": "fd14f59cea5b262415aaf96d3a13a73a9e615c516dcd900e258d13a2cb3be8be"
   },
@@ -54,32 +57,32 @@
       "pending": 357
     },
     "terrain_authored": {
-      "partial": 2,
-      "pending": 355
+      "partial": 10,
+      "pending": 347
     },
     "runtime_integrated": {
-      "partial": 35,
-      "pending": 322
+      "partial": 66,
+      "pending": 291
     },
     "mechanics_implemented": {
-      "pending": 351,
-      "partial": 6
+      "pending": 322,
+      "partial": 35
     },
     "assets_integrated": {
-      "partial": 2,
-      "pending": 355
-    },
-    "static_validation": {
-      "pending": 324,
-      "partial": 33
-    },
-    "physical_validation": {
       "partial": 9,
       "pending": 348
     },
+    "static_validation": {
+      "pending": 322,
+      "partial": 35
+    },
+    "physical_validation": {
+      "partial": 24,
+      "pending": 333
+    },
     "visual_review": {
-      "partial": 4,
-      "pending": 353
+      "partial": 9,
+      "pending": 348
     }
   },
   "accepted_entries": 0,
@@ -102,7 +105,7 @@
         {
           "gate": "terrain_authored",
           "source": "world/authored/opening_terrain.tscn",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Editable balcony/roof, lower service loop, slopes, brook recovery, and Concept art tile/building dressing",
           "limit": "Opening regions TOW/OUT dressed and traversable; later regions still need authored terrain passes"
@@ -110,7 +113,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Production geometry invokes the authored opening builder with Concept art buildings, bridge, torches, water, and NPCs",
           "limit": "Optional lore collectibles and upper branch puzzles remain partial"
@@ -118,7 +121,7 @@
         {
           "gate": "assets_integrated",
           "source": "world/authored/opening_builder.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Licensed Concept art tiles, House Tiles, Buildings, Furnace, Torch, Tall Grass, Water, Props-Rocks, and NPCs visible",
           "limit": "NPCs are static dressed inhabitants pending idle animations/dialogue expansion"
@@ -126,7 +129,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fresh production input runner walks from Guild Town through Brook bridge, combat/Echo release, Hunter's Reach, Warp, and Survey Camp",
           "limit": "Covers opening spine through Survey Camp; upper canopy and side caches need separate physical loops"
@@ -134,7 +137,7 @@
         {
           "gate": "visual_review",
           "source": "tools/capture_continuous_views.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Runtime captures art/previews/p4_guild_town_visual.png, p4_artificer_visual.png, and p4_outer_wilds_visual.png inspected after visual polish",
           "limit": "Hunter's Reach/Survey Camp/downstream regions remain partial"
@@ -167,11 +170,11 @@
           "source": "world/continuous_world.gd",
           "lines": [
             33,
-            56,
-            85,
-            192,
-            476,
-            1113
+            74,
+            118,
+            232,
+            532,
+            1343
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -251,7 +254,7 @@
           "source": "world/continuous_world.gd",
           "lines": [
             35,
-            56
+            74
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -300,7 +303,7 @@
         {
           "gate": "terrain_authored",
           "source": "world/authored/opening_terrain.tscn",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Editable balcony/roof, lower service loop, slopes, brook recovery, and Concept art tile/building dressing",
           "limit": "Opening regions TOW/OUT dressed and traversable; later regions still need authored terrain passes"
@@ -308,7 +311,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Production geometry invokes the authored opening builder with Concept art buildings, bridge, torches, water, and NPCs",
           "limit": "Optional lore collectibles and upper branch puzzles remain partial"
@@ -316,7 +319,7 @@
         {
           "gate": "assets_integrated",
           "source": "world/authored/opening_builder.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Licensed Concept art tiles, House Tiles, Buildings, Furnace, Torch, Tall Grass, Water, Props-Rocks, and NPCs visible",
           "limit": "NPCs are static dressed inhabitants pending idle animations/dialogue expansion"
@@ -324,7 +327,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fresh production input runner walks from Guild Town through Brook bridge, combat/Echo release, Hunter's Reach, Warp, and Survey Camp",
           "limit": "Covers opening spine through Survey Camp; upper canopy and side caches need separate physical loops"
@@ -332,7 +335,7 @@
         {
           "gate": "visual_review",
           "source": "tools/capture_continuous_views.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Runtime captures art/previews/p4_guild_town_visual.png, p4_artificer_visual.png, and p4_outer_wilds_visual.png inspected after visual polish",
           "limit": "Hunter's Reach/Survey Camp/downstream regions remain partial"
@@ -365,7 +368,7 @@
           "source": "world/continuous_world.gd",
           "lines": [
             36,
-            56
+            74
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -395,7 +398,7 @@
           "source": "world/continuous_world.gd",
           "lines": [
             36,
-            56
+            74
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -505,7 +508,7 @@
           "source": "world/continuous_world.gd",
           "lines": [
             39,
-            56
+            74
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -522,18 +525,42 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
       "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "assets_integrated": "partial",
       "static_validation": "pending",
       "physical_validation": "partial",
       "visual_review": "partial",
       "evidence": [
         {
+          "gate": "terrain_authored",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Skyhunt Tower archway, stepped ridge terrain, Survey Camp tent and overlook shelf built continuously from TOW/OUT",
+          "limit": "Upper canopy optional caches and side niches remain partial"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Production controller integrates Warp fracture gate (x=3184), P02 sightlines, and Sluice descent cliff lock (x=5600)",
+          "limit": "Downstream optional dialogues and side pickups remain partial"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Concept art forest backdrops, timber catwalks, tents, campfire, and aqueduct stone piers visible in production captures",
+          "limit": "Remaining camp inhabitants and ambient fauna pending polish"
+        },
+        {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fresh production runner physically traverses Hunter Trail, Skyhunt Tower archway, Warp trigger, and Camp Shelter",
           "limit": "Skyhunt upper platform ascent and optional caches need dedicated physical test"
@@ -541,7 +568,7 @@
         {
           "gate": "visual_review",
           "source": "tools/capture_continuous_views.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Runtime captures art/previews/p4_hunters_reach_visual.png and p4_survey_camp_visual.png inspected cleanly",
           "limit": "Downstream transition toward Echo Sluice still requires visual/terrain pass"
@@ -573,7 +600,7 @@
           "source": "world/continuous_world.gd",
           "lines": [
             40,
-            56
+            74
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -598,7 +625,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            41
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -665,7 +700,7 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            41
+            42
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -703,18 +738,42 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
       "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "assets_integrated": "partial",
       "static_validation": "pending",
       "physical_validation": "partial",
       "visual_review": "partial",
       "evidence": [
         {
+          "gate": "terrain_authored",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Skyhunt Tower archway, stepped ridge terrain, Survey Camp tent and overlook shelf built continuously from TOW/OUT",
+          "limit": "Upper canopy optional caches and side niches remain partial"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Production controller integrates Warp fracture gate (x=3184), P02 sightlines, and Sluice descent cliff lock (x=5600)",
+          "limit": "Downstream optional dialogues and side pickups remain partial"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Concept art forest backdrops, timber catwalks, tents, campfire, and aqueduct stone piers visible in production captures",
+          "limit": "Remaining camp inhabitants and ambient fauna pending polish"
+        },
+        {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fresh production runner physically traverses Hunter Trail, Skyhunt Tower archway, Warp trigger, and Camp Shelter",
           "limit": "Skyhunt upper platform ascent and optional caches need dedicated physical test"
@@ -722,7 +781,7 @@
         {
           "gate": "visual_review",
           "source": "tools/capture_continuous_views.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Runtime captures art/previews/p4_hunters_reach_visual.png and p4_survey_camp_visual.png inspected cleanly",
           "limit": "Downstream transition toward Echo Sluice still requires visual/terrain pass"
@@ -753,8 +812,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            42,
-            57
+            43,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -783,8 +842,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            42,
-            57
+            43,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -831,7 +890,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            44
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -852,7 +919,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            45
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -886,17 +961,66 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
+      "assets_integrated": "partial",
       "static_validation": "pending",
-      "physical_validation": "pending",
-      "visual_review": "pending",
-      "evidence": [],
+      "physical_validation": "partial",
+      "visual_review": "partial",
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Multi-elevation hydraulic cavern (SLU), three-elevation living tree with canopy/garden/hollow (ROT), and four-elevation industrial works (REL)",
+          "limit": "Batch 3-4 regions downstream of Reliquary Works remain un-reconstructed"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interconnected sluice/garden flow states, works power doors, moving lifts (Sluice, Float Deck, Crane), and PATH-035/040/049 wired",
+          "limit": "Rewind Fold Shutter (x=10960) and Archive Vault progression await Batch 3 verification"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "P01 ordered feeder loop, M05/M06/M07/M08 mechanisms, P03 relay isolation, animated B01 & B02 encounters, and checkpoint progression verified",
+          "limit": "Dedicated manual casual playthrough and remaining Batch 3-4 puzzle chains pending"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Bronze waterwheel, industrial gears, glassfin fish, animated B01/B02 sprite sheets, waterfalls, furnace, torches, and foliage visible",
+          "limit": "Placeholder enemy variants (V01-V04) and downstream Batch 3-4 architecture pending sprite polish"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven physical runner traverses SLU -> P01 -> M05/PATH-035 -> B01 -> ROT -> M06/PATH-040 -> P03 -> Crane -> M08/PATH-049 -> B02",
+          "limit": "Runner starts at Survey Camp; full unbroken TOW-to-REL single-session continuity run pending"
+        },
+        {
+          "gate": "visual_review",
+          "source": "tools/capture_continuous_views.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Dry and restored Batch 2 runtime screenshots (sluice waterwheel, warden, rootspan canopy, water garden, moss hollow, reliquary) inspected",
+          "limit": "Moving-lift mid-travel and Sluice High Spillway views can be expanded later"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Connect seamless unbroken campaign run from TOW-MEM through REL into Batch 3 Survey Vault"
       ],
       "accepted": false
     },
@@ -915,7 +1039,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            47
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -936,7 +1068,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            47
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies",
         "Reconcile original checkpoint ID with runtime bench alias, spatial domain and save migration"
@@ -958,7 +1098,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            49
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -979,7 +1127,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            50
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1000,7 +1156,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            51
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1042,7 +1206,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            48
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1063,7 +1235,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            56
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1076,17 +1256,66 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
+      "assets_integrated": "partial",
       "static_validation": "pending",
-      "physical_validation": "pending",
-      "visual_review": "pending",
-      "evidence": [],
+      "physical_validation": "partial",
+      "visual_review": "partial",
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Multi-elevation hydraulic cavern (SLU), three-elevation living tree with canopy/garden/hollow (ROT), and four-elevation industrial works (REL)",
+          "limit": "Batch 3-4 regions downstream of Reliquary Works remain un-reconstructed"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interconnected sluice/garden flow states, works power doors, moving lifts (Sluice, Float Deck, Crane), and PATH-035/040/049 wired",
+          "limit": "Rewind Fold Shutter (x=10960) and Archive Vault progression await Batch 3 verification"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "P01 ordered feeder loop, M05/M06/M07/M08 mechanisms, P03 relay isolation, animated B01 & B02 encounters, and checkpoint progression verified",
+          "limit": "Dedicated manual casual playthrough and remaining Batch 3-4 puzzle chains pending"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Bronze waterwheel, industrial gears, glassfin fish, animated B01/B02 sprite sheets, waterfalls, furnace, torches, and foliage visible",
+          "limit": "Placeholder enemy variants (V01-V04) and downstream Batch 3-4 architecture pending sprite polish"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven physical runner traverses SLU -> P01 -> M05/PATH-035 -> B01 -> ROT -> M06/PATH-040 -> P03 -> Crane -> M08/PATH-049 -> B02",
+          "limit": "Runner starts at Survey Camp; full unbroken TOW-to-REL single-session continuity run pending"
+        },
+        {
+          "gate": "visual_review",
+          "source": "tools/capture_continuous_views.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Dry and restored Batch 2 runtime screenshots (sluice waterwheel, warden, rootspan canopy, water garden, moss hollow, reliquary) inspected",
+          "limit": "Moving-lift mid-travel and Sluice High Spillway views can be expanded later"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Connect seamless unbroken campaign run from TOW-MEM through REL into Batch 3 Survey Vault"
       ],
       "accepted": false
     },
@@ -1105,7 +1334,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            57
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1126,7 +1363,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            57
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies",
         "Reconcile original checkpoint ID with runtime bench alias, spatial domain and save migration"
@@ -1152,8 +1397,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            48,
-            57
+            58,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -1178,7 +1423,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            59
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1203,8 +1456,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            49,
-            57
+            60,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -1229,7 +1482,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            61
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1250,7 +1511,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            62
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1271,7 +1540,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            63
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1284,17 +1561,66 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
+      "assets_integrated": "partial",
       "static_validation": "pending",
-      "physical_validation": "pending",
-      "visual_review": "pending",
-      "evidence": [],
+      "physical_validation": "partial",
+      "visual_review": "partial",
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Multi-elevation hydraulic cavern (SLU), three-elevation living tree with canopy/garden/hollow (ROT), and four-elevation industrial works (REL)",
+          "limit": "Batch 3-4 regions downstream of Reliquary Works remain un-reconstructed"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interconnected sluice/garden flow states, works power doors, moving lifts (Sluice, Float Deck, Crane), and PATH-035/040/049 wired",
+          "limit": "Rewind Fold Shutter (x=10960) and Archive Vault progression await Batch 3 verification"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "P01 ordered feeder loop, M05/M06/M07/M08 mechanisms, P03 relay isolation, animated B01 & B02 encounters, and checkpoint progression verified",
+          "limit": "Dedicated manual casual playthrough and remaining Batch 3-4 puzzle chains pending"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Bronze waterwheel, industrial gears, glassfin fish, animated B01/B02 sprite sheets, waterfalls, furnace, torches, and foliage visible",
+          "limit": "Placeholder enemy variants (V01-V04) and downstream Batch 3-4 architecture pending sprite polish"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven physical runner traverses SLU -> P01 -> M05/PATH-035 -> B01 -> ROT -> M06/PATH-040 -> P03 -> Crane -> M08/PATH-049 -> B02",
+          "limit": "Runner starts at Survey Camp; full unbroken TOW-to-REL single-session continuity run pending"
+        },
+        {
+          "gate": "visual_review",
+          "source": "tools/capture_continuous_views.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Dry and restored Batch 2 runtime screenshots (sluice waterwheel, warden, rootspan canopy, water garden, moss hollow, reliquary) inspected",
+          "limit": "Moving-lift mid-travel and Sluice High Spillway views can be expanded later"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Connect seamless unbroken campaign run from TOW-MEM through REL into Batch 3 Survey Vault"
       ],
       "accepted": false
     },
@@ -1317,8 +1643,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            50,
-            57
+            64,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -1347,8 +1673,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            50,
-            57
+            64,
+            75
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -1374,7 +1700,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            65
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1395,7 +1729,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            66
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1416,7 +1758,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            67
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -1437,7 +1787,15 @@
       "physical_validation": "pending",
       "visual_review": "pending",
       "evidence": [],
-      "source_observations": [],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            68
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
         "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
       ],
@@ -3572,17 +3930,41 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
       "mechanics_implemented": "pending",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Physical multi-elevation return viaducts (High Spillway, Underroot Culvert under Warden Court, Canopy Rail over Rootspan) authored",
+          "limit": "Full bidirectional enemy/hazard encounters along return loops remain partial"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Prerequisite unlock gates tied to SPILL_OPEN, GARDEN_RESTORED+B01_DEFEATED, and LOFT_RELAY+B01_DEFEATED",
+          "limit": "Verify save/reload gate persistence across mid-loop checkpoints"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven runner physically rides lifts and walks all three return shortcuts without teleportation",
+          "limit": "Reverse traversal checks on foot after reload still remain"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies",
         "Author actual two-axis route and test both permitted directions plus prerequisites; atlas polyline is not terrain"
       ],
       "accepted": false
@@ -3682,17 +4064,41 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
       "mechanics_implemented": "pending",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Physical multi-elevation return viaducts (High Spillway, Underroot Culvert under Warden Court, Canopy Rail over Rootspan) authored",
+          "limit": "Full bidirectional enemy/hazard encounters along return loops remain partial"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Prerequisite unlock gates tied to SPILL_OPEN, GARDEN_RESTORED+B01_DEFEATED, and LOFT_RELAY+B01_DEFEATED",
+          "limit": "Verify save/reload gate persistence across mid-loop checkpoints"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven runner physically rides lifts and walks all three return shortcuts without teleportation",
+          "limit": "Reverse traversal checks on foot after reload still remain"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies",
         "Author actual two-axis route and test both permitted directions plus prerequisites; atlas polyline is not terrain"
       ],
       "accepted": false
@@ -3880,17 +4286,41 @@
       "region": null,
       "planned_anchor_id": null,
       "design_approved": "pending",
-      "terrain_authored": "pending",
-      "runtime_integrated": "pending",
+      "terrain_authored": "partial",
+      "runtime_integrated": "partial",
       "mechanics_implemented": "pending",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "terrain_authored",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Physical multi-elevation return viaducts (High Spillway, Underroot Culvert under Warden Court, Canopy Rail over Rootspan) authored",
+          "limit": "Full bidirectional enemy/hazard encounters along return loops remain partial"
+        },
+        {
+          "gate": "runtime_integrated",
+          "source": "world/authored/hydraulic_world_builder.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Prerequisite unlock gates tied to SPILL_OPEN, GARDEN_RESTORED+B01_DEFEATED, and LOFT_RELAY+B01_DEFEATED",
+          "limit": "Verify save/reload gate persistence across mid-loop checkpoints"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Input-driven runner physically rides lifts and walks all three return shortcuts without teleportation",
+          "limit": "Reverse traversal checks on foot after reload still remain"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies",
         "Author actual two-axis route and test both permitted directions plus prerequisites; atlas polyline is not terrain"
       ],
       "accepted": false
@@ -5135,16 +5565,49 @@
       "planned_anchor_id": "SLU-SPLIT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
-      "static_validation": "pending",
-      "physical_validation": "pending",
+      "static_validation": "partial",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
+        },
+        {
+          "gate": "static_validation",
+          "source": "tests/continuous_world_contract.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/continuous_world_contract.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Out-of-order reset/rejection, dead spur warning (P03), and flow/door state transitions enforced in production scene",
+          "limit": "Manual UX signposting polish remains partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Solved on foot with real movement and interaction inputs in production runner",
+          "limit": "Combined single-run unbroken opening+hydraulic sequence pending"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Include this puzzle inside an unbroken start-to-ending production playthrough"
       ],
       "accepted": false
     },
@@ -5157,32 +5620,48 @@
       "design_approved": "pending",
       "terrain_authored": "pending",
       "runtime_integrated": "partial",
-      "mechanics_implemented": "pending",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "partial",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
       "evidence": [
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Physical markers, ordered Survey Vault plates, Rewind Sanctuary training, and END_DEVICES beacon chain wired in world controller",
-          "limit": "Relocation/authored geometry pass for Survey Vault and Rewind Sanctuary remains open"
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Contract verifies anti-cheat spacing, ordered plate reset (P04), and sequential prerequisites (P02, P04, P09, P12)",
-          "limit": "Contract uses teleport positioning; full cross-world physical walk pending"
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/continuous_world_contract.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Out-of-order reset/rejection, dead spur warning (P03), and flow/door state transitions enforced in production scene",
+          "limit": "Manual UX signposting polish remains partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_opening_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Solved on foot with real movement and interaction inputs in production runner",
+          "limit": "Combined single-run unbroken opening+hydraulic sequence pending"
         }
       ],
       "source_observations": [],
       "remaining_defects": [
-        "Exercise puzzle physically on foot from preceding region without teleportation"
+        "Include this puzzle inside an unbroken start-to-ending production playthrough"
       ],
       "accepted": false
     },
@@ -5194,16 +5673,49 @@
       "planned_anchor_id": "REL-RELAY",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
-      "static_validation": "pending",
-      "physical_validation": "pending",
+      "static_validation": "partial",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
+        },
+        {
+          "gate": "static_validation",
+          "source": "tests/continuous_world_contract.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/continuous_world_contract.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Out-of-order reset/rejection, dead spur warning (P03), and flow/door state transitions enforced in production scene",
+          "limit": "Manual UX signposting polish remains partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Solved on foot with real movement and interaction inputs in production runner",
+          "limit": "Combined single-run unbroken opening+hydraulic sequence pending"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Include this puzzle inside an unbroken start-to-ending production playthrough"
       ],
       "accepted": false
     },
@@ -5225,18 +5737,18 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Physical markers, ordered Survey Vault plates, Rewind Sanctuary training, and END_DEVICES beacon chain wired in world controller",
-          "limit": "Relocation/authored geometry pass for Survey Vault and Rewind Sanctuary remains open"
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Contract verifies anti-cheat spacing, ordered plate reset (P04), and sequential prerequisites (P02, P04, P09, P12)",
-          "limit": "Contract uses teleport positioning; full cross-world physical walk pending"
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
         }
       ],
       "source_observations": [],
@@ -5347,18 +5859,18 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Physical markers, ordered Survey Vault plates, Rewind Sanctuary training, and END_DEVICES beacon chain wired in world controller",
-          "limit": "Relocation/authored geometry pass for Survey Vault and Rewind Sanctuary remains open"
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Contract verifies anti-cheat spacing, ordered plate reset (P04), and sequential prerequisites (P02, P04, P09, P12)",
-          "limit": "Contract uses teleport positioning; full cross-world physical walk pending"
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
         }
       ],
       "source_observations": [],
@@ -5427,18 +5939,18 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Physical markers, ordered Survey Vault plates, Rewind Sanctuary training, and END_DEVICES beacon chain wired in world controller",
-          "limit": "Relocation/authored geometry pass for Survey Vault and Rewind Sanctuary remains open"
+          "claim": "Ordered hydraulic feeder loop (P01), Survey Camp sightlines (P02), Foundry relay routing (P03), Vault plates (P04), Rewind training (P09), and END_DEVICES wired",
+          "limit": "Batch 3-4 geometry passes for Survey Vault and Rewind Sanctuary remain open"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Contract verifies anti-cheat spacing, ordered plate reset (P04), and sequential prerequisites (P02, P04, P09, P12)",
-          "limit": "Contract uses teleport positioning; full cross-world physical walk pending"
+          "claim": "Contract verifies anti-cheat spacing, ordered resets (P01/P03/P04), and sequential prerequisites (P01, P02, P03, P04, P09, P12)",
+          "limit": "P04/P09/P12 cross-world physical walk pending in Batches 3-4"
         }
       ],
       "source_observations": [],
@@ -5539,16 +6051,41 @@
       "planned_anchor_id": "SLU-SPILL",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Spillway valve (M05), Water Garden valve (M06), Moss Hollow cairn (M07), and Storage Loft relay (M08) wired with rewards and gates",
+          "limit": "Remaining minor challenges M09-M16 belong to Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interactive unlocks, wet garden restoration, TITAN_MARKED flag, and LOFT_RELAY progression exercised in runtime",
+          "limit": "Dedicated failure-state / pre-unlock backtrack tests remain partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Reached via Sluice lift, Float Deck, Canopy Rail, and Crane lift using real controls",
+          "limit": "Combine into single whole-game physical playthrough after Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify pre-unlock backtrack restrictions and combine into full unbroken playthrough"
       ],
       "accepted": false
     },
@@ -5560,16 +6097,41 @@
       "planned_anchor_id": "ROT-GARDEN",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Spillway valve (M05), Water Garden valve (M06), Moss Hollow cairn (M07), and Storage Loft relay (M08) wired with rewards and gates",
+          "limit": "Remaining minor challenges M09-M16 belong to Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interactive unlocks, wet garden restoration, TITAN_MARKED flag, and LOFT_RELAY progression exercised in runtime",
+          "limit": "Dedicated failure-state / pre-unlock backtrack tests remain partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Reached via Sluice lift, Float Deck, Canopy Rail, and Crane lift using real controls",
+          "limit": "Combine into single whole-game physical playthrough after Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify pre-unlock backtrack restrictions and combine into full unbroken playthrough"
       ],
       "accepted": false
     },
@@ -5581,16 +6143,41 @@
       "planned_anchor_id": "ROT-HOLLOW",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Spillway valve (M05), Water Garden valve (M06), Moss Hollow cairn (M07), and Storage Loft relay (M08) wired with rewards and gates",
+          "limit": "Remaining minor challenges M09-M16 belong to Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interactive unlocks, wet garden restoration, TITAN_MARKED flag, and LOFT_RELAY progression exercised in runtime",
+          "limit": "Dedicated failure-state / pre-unlock backtrack tests remain partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Reached via Sluice lift, Float Deck, Canopy Rail, and Crane lift using real controls",
+          "limit": "Combine into single whole-game physical playthrough after Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify pre-unlock backtrack restrictions and combine into full unbroken playthrough"
       ],
       "accepted": false
     },
@@ -5602,16 +6189,41 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
-      "physical_validation": "pending",
+      "physical_validation": "partial",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Spillway valve (M05), Water Garden valve (M06), Moss Hollow cairn (M07), and Storage Loft relay (M08) wired with rewards and gates",
+          "limit": "Remaining minor challenges M09-M16 belong to Batches 3-4"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Interactive unlocks, wet garden restoration, TITAN_MARKED flag, and LOFT_RELAY progression exercised in runtime",
+          "limit": "Dedicated failure-state / pre-unlock backtrack tests remain partial"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Reached via Sluice lift, Float Deck, Canopy Rail, and Crane lift using real controls",
+          "limit": "Combine into single whole-game physical playthrough after Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify pre-unlock backtrack restrictions and combine into full unbroken playthrough"
       ],
       "accepted": false
     },
@@ -5875,16 +6487,41 @@
       "planned_anchor_id": "SLU-ENTRY",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            368
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -5896,16 +6533,41 @@
       "planned_anchor_id": "SLU-SPLIT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            369
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -5917,16 +6579,33 @@
       "planned_anchor_id": "ROT-GARDEN",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -5938,13 +6617,30 @@
       "planned_anchor_id": "ROT-GARDEN",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [
         {
           "source": "systems/continuous_save_validator.gd",
@@ -5955,7 +6651,7 @@
         }
       ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -5967,16 +6663,33 @@
       "planned_anchor_id": "ROT-GARDEN",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -5988,16 +6701,33 @@
       "planned_anchor_id": "REL-RELAY",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6009,16 +6739,33 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6030,16 +6777,33 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6051,13 +6815,30 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [
         {
           "source": "systems/continuous_save_validator.gd",
@@ -6068,7 +6849,7 @@
         }
       ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6080,16 +6861,41 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            781
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6112,9 +6918,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            339,
-            420,
-            1028
+            370,
+            451,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -6325,9 +7131,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            340,
-            422,
-            1028
+            371,
+            453,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -6674,16 +7480,33 @@
       "planned_anchor_id": "CAM-PACK",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6695,16 +7518,33 @@
       "planned_anchor_id": "CAM-PACK",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6716,16 +7556,33 @@
       "planned_anchor_id": "SLU-SPILL",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6737,16 +7594,41 @@
       "planned_anchor_id": "SLU-SPILL",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            717
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -6821,16 +7703,33 @@
       "planned_anchor_id": "ROT-HOLLOW",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
       "source_observations": [],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -7037,9 +7936,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            341,
-            424,
-            1028
+            372,
+            455,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -7082,16 +7981,16 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            355,
-            356,
-            358
+            386,
+            387,
+            389
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            133
+            134
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7121,7 +8020,8 @@
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             124,
-            132
+            126,
+            133
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7150,8 +8050,8 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            357,
-            360
+            388,
+            391
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7181,7 +8081,7 @@
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             125,
-            134
+            135
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7210,14 +8110,14 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            359
+            390
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            127
+            128
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7246,8 +8146,8 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            126,
-            130
+            127,
+            131
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7276,7 +8176,7 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            128
+            129
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7305,8 +8205,8 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            129,
-            135
+            130,
+            136
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7334,7 +8234,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_regions_ext.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical variant spawned with canon HP, damage, behavior flag, and distinct visual styling",
           "limit": "Individual variant defeat and Echo drop verification pending in physical route"
@@ -7342,7 +8242,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Verified canonical variant spawn and draw execution across all four V01-V04 IDs",
           "limit": "Behavioral double-lunge/double-beam/armor checks need targeted enemy harness"
@@ -7352,7 +8252,7 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            132
+            133
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7380,7 +8280,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_regions_ext.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical variant spawned with canon HP, damage, behavior flag, and distinct visual styling",
           "limit": "Individual variant defeat and Echo drop verification pending in physical route"
@@ -7388,7 +8288,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Verified canonical variant spawn and draw execution across all four V01-V04 IDs",
           "limit": "Behavioral double-lunge/double-beam/armor checks need targeted enemy harness"
@@ -7398,8 +8298,8 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            133,
-            147
+            134,
+            148
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7427,7 +8327,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_regions_ext.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical variant spawned with canon HP, damage, behavior flag, and distinct visual styling",
           "limit": "Individual variant defeat and Echo drop verification pending in physical route"
@@ -7435,7 +8335,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Verified canonical variant spawn and draw execution across all four V01-V04 IDs",
           "limit": "Behavioral double-lunge/double-beam/armor checks need targeted enemy harness"
@@ -7445,7 +8345,7 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            134
+            135
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7473,7 +8373,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_regions_ext.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical variant spawned with canon HP, damage, behavior flag, and distinct visual styling",
           "limit": "Individual variant defeat and Echo drop verification pending in physical route"
@@ -7481,7 +8381,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Verified canonical variant spawn and draw execution across all four V01-V04 IDs",
           "limit": "Behavioral double-lunge/double-beam/armor checks need targeted enemy harness"
@@ -7491,7 +8391,7 @@
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
-            135
+            136
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7510,41 +8410,92 @@
       "design_approved": "pending",
       "terrain_authored": "pending",
       "runtime_integrated": "partial",
-      "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "mechanics_implemented": "partial",
+      "assets_integrated": "partial",
       "static_validation": "partial",
-      "physical_validation": "pending",
-      "visual_review": "pending",
+      "physical_validation": "partial",
+      "visual_review": "partial",
       "evidence": [
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "actors/enemies/warden.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Animated 12-frame 96x96 sprite sheets for Sluice Warden (B01) and Mossbound Titan (B02) wired to idle/tell/attack/recover states",
+          "limit": "Audio cues and death burst animation refinements remain partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Vulnerability-window damage, shockwave/hazard attacks, WARDEN_DOWN and TITAN_DOWN defeat gates verified",
+          "limit": "Full defeat animation hold before queue_free can be expanded later"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Defeated using real movement, jump, heal, melee, and ranged inputs inside production arenas",
+          "limit": "Combined with unbroken pre-Sluice run in later phase"
+        },
+        {
+          "gate": "visual_review",
+          "source": "tools/capture_continuous_views.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Runtime arena captures p4_sluice_warden.png and p4_moss_hollow_b02.png visually inspected",
+          "limit": "Mid-attack frames pending additional capture pass"
         }
       ],
       "source_observations": [
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            377,
-            378
+            408,
+            409,
+            1043
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/warden.gd",
+          "lines": [
+            9
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            5,
+            15,
+            26,
+            121,
+            131
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
       ],
       "remaining_defects": [
-        "Run physical input-driven combat victory check against this boss"
+        "Expand defeat animation hold/audio cues and cover inside unbroken full-campaign playthrough"
       ],
       "accepted": false
     },
@@ -7557,40 +8508,89 @@
       "design_approved": "pending",
       "terrain_authored": "pending",
       "runtime_integrated": "partial",
-      "mechanics_implemented": "pending",
-      "assets_integrated": "pending",
+      "mechanics_implemented": "partial",
+      "assets_integrated": "partial",
       "static_validation": "partial",
-      "physical_validation": "pending",
-      "visual_review": "pending",
+      "physical_validation": "partial",
+      "visual_review": "partial",
       "evidence": [
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
+        },
+        {
+          "gate": "assets_integrated",
+          "source": "actors/enemies/warden.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Animated 12-frame 96x96 sprite sheets for Sluice Warden (B01) and Mossbound Titan (B02) wired to idle/tell/attack/recover states",
+          "limit": "Audio cues and death burst animation refinements remain partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Vulnerability-window damage, shockwave/hazard attacks, WARDEN_DOWN and TITAN_DOWN defeat gates verified",
+          "limit": "Full defeat animation hold before queue_free can be expanded later"
+        },
+        {
+          "gate": "physical_validation",
+          "source": "tests/production_hydraulic_runner.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Defeated using real movement, jump, heal, melee, and ranged inputs inside production arenas",
+          "limit": "Combined with unbroken pre-Sluice run in later phase"
+        },
+        {
+          "gate": "visual_review",
+          "source": "tools/capture_continuous_views.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Runtime arena captures p4_sluice_warden.png and p4_moss_hollow_b02.png visually inspected",
+          "limit": "Mid-attack frames pending additional capture pass"
         }
       ],
       "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            1046
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
         {
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             96
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            13,
+            91,
+            121,
+            146
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
         }
       ],
       "remaining_defects": [
-        "Run physical input-driven combat victory check against this boss"
+        "Expand defeat animation hold/audio cues and cover inside unbroken full-campaign playthrough"
       ],
       "accepted": false
     },
@@ -7612,18 +8612,18 @@
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
         }
       ],
       "source_observations": [
@@ -7631,6 +8631,15 @@
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             97
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            95,
+            116,
+            166
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7658,18 +8667,18 @@
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
         }
       ],
       "source_observations": [
@@ -7677,6 +8686,16 @@
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             98
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            72,
+            98,
+            116,
+            185
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7704,18 +8723,18 @@
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
         }
       ],
       "source_observations": [
@@ -7723,6 +8742,15 @@
           "source": "world/continuous_regions_ext.gd",
           "lines": [
             99
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            100,
+            116,
+            204
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7750,27 +8778,41 @@
         {
           "gate": "runtime_integrated",
           "source": "actors/enemies/campaign_boss.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "Dedicated per-boss visual geometry and distinct hazard/phase state machines wired across B01-B06",
-          "limit": "Full physical arena defeat playthrough per boss pending"
+          "claim": "Dedicated per-boss visual geometry/sprites and distinct hazard/phase state machines wired across B01-B06",
+          "limit": "B03-B06 physical arena defeat playthroughs pending in Batches 3-4"
         },
         {
           "gate": "static_validation",
           "source": "tests/continuous_world_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
-          "claim": "All six bosses spawn, respect arena bounds, and execute custom _draw() cleanly",
-          "limit": "Individual combat balance and win-state routes require dedicated physical runner"
+          "claim": "All six bosses spawn, respect arena bounds, and execute sprite/draw logic cleanly",
+          "limit": "B03-B06 individual combat victory runners remain pending"
         }
       ],
       "source_observations": [
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            393,
-            394,
-            844
+            424,
+            425,
+            1055
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        },
+        {
+          "source": "actors/enemies/campaign_boss.gd",
+          "lines": [
+            52,
+            58,
+            70,
+            74,
+            85,
+            103,
+            116,
+            229
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         }
@@ -7798,7 +8840,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Four primary selection inputs and owned-weapon gear menu are wired",
           "limit": "Ownership acquisition and every device route are not physically accepted"
@@ -7806,7 +8848,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fourth selection, per-weapon heat and released-Echo ledger survive scene destruction/reload",
           "limit": "Test injects ownership/resources and checks selected weapon samples; not all weapon behavior"
@@ -7814,7 +8856,7 @@
         {
           "gate": "static_validation",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Targeted save and menu contract exists",
           "limit": "Full device input, weapon effects and physical acquisition still require independent evidence"
@@ -7824,10 +8866,10 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            418,
-            1028,
-            1029,
-            1121
+            449,
+            1258,
+            1259,
+            1351
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -7871,7 +8913,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Four primary selection inputs and owned-weapon gear menu are wired",
           "limit": "Ownership acquisition and every device route are not physically accepted"
@@ -7879,7 +8921,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fourth selection, per-weapon heat and released-Echo ledger survive scene destruction/reload",
           "limit": "Test injects ownership/resources and checks selected weapon samples; not all weapon behavior"
@@ -7887,7 +8929,7 @@
         {
           "gate": "static_validation",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Targeted save and menu contract exists",
           "limit": "Full device input, weapon effects and physical acquisition still require independent evidence"
@@ -7897,9 +8939,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            339,
-            420,
-            1028
+            370,
+            451,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -7941,7 +8983,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Four primary selection inputs and owned-weapon gear menu are wired",
           "limit": "Ownership acquisition and every device route are not physically accepted"
@@ -7949,7 +8991,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fourth selection, per-weapon heat and released-Echo ledger survive scene destruction/reload",
           "limit": "Test injects ownership/resources and checks selected weapon samples; not all weapon behavior"
@@ -7957,7 +8999,7 @@
         {
           "gate": "static_validation",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Targeted save and menu contract exists",
           "limit": "Full device input, weapon effects and physical acquisition still require independent evidence"
@@ -7967,9 +9009,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            340,
-            422,
-            1028
+            371,
+            453,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -8011,7 +9053,7 @@
         {
           "gate": "runtime_integrated",
           "source": "world/continuous_world.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Four primary selection inputs and owned-weapon gear menu are wired",
           "limit": "Ownership acquisition and every device route are not physically accepted"
@@ -8019,7 +9061,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Fourth selection, per-weapon heat and released-Echo ledger survive scene destruction/reload",
           "limit": "Test injects ownership/resources and checks selected weapon samples; not all weapon behavior"
@@ -8027,7 +9069,7 @@
         {
           "gate": "static_validation",
           "source": "tests/phase4_weapon_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Targeted save and menu contract exists",
           "limit": "Full device input, weapon effects and physical acquisition still require independent evidence"
@@ -8037,9 +9079,9 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            341,
-            424,
-            1028
+            372,
+            455,
+            1258
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -8256,7 +9298,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8264,7 +9306,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8272,7 +9314,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_story_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Actual story presenter and completion flags have targeted coverage",
           "limit": "Rewind test supplies Keeper victory and relocates player; intro is not a full opening playthrough"
@@ -8280,7 +9322,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Triggered and completed via real player input and movement in production scene",
           "limit": "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks"
@@ -8290,7 +9332,7 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            193
+            233
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -8325,7 +9367,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8333,7 +9375,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8341,7 +9383,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Triggered and completed via real player input and movement in production scene",
           "limit": "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks"
@@ -8379,7 +9421,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8387,7 +9429,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8395,7 +9437,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Triggered and completed via real player input and movement in production scene",
           "limit": "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks"
@@ -8433,7 +9475,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8441,7 +9483,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8449,7 +9491,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Triggered and completed via real player input and movement in production scene",
           "limit": "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks"
@@ -8487,7 +9529,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8495,7 +9537,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8503,7 +9545,7 @@
         {
           "gate": "physical_validation",
           "source": "tests/production_opening_runner.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Triggered and completed via real player input and movement in production scene",
           "limit": "Downstream stories S06-S15 need physical continuous playthrough beyond contract checks"
@@ -8541,7 +9583,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8549,7 +9591,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8587,7 +9629,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8595,7 +9637,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8633,7 +9675,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8641,7 +9683,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8679,7 +9721,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8687,7 +9729,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8725,7 +9767,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8733,7 +9775,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8741,7 +9783,7 @@
         {
           "gate": "mechanics_implemented",
           "source": "tests/phase4_story_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Actual story presenter and completion flags have targeted coverage",
           "limit": "Rewind test supplies Keeper victory and relocates player; intro is not a full opening playthrough"
@@ -8751,7 +9793,7 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            664
+            847
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -8786,7 +9828,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8794,7 +9836,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8832,7 +9874,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8840,7 +9882,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8878,7 +9920,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8886,7 +9928,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8924,7 +9966,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8932,7 +9974,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8970,7 +10012,7 @@
         {
           "gate": "runtime_integrated",
           "source": "systems/continuous_story_router.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Canonical trigger is dispatched through the production controller",
           "limit": "Mechanical prerequisites may be unearnable; no legitimate whole-story route established"
@@ -8978,7 +10020,7 @@
         {
           "gate": "static_validation",
           "source": "tests/continuous_story_router_contract.gd",
-          "revision": "2a3763bb0ba12cba5bfc8a2e7f3ceb5c664c38c1",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
           "method": "source_and_test_scope_review",
           "claim": "Contract checks ID coverage, prerequisites, location and deduplication",
           "limit": "Contract supplies flags and uses a fake dispatcher; it does not prove earned gameplay"
@@ -8988,7 +10030,7 @@
         {
           "source": "world/continuous_world.gd",
           "lines": [
-            999
+            1228
           ],
           "limit": "Exact quoted reference only; not acceptance evidence"
         },
@@ -9034,16 +10076,41 @@
       "planned_anchor_id": "SLU-SPILL",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            717
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },
@@ -9055,16 +10122,41 @@
       "planned_anchor_id": "REL-LOFT",
       "design_approved": "pending",
       "terrain_authored": "pending",
-      "runtime_integrated": "pending",
-      "mechanics_implemented": "pending",
+      "runtime_integrated": "partial",
+      "mechanics_implemented": "partial",
       "assets_integrated": "pending",
       "static_validation": "pending",
       "physical_validation": "pending",
       "visual_review": "pending",
-      "evidence": [],
-      "source_observations": [],
+      "evidence": [
+        {
+          "gate": "runtime_integrated",
+          "source": "world/continuous_world.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "Batch 1-2 lore pickups, map annotations, HP upgrades, and blueprint flags wired to continuous world progression",
+          "limit": "UI journal/inventory display of every individual shard/blueprint tier remains partial"
+        },
+        {
+          "gate": "mechanics_implemented",
+          "source": "systems/continuous_save_validator.gd",
+          "revision": "dede5c9e783c0fd245a5d4c2da83afb75dba736e",
+          "method": "source_and_test_scope_review",
+          "claim": "HP upgrade flags GOT_HP01/GOT_HP02 validated in continuous save schema ceiling checks",
+          "limit": "Downstream collectibles and full 56-item physical sweep remain in Batches 3-4"
+        }
+      ],
+      "source_observations": [
+        {
+          "source": "world/continuous_world.gd",
+          "lines": [
+            781
+          ],
+          "limit": "Exact quoted reference only; not acceptance evidence"
+        }
+      ],
       "remaining_defects": [
-        "No entry-specific Phase IV acceptance evidence reviewed; restore/verify original purpose and dependencies"
+        "Verify dedicated journal/HUD surface and unbroken pickup collection sweep"
       ],
       "accepted": false
     },

@@ -18,7 +18,20 @@ static func _is_valid_save(path: String) -> bool:
     if parser.parse(FileAccess.get_file_as_string(path)) != OK:
         return false
     var data: Variant = parser.data
-    return data is Dictionary and data.get("version") == 1 and data.get("state") is Dictionary
+    if not (data is Dictionary and data.get("version") == 1 and data.get("state") is Dictionary):
+        return false
+    var s: Dictionary = data.state
+    if s.is_empty():
+        return false
+    if s.has("hp") and (not (s.hp is float or s.hp is int) or float(s.hp) <= 0.0):
+        return false
+    if s.has("energy") and (not (s.energy is float or s.energy is int) or float(s.energy) < 0.0):
+        return false
+    if s.has("checkpoint") and not (s.checkpoint is String or s.checkpoint is int):
+        return false
+    if s.has("flags") and not (s.flags is Dictionary or s.flags is Array):
+        return false
+    return true
 static func read_state(path: String = PATH) -> Dictionary:
     var candidates: Array[Dictionary] = read_candidates(path)
     return candidates[0] if not candidates.is_empty() else {}

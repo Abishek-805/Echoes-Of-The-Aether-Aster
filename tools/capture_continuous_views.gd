@@ -12,7 +12,10 @@ func _run() -> void:
 	for shot_spec: Array in [
 		["guild_town", Vector2(260, 282)],
 		["brook_crossing", Vector2(1880, 260)],
+		["upper_canopy", Vector2(3100, -102)],
 		["sluice_cavern", Vector2(6140, 542)],
+		["folded_depths", Vector2(16000, 922)],
+		["broken_gate", Vector2(17880, 282)],
 	]:
 		world.player.position = shot_spec[1]
 		world.player.velocity = Vector2.ZERO

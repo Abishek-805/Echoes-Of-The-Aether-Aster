@@ -12,7 +12,7 @@ const MetroidvaniaHUD = preload("res://ui/metroidvania_hud.gd")
 const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
 const Boss = preload("res://actors/enemies/campaign_boss.gd")
 const Save = preload("res://systems/slice_save.gd")
-const WorldMap = preload("res://ui/continuous_world_map.gd")
+const WorldMap = preload("res://ui/explored_terrain_map.gd")
 const RegionsExt = preload("res://world/continuous_regions_ext.gd")
 
 const SAVE_PATH := "user://aster_continuous_v2.json"
@@ -65,6 +65,8 @@ var actors: Array[CharacterBody2D] = []
 var pogo_crystals: Array[Dictionary] = []
 var pickups: Array[Dictionary] = []
 var crates: Array[Dictionary] = []
+var lifts: Array[Dictionary] = []
+var explored_cells: Dictionary = {}
 var wildlife_birds: Array[Dictionary] = []
 var release_beams: Array[Dictionary] = []
 var pending_echoes: Dictionary = {}
@@ -108,22 +110,26 @@ func _ready() -> void:
 	decor_tiles.z_index = -2
 	add_child(decor_tiles)
 
+	if persistence_enabled and not PlatformInput.new_run_requested:
+		var pre := Save.read_state(SAVE_PATH)
+		if not pre.is_empty():
+			flags = pre.get("flags", {})
 	_build_world_geometry()
 	_build_props_and_crystals()
 
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	player.set_meta("rewind_domain_id", "nalora-continuous")
-	player.set_meta("rewind_safe_bounds", Rect2(16.0, -160.0, 18368.0, 860.0))
-	player.set_meta("fall_limit_y", 720.0)
+	player.set_meta("rewind_safe_bounds", Rect2(16.0, -480.0, 18368.0, 2000.0))
+	player.set_meta("fall_limit_y", 1520.0)
 	add_child(player)
 
 	camera = FollowCamera.new()
 	camera.target = player
 	camera.limit_left = 0
 	camera.limit_right = 18400
-	camera.limit_top = -140
-	camera.limit_bottom = 780
+	camera.limit_top = -480
+	camera.limit_bottom = 1480
 	player.add_child(camera)
 	camera.make_current()
 
@@ -204,10 +210,11 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9088, 208), 160, 1)
 
 	# 7. Reliquary Works & Fold Shutter (10560..11200) -> Extended Regions (11200..18400)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 640, 512), 2, true)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(10560, 304, 640, 896), 2, true)
 	_fold_shutter = _make_gate(Rect2(10960, 176, 16, 128), Color("73e4d2"))
 	_fold_shutter.collision_layer = 16
 	RegionsExt.build_extended_terrain(solid_tiles, oneway_tiles, pogo_crystals)
+	lifts = RegionsExt.spawn_lifts(self)
 
 func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -264,10 +271,15 @@ func _build_props_and_crystals() -> void:
 		add_child(bspr)
 		wildlife_birds.append({"node": bspr, "home": Vector2(bx, 294.0), "scared": false, "vel": Vector2.ZERO})
 
-	# Destructible Aether Crates (give +8 EE on break)
-	for cx: float in [860.0, 1620.0, 2680.0, 3460.0, 6240.0, 8820.0]:
+	# Destructible Aether Capacitor Crates (unique persistent IDs, no repeat farming)
+	var crate_xs := [860.0, 1620.0, 2680.0, 3460.0, 6240.0, 8820.0]
+	for idx_c in range(crate_xs.size()):
+		var cx: float = crate_xs[idx_c]
+		var cid := "CRATE_%02d" % (idx_c + 1)
+		if flags.get(cid, false):
+			continue
 		var cy := 546.0 if cx > 6000.0 and cx < 8000.0 else 290.0
-		crates.append({"pos": Vector2(cx, cy), "hp": 2})
+		crates.append({"id": cid, "pos": Vector2(cx, cy), "hp": 2})
 
 	# Pogo crystals over Brook Crossing, Sluice Chasm, and Rootspan Canopy
 	for cp: Vector2 in [
@@ -375,7 +387,17 @@ func _process(dt: float) -> void:
 	hud.update_hud(player, dt)
 	queue_redraw()
 
+func _physics_process(dt: float) -> void:
+	if get_tree().paused:
+		return
+	for lf: Dictionary in lifts:
+		lf["t"] += dt
+		var phase := 0.5 - 0.5 * cos(lf["t"] * TAU / lf["period"])
+		lf["body"].position = lf["a"].lerp(lf["b"], phase)
+
 func _update_discovery() -> void:
+	var cell_key := "%d,%d" % [int(floor(player.position.x / 160.0)), int(floor(player.position.y / 120.0))]
+	explored_cells[cell_key] = true
 	for lm_dict: Dictionary in [LANDMARKS, RegionsExt.EXTRA_LANDMARKS]:
 		for id: String in lm_dict:
 			var lm: Dictionary = lm_dict[id]
@@ -506,9 +528,11 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 			hit_any = true
 			_burst(cr["pos"], Color("c29b6c"), 8)
 			if cr["hp"] <= 0:
+				flags[cr["id"]] = true
 				player.energy = minf(player.capacity, player.energy + 8.0)
 				_sfx("pickup")
 				crates.remove_at(i)
+				_save_progress()
 	for a: CharacterBody2D in actors:
 		if not is_instance_valid(a):
 			continue
@@ -540,8 +564,10 @@ func _update_projectiles(dt: float) -> void:
 				_burst(cr["pos"], Color("c29b6c"), 6)
 				_sfx("hit")
 				if cr["hp"] <= 0:
+					flags[cr["id"]] = true
 					player.energy = minf(player.capacity, player.energy + 8.0)
 					crates.remove_at(i_cr)
+					_save_progress()
 				hit = true
 				break
 		if not hit:
@@ -742,13 +768,9 @@ func _toggle_map() -> void:
 		_map_view.hide()
 		get_tree().paused = false
 	else:
-		if not v4_atlas.is_empty():
-			var explored_legacy := {}
-			for lm_id: String in discovered:
-				var prefix := lm_id.substr(0, 3) + "01"
-				explored_legacy[prefix] = true
-			explored_legacy["TOW01"] = true
-			_map_view.configure(v4_atlas, explored_legacy, checkpoint.substr(0, 3) + "01", flags)
+		var all_lm := LANDMARKS.duplicate()
+		all_lm.merge(RegionsExt.EXTRA_LANDMARKS)
+		_map_view.configure_map(explored_cells, all_lm, BENCHES, discovered, player.position, checkpoint)
 		_map_view.show()
 		get_tree().paused = true
 
@@ -760,6 +782,7 @@ func _save_progress() -> void:
 		"checkpoint": checkpoint,
 		"flags": flags,
 		"discovered": discovered,
+		"explored_cells": explored_cells,
 		"day_seconds": day_seconds,
 		"hp": player.hp,
 		"max_hp": player.max_hp,
@@ -773,6 +796,7 @@ func _load_progress() -> void:
 		return
 	flags = data.get("flags", {})
 	discovered = data.get("discovered", {})
+	explored_cells = data.get("explored_cells", {})
 	checkpoint = str(data.get("checkpoint", "TOW-MEM"))
 	day_seconds = float(data.get("day_seconds", 420.0))
 	player.max_hp = float(data.get("max_hp", 100.0))

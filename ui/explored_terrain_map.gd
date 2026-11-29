@@ -16,6 +16,7 @@ var player_pos: Vector2 = Vector2.ZERO
 var checkpoint_id: String = ""
 var zoom: float = 1.0
 var pan: Vector2 = Vector2.ZERO
+var _dragging: bool = false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -31,13 +32,18 @@ func configure_map(cells: Dictionary, all_landmarks: Dictionary, bench_ids: Arra
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = clampf(zoom * 1.2, 0.8, 4.0)
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = event.pressed
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom = clampf(zoom * 1.2, 0.8, 5.0)
 			queue_redraw()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom / 1.2, 0.8, 4.0)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom = clampf(zoom / 1.2, 0.8, 5.0)
 			queue_redraw()
+	elif event is InputEventMouseMotion and _dragging:
+		pan += event.relative
+		queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("0d1520"))

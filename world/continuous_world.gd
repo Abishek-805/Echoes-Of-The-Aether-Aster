@@ -43,7 +43,12 @@ const LANDMARKS := {
 	"GAT-CORE":     {"pos": Vector2(17900, 282), "name": "Broken Gate Core",       "region": "Warp-Broken Gate"},
 }
 
-const BENCHES := ["TOW-MEM", "OUT-AQUA", "CAM-SHELTER", "SLU-REST", "ROT-GARDEN", "GAT-APPROACH"]
+const BENCHES := [
+	"TOW-MEM", "TOW-YARD", "OUT-TRAIL", "OUT-AQUA", "HUN-TRAIL",
+	"CAM-SHELTER", "SLU-REST", "ROT-CANOPY", "ROT-GARDEN", "REL-WORK",
+	"SUR-VAULT", "SIL-GALLERY", "REW-SANCTUM", "GAT-APPROACH",
+]
+const SLUICE_PLINTHS := [Vector2(6020, 542), Vector2(6200, 542), Vector2(6380, 542)]
 
 var solid_tiles: TileMapLayer
 var oneway_tiles: TileMapLayer
@@ -84,6 +89,8 @@ var _pause_panel: PanelContainer
 var _modal_panel: PanelContainer
 var _modal_label: Label
 var _map_view: Control
+var story_sequence: CanvasLayer
+var stories_enabled: bool = true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -119,7 +126,7 @@ func _ready() -> void:
 
 	player = Player.new()
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	player.set_meta("rewind_domain_id", "nalora-continuous")
+	player.set_meta("rewind_domain_id", "eldara-veraya-continuous")
 	player.set_meta("rewind_safe_bounds", Rect2(16.0, -480.0, 18368.0, 2000.0))
 	player.set_meta("fall_limit_y", 1520.0)
 	add_child(player)
@@ -137,7 +144,7 @@ func _ready() -> void:
 		_load_progress()
 	PlatformInput.new_run_requested = false
 
-	player.position = LANDMARKS.get(checkpoint, LANDMARKS["TOW-MEM"])["pos"]
+	player.position = _landmark_pos(checkpoint)
 	player.spawn = player.position
 	player.rewind_unlocked = flags.get("REWIND_ACQUIRED", false)
 
@@ -154,9 +161,8 @@ func _ready() -> void:
 	_build_ui()
 
 func _build_world_geometry() -> void:
-	# Left & right world boundaries
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(-32, -160, 32, 880), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(12800, -160, 32, 880), 2)
+	# Left world boundary (right boundary is at X=18400 in continuous_regions_ext.gd)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(-32, -480, 32, 1980), 0)
 
 	# 1. Guild Town (0..1120) + Artificer elevated loop
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(0, 304, 1760, 512), 0)
@@ -292,9 +298,11 @@ func _build_props_and_crystals() -> void:
 func _spawn_world_pickups() -> void:
 	pickups.clear()
 	_add_pickup("SHD01", Vector2(2432, 174), "shard", "Health Shard (+20 Max HP)")
+	_add_pickup("SHD02", Vector2(3100, -104), "shard", "Health Shard (+20 Max HP)")
 	_add_pickup("WPN01", Vector2(4080, 76), "weapon", "Scatter Repeater (2)")
 	_add_pickup("WPN02", Vector2(9160, 188), "weapon", "Aether Lance (3)")
-	_add_pickup("REWIND_PEDESTAL", Vector2(9960, 282), "rewind", "Echo Rewind Pedestal")
+	_add_pickup("WPN03", Vector2(13800, 282), "weapon", "Harmonic Carbine (4)")
+	_add_pickup("REWIND_PEDESTAL", Vector2(15440, 282), "rewind", "Echo Rewind Pedestal")
 
 func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
 	if kind == "shard" and flags.get("GOT_" + id, false):
@@ -333,12 +341,14 @@ func _spawn_world_enemies() -> void:
 		warden.token = "B01"
 		warden.position = Vector2(7760, 512)
 		warden.target = player
+		warden.arena_bounds = Rect2(7420, 320, 680, 280)
 		warden.process_mode = Node.PROCESS_MODE_PAUSABLE
 		warden.shockwave.connect(_spawn_shockwave)
 		warden.defeated.connect(_on_boss_defeated)
 		add_child(warden)
 		actors.append(warden)
 
+	RegionsExt.spawn_extended_enemies(self, player, flags, actors, _on_enemy_defeated)
 	RegionsExt.spawn_extended_bosses(self, player, flags, actors, _spawn_hazard, _on_boss_defeated)
 
 	if not flags.get("B06_DEFEATED", false):
@@ -349,6 +359,7 @@ func _spawn_world_enemies() -> void:
 		guardian.max_health = 420.0
 		guardian.position = Vector2(17940, 260)
 		guardian.target = player
+		guardian.arena_bounds = Rect2(17560, 60, 820, 280)
 		guardian.process_mode = Node.PROCESS_MODE_PAUSABLE
 		guardian.marked_attack.connect(_spawn_hazard)
 		guardian.defeated.connect(_on_boss_defeated)
@@ -408,30 +419,45 @@ func _update_discovery() -> void:
 					current_region = lm["region"]
 					hud.show_zone(current_region)
 
+func _landmark_pos(id: String) -> Vector2:
+	if LANDMARKS.has(id):
+		return LANDMARKS[id]["pos"]
+	if RegionsExt.EXTRA_LANDMARKS.has(id):
+		return RegionsExt.EXTRA_LANDMARKS[id]["pos"]
+	return LANDMARKS["TOW-MEM"]["pos"]
+
 func _update_prompt() -> void:
 	var msg := ""
 	for id: String in BENCHES:
-		if player.position.distance_to(LANDMARKS[id]["pos"]) < 44.0:
+		if player.position.distance_to(_landmark_pos(id)) < 44.0:
 			msg = "[E] Rest at Sanctuary Bench"
 			break
 	if msg.is_empty():
 		for p: Dictionary in pickups:
 			if player.position.distance_to(p["pos"]) < 36.0:
-				msg = "[E] Collect " + str(p["label"])
+				if p["kind"] == "rewind" and not flags.get("B04_DEFEATED", false):
+					msg = "Relic Sealed — Defeat Reliquary Keeper"
+				else:
+					msg = "[E] Collect " + str(p["label"])
 				break
 	if msg.is_empty() and player.position.distance_to(Vector2(1560, 282)) < 44.0 and not flags.get("BRIDGE_OPEN", false):
 		msg = "[E] Open Brook Bridge & Maintenance Gate"
-	if msg.is_empty() and player.position.x > 5900.0 and player.position.x < 6480.0 and player.position.y > 460.0 and not flags.get("SLUICE_OPEN", false):
-		msg = "[E] Align Sluice Conductor"
+	if msg.is_empty() and not flags.get("SLUICE_OPEN", false):
+		for idx in range(SLUICE_PLINTHS.size()):
+			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 36.0:
+				msg = "[E] Align Sluice Conductor %d/3" % (idx + 1)
+				break
 	if msg.is_empty() and player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
 		msg = "[E] Trigger Fold Latch (then Rewind [F] past shutter)"
+	if msg.is_empty() and flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false) and player.position.distance_to(Vector2(18160, 282)) < 48.0:
+		msg = "[E] Inspect Broken Gate & Route Beacon Power"
 	hud.set_prompt(msg)
 
 func _interact() -> void:
 	for id: String in BENCHES:
-		if player.position.distance_to(LANDMARKS[id]["pos"]) < 44.0:
+		if player.position.distance_to(_landmark_pos(id)) < 44.0:
 			checkpoint = id
-			player.spawn = LANDMARKS[id]["pos"]
+			player.spawn = _landmark_pos(id)
 			player.hp = player.max_hp
 			player.heal_charges = 3
 			_sfx("heal")
@@ -441,6 +467,9 @@ func _interact() -> void:
 	for i in range(pickups.size() - 1, -1, -1):
 		var p: Dictionary = pickups[i]
 		if player.position.distance_to(p["pos"]) < 36.0:
+			if p["kind"] == "rewind" and not flags.get("B04_DEFEATED", false):
+				hud.show_zone("Relic Shield Active — Defeat Reliquary Keeper")
+				return
 			_collect_pickup(p)
 			pickups.remove_at(i)
 			return
@@ -459,22 +488,29 @@ func _interact() -> void:
 		_sfx("pickup")
 		_save_progress()
 		return
-	if player.position.x > 5900.0 and player.position.x < 6480.0 and player.position.y > 460.0 and not flags.get("SLUICE_OPEN", false):
-		for idx in range(3):
-			if not _sluice_conductors[idx]:
+	if not flags.get("SLUICE_OPEN", false):
+		for idx in range(SLUICE_PLINTHS.size()):
+			if not _sluice_conductors[idx] and player.position.distance_to(SLUICE_PLINTHS[idx]) < 36.0:
 				_sluice_conductors[idx] = true
 				_sfx("pickup")
-				break
-		if _sluice_conductors[0] and _sluice_conductors[1] and _sluice_conductors[2]:
-			flags["SLUICE_OPEN"] = true
-			_apply_world_gates()
-			hud.show_zone("Sluice Bridge Restored")
-			_save_progress()
-		return
+				_burst(SLUICE_PLINTHS[idx], Color("5ef2d6"), 10)
+				if _sluice_conductors[0] and _sluice_conductors[1] and _sluice_conductors[2]:
+					flags["SLUICE_OPEN"] = true
+					_apply_world_gates()
+					hud.show_zone("Sluice Bridge Restored")
+				_save_progress()
+				return
 	if player.position.distance_to(Vector2(11220, 282)) < 44.0 and not flags.get("M16_LATCH", false):
 		flags["M16_LATCH"] = true
 		_sfx("pickup")
 		hud.show_zone("Fold Latch Active — Press F to Rewind")
+		return
+	if flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false) and player.position.distance_to(Vector2(18160, 282)) < 48.0:
+		flags["SIGNAL_SENT"] = true
+		flags["END_COMPLETE"] = true
+		_sfx("rewind")
+		_save_progress()
+		_show_modal("Broken Gate · Distress Signal Sent", "The transit anchor is physically shattered—Rewind cannot rebuild it.\nAster isolates the broken load, routes reserve power to the diagnostic beacon, and establishes refuge until Orion arrives.")
 
 func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
@@ -492,6 +528,7 @@ func _collect_pickup(p: Dictionary) -> void:
 			player.rewind_unlocked = true
 			_sfx("rewind")
 			hud.show_zone("Echo Rewind Acquired [F]")
+			play_story("S09")
 	_save_progress()
 
 func _apply_world_gates() -> void:
@@ -533,10 +570,15 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 				_sfx("pickup")
 				crates.remove_at(i)
 				_save_progress()
+	var space := get_world_2d().direct_space_state
 	for a: CharacterBody2D in actors:
 		if not is_instance_valid(a):
 			continue
 		if a.global_position.distance_to(hit_center) < 42.0:
+			var ray := PhysicsRayQueryParameters2D.create(origin, a.global_position, 1)
+			ray.exclude = [player.get_rid(), a.get_rid()]
+			if not space.intersect_ray(ray).is_empty():
+				continue
 			var push := signf(a.global_position.x - origin.x) * 140.0
 			if a.has_method("hit"):
 				a.call("hit", 18.0, push)
@@ -552,10 +594,19 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 			gf.call("hit_stop", 0.04, 0.05)
 
 func _update_projectiles(dt: float) -> void:
+	var space := get_world_2d().direct_space_state
 	for i in range(projectiles.size() - 1, -1, -1):
 		var pr: Dictionary = projectiles[i]
 		pr["life"] -= dt
-		pr["pos"] += pr["vel"] * dt
+		var prev_pos: Vector2 = pr["pos"]
+		var next_pos: Vector2 = prev_pos + pr["vel"] * dt
+		var wall_ray := PhysicsRayQueryParameters2D.create(prev_pos, next_pos, 1)
+		wall_ray.exclude = [player.get_rid()]
+		if not space.intersect_ray(wall_ray).is_empty():
+			_burst(prev_pos, Color("69eddb"), 4)
+			projectiles.remove_at(i)
+			continue
+		pr["pos"] = next_pos
 		var hit := false
 		for i_cr in range(crates.size() - 1, -1, -1):
 			var cr: Dictionary = crates[i_cr]
@@ -584,20 +635,36 @@ func _update_projectiles(dt: float) -> void:
 			projectiles.remove_at(i)
 
 func _spawn_shockwave(at: Vector2, dir: float) -> void:
-	hazards.append({"pos": at, "vel": Vector2(dir * 165.0, 0.0), "delay": 0.0, "life": 1.8, "dmg": 18.0, "radius": 18.0})
+	hazards.append({"kind": "wave", "pos": at, "vel": Vector2(dir * 165.0, 0.0), "delay": 0.0, "life": 1.8, "dmg": 18.0, "radius": 18.0})
 
-func _spawn_hazard(at: Vector2, _kind: String, delay: float, dmg: float) -> void:
-	hazards.append({"pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.25, "dmg": dmg, "radius": 28.0})
+func _spawn_hazard(at: Vector2, kind: String, delay: float, dmg: float) -> void:
+	match kind:
+		"beam":
+			hazards.append({"kind": "beam", "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.45, "dmg": dmg, "radius": 18.0})
+		"ceiling":
+			hazards.append({"kind": "ceiling", "pos": at + Vector2(0, -140), "vel": Vector2(0, 260.0), "delay": delay * 0.5, "life": delay + 0.65, "dmg": dmg, "radius": 22.0})
+		"pool":
+			hazards.append({"kind": "pool", "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 2.2, "dmg": dmg * 0.6, "radius": 34.0})
+		"fold":
+			hazards.append({"kind": "fold", "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.5, "dmg": dmg, "radius": 30.0})
+		_:
+			hazards.append({"kind": kind, "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.35, "dmg": dmg, "radius": 26.0})
 
 func _update_hazards(dt: float) -> void:
 	for i in range(hazards.size() - 1, -1, -1):
 		var h: Dictionary = hazards[i]
 		h["delay"] = maxf(0.0, h["delay"] - dt)
 		h["life"] -= dt
-		h["pos"] += h["vel"] * dt
-		if h["delay"] <= 0.0 and player.global_position.distance_to(h["pos"]) < h["radius"]:
-			player.damage(h["dmg"])
-			camera.add_trauma(0.35)
+		if h["delay"] <= 0.0:
+			h["pos"] += h["vel"] * dt
+			var hit_player := false
+			if h["kind"] == "beam":
+				hit_player = absf(player.global_position.x - h["pos"].x) < h["radius"] and absf(player.global_position.y - h["pos"].y) < 120.0
+			else:
+				hit_player = player.global_position.distance_to(h["pos"]) < h["radius"]
+			if hit_player:
+				player.damage(h["dmg"])
+				camera.add_trauma(0.35)
 		if h["life"] <= 0.0:
 			hazards.remove_at(i)
 
@@ -642,7 +709,7 @@ func _on_boss_defeated(token: String, at: Vector2) -> void:
 	_apply_world_gates()
 	_save_progress()
 	if token == "B06":
-		_show_modal("Broken Gate Secured", "Fold Guardian defeated. Aster routes reserve power to the diagnostic beacon.\nDistress signal sent — refuge holds until Orion arrives.")
+		hud.show_zone("Fold Guardian Defeated — Inspect Broken Gate [E]")
 
 func _on_player_died() -> void:
 	camera.add_trauma(0.45)
@@ -660,9 +727,19 @@ func _sfx(kind: String) -> void:
 func _draw() -> void:
 	# Draw Sanctuary Benches
 	for id: String in BENCHES:
-		var p: Vector2 = LANDMARKS[id]["pos"]
+		var p: Vector2 = _landmark_pos(id)
 		draw_rect(Rect2(p + Vector2(-14, 4), Vector2(28, 6)), Color("738f99"))
 		draw_rect(Rect2(p + Vector2(-10, -2), Vector2(20, 6)), Color("56cdc4") if checkpoint == id else Color("496670"))
+	# Draw 3 Physical Sluice Conductor Plinths
+	for idx in range(SLUICE_PLINTHS.size()):
+		var sp: Vector2 = SLUICE_PLINTHS[idx]
+		var lit: bool = _sluice_conductors[idx] or bool(flags.get("SLUICE_OPEN", false))
+		draw_rect(Rect2(sp + Vector2(-8, -14), Vector2(16, 28)), Color("324854"))
+		draw_circle(sp + Vector2(0, -10), 5.0, Color("5ef2d6") if lit else Color("d9825b"))
+	# Draw Broken Gate Emergency Beacon
+	var bp := Vector2(18160, 282)
+	draw_rect(Rect2(bp + Vector2(-12, -24), Vector2(24, 40)), Color("425b68"))
+	draw_circle(bp + Vector2(0, -16), 6.0, Color("6ef2d6") if flags.get("SIGNAL_SENT", false) else (Color("f6d57a") if flags.get("B06_DEFEATED", false) else Color("664444")))
 	# Draw Pogo Crystals
 	for c: Dictionary in pogo_crystals:
 		var col := Color.WHITE if c["flash"] > 0.0 else Color("5ef2d6")
@@ -690,7 +767,17 @@ func _draw() -> void:
 		draw_circle(pr["pos"], 3.5, Color("aef9eb"))
 	for h: Dictionary in hazards:
 		var col := Color(0.95, 0.65, 0.25, 0.45) if h["delay"] > 0.0 else Color("ff5c6c")
-		draw_circle(h["pos"], h["radius"], col)
+		var kind: String = str(h.get("kind", "wave"))
+		var p: Vector2 = h["pos"]
+		var r: float = h["radius"]
+		if kind == "beam":
+			draw_rect(Rect2(p + Vector2(-r, -120), Vector2(r * 2.0, 240.0)), col)
+		elif kind == "pool":
+			draw_rect(Rect2(p + Vector2(-r, -6), Vector2(r * 2.0, 12.0)), col)
+		elif kind == "fold":
+			draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2.0, r * 2.0)), col, false, 3.0)
+		else:
+			draw_circle(p, r, col)
 
 func _build_ui() -> void:
 	hud = MetroidvaniaHUD.new()
@@ -751,7 +838,24 @@ func _build_ui() -> void:
 		var parsed: Variant = JSON.parse_string(raw)
 		if parsed is Dictionary:
 			v4_atlas = parsed
+	story_sequence = load("res://systems/story_sequence.gd").new()
+	story_sequence.sequence_finished.connect(func(_sid: String, updates: Dictionary) -> void:
+		for k: String in updates:
+			flags[k] = updates[k]
+		_save_progress())
+	add_child(story_sequence)
 	add_child(load("res://ui/touch_controls.gd").new())
+
+func play_story(scene_id: String) -> bool:
+	if not stories_enabled or not is_instance_valid(story_sequence) or story_sequence.busy:
+		return false
+	if not story_sequence.scenes.has(scene_id):
+		return false
+	var data: Dictionary = story_sequence.scenes[scene_id]
+	var complete_flag: String = str(data.get("complete_flag", ""))
+	if not complete_flag.is_empty() and flags.get(complete_flag, false):
+		return false
+	return story_sequence.play(scene_id)
 
 func _show_modal(title: String, body: String) -> void:
 	_modal_label.text = title + "\n\n" + body
@@ -777,16 +881,24 @@ func _toggle_map() -> void:
 func _save_progress() -> void:
 	if not persistence_enabled:
 		return
+	var saved_echoes := {}
+	for tok: String in pending_echoes:
+		var ep: Vector2 = pending_echoes[tok]
+		saved_echoes[tok] = [ep.x, ep.y]
 	Save.write_state({
 		"schema_version": 2,
 		"checkpoint": checkpoint,
 		"flags": flags,
 		"discovered": discovered,
 		"explored_cells": explored_cells,
+		"pending_echoes": saved_echoes,
+		"sluice_conductors": _sluice_conductors,
 		"day_seconds": day_seconds,
 		"hp": player.hp,
 		"max_hp": player.max_hp,
+		"heal_charges": player.heal_charges,
 		"energy": player.energy,
+		"rewind_cooldown": player.rewind.cooldown,
 		"weapon": player.weapon_id,
 	}, SAVE_PATH)
 
@@ -797,9 +909,21 @@ func _load_progress() -> void:
 	flags = data.get("flags", {})
 	discovered = data.get("discovered", {})
 	explored_cells = data.get("explored_cells", {})
+	var raw_echoes: Variant = data.get("pending_echoes", {})
+	if raw_echoes is Dictionary:
+		pending_echoes.clear()
+		for tok: String in raw_echoes:
+			var arr: Variant = raw_echoes[tok]
+			if arr is Array and arr.size() >= 2:
+				pending_echoes[tok] = Vector2(float(arr[0]), float(arr[1]))
+	var raw_sluice: Variant = data.get("sluice_conductors", [false, false, false])
+	if raw_sluice is Array and raw_sluice.size() == 3:
+		_sluice_conductors = [bool(raw_sluice[0]), bool(raw_sluice[1]), bool(raw_sluice[2])]
 	checkpoint = str(data.get("checkpoint", "TOW-MEM"))
 	day_seconds = float(data.get("day_seconds", 420.0))
 	player.max_hp = float(data.get("max_hp", 100.0))
 	player.hp = float(data.get("hp", player.max_hp))
+	player.heal_charges = int(data.get("heal_charges", 3))
 	player.energy = float(data.get("energy", 60.0))
+	player.rewind.cooldown = float(data.get("rewind_cooldown", 0.0))
 	player.equip(str(data.get("weapon", "RIF01")))

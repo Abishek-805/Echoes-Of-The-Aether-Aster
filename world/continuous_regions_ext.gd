@@ -8,6 +8,7 @@ extends RefCounted
 
 const TilePainter = preload("res://world/tile_painter.gd")
 const Boss = preload("res://actors/enemies/campaign_boss.gd")
+const Enemy = preload("res://actors/enemies/campaign_enemy.gd")
 
 const EXTRA_LANDMARKS := {
 	"CAN-BRIDGE":   {"pos": Vector2(3100, -98),  "name": "High Canopy Bridge", "region": "Rootspan"},
@@ -89,11 +90,13 @@ static func spawn_lifts(world: Node2D) -> Array[Dictionary]:
 	return out
 
 static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], hazard_cb: Callable, defeat_cb: Callable) -> void:
+	# B02 Mossbound Titan (Rootspan), B03 Wayfinder Colossus (Warped Verge),
+	# B04 Reliquary Keeper (Rewind Sanctuary), B05 Rift Devourer (Folded Depths)
 	var boss_specs := [
-		["B02", Vector2(9360, 260), 300.0],
-		["B03", Vector2(12400, 230), 340.0],
-		["B04", Vector2(14680, 520), 360.0],
-		["B05", Vector2(16120, 900), 380.0],
+		["B02", Vector2(9360, 260), 300.0, Rect2(8900, 80, 720, 280)],
+		["B03", Vector2(12400, 230), 340.0, Rect2(12000, 60, 800, 280)],
+		["B04", Vector2(15280, 260), 360.0, Rect2(15040, 80, 640, 280)],
+		["B05", Vector2(16120, 900), 380.0, Rect2(15680, 740, 960, 260)],
 	]
 	for spec: Array in boss_specs:
 		var bid: String = spec[0]
@@ -106,8 +109,34 @@ static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags:
 		b.max_health = float(spec[2])
 		b.position = spec[1]
 		b.target = player
+		b.arena_bounds = spec[3]
 		b.process_mode = Node.PROCESS_MODE_PAUSABLE
 		b.marked_attack.connect(hazard_cb)
 		b.defeated.connect(defeat_cb)
 		world.add_child(b)
 		actors.append(b)
+
+static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], defeat_cb: Callable) -> void:
+	# Restore full enemy roster E02, E04, E06, E07, E08 across canon regions
+	# (Silent Gallery x=13440..14240 remains enemy-free per canon)
+	var specs := [
+		["SLU-GRD-01", "E02", Vector2(7160, 540)],
+		["REL-TUR-01", "E04", Vector2(10820, 282)],
+		["SUR-GRD-01", "E06", Vector2(11520, 282)],
+		["VER-SEN-01", "E05", Vector2(13080, 250)],
+		["RES-LEE-01", "E07", Vector2(14560, 540)],
+		["FOL-STK-01", "E08", Vector2(15920, 926)],
+		["FIN-GRD-01", "E06", Vector2(17080, 282)],
+	]
+	for s: Array in specs:
+		if flags.get("DEAD_" + s[0], false):
+			continue
+		var e := Enemy.new()
+		e.token = s[0]
+		e.archetype = s[1]
+		e.position = s[2]
+		e.target = player
+		e.process_mode = Node.PROCESS_MODE_PAUSABLE
+		e.defeated.connect(defeat_cb)
+		world.add_child(e)
+		actors.append(e)

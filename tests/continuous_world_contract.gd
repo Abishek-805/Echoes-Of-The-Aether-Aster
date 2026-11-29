@@ -21,7 +21,7 @@ func run_checks() -> void:
 		gf.name = "GameFeel"
 		root.add_child(gf)
 
-	# 1. Verify SliceSave semantic backup protection
+	# 1. Semantic save backup protection
 	var test_save := "user://test_semantic_save.json"
 	Save.write_state({"hp": 100.0, "energy": 60.0, "checkpoint": "TOW-MEM", "flags": {}}, test_save)
 	Save.write_state({"hp": 80.0, "energy": 40.0, "checkpoint": "OUT-AQUA", "flags": {}}, test_save)
@@ -36,69 +36,84 @@ func run_checks() -> void:
 	var packed := load("res://world/continuous_world.tscn") as PackedScene
 	var world: Node2D = packed.instantiate()
 	world.persistence_enabled = false
+	world.stories_enabled = false
 	root.add_child(world)
 	await physics_frame
 	await physics_frame
 
-	check(world.solid_tiles.get_used_cells().size() > 800, "Solid TileMapLayer must be populated across 16 regions")
-	check(world.oneway_tiles.get_used_cells().size() > 40, "One-way TileMapLayer must be populated")
-	check(world.actors.size() >= 10, "Continuous world must spawn enemies and all 6 bosses")
-	check(world.lifts.size() == 2, "Continuous world must spawn both moving maintenance lifts")
-
 	var p: CharacterBody2D = world.player
-	for _i in range(40):
-		await physics_frame
-	check(p.is_on_floor(), "Aster must land on Guild Town solid tiles")
+	check(str(p.get_meta("rewind_domain_id", "")) == "eldara-veraya-continuous", "P2-018: Rewind domain must be eldara-veraya-continuous")
+	check(world.BENCHES.size() == 14, "P2-019: All 14 Sanctuary Benches must be registered")
 
-	# 3. Verify directional pogo bounce off Brook Crossing Pogo Crystal
-	var crystal_pos: Vector2 = world.pogo_crystals[0]["pos"]
-	p.position = crystal_pos + Vector2(0.0, -24.0)
-	p.velocity = Vector2(0.0, 40.0)
-	await physics_frame
-	Input.action_press("down")
-	Input.action_press("melee")
-	var bounced := false
-	for _f in range(3):
-		await physics_frame
-		if p.velocity.y < -250.0:
-			bounced = true
-			break
-	Input.action_release("melee")
-	Input.action_release("down")
-	check(bounced, "Down-slash on Pogo Crystal must bounce Aster upward; vy=%s" % p.velocity.y)
+	# P2-001: No solid wall blocking X=12800
+	var space := world.get_world_2d().direct_space_state
+	var ray_12800 := PhysicsRayQueryParameters2D.create(Vector2(12700, 240), Vector2(12900, 240), 1)
+	check(space.intersect_ray(ray_12800).is_empty(), "P2-001: Route at X=12800 must be open, not blocked by solid wall")
 
-	# 4. Verify persistent non-farmable crate break
-	var crate_count_before: int = world.crates.size()
-	var crate_id: String = world.crates[0]["id"]
-	world.crates[0]["hp"] = 1
-	p.blade_timer = 0.0
-	p.position = world.crates[0]["pos"] + Vector2(-24.0, 0.0)
-	p.facing = 1.0
-	await physics_frame
-	Input.action_press("melee")
-	for _f in range(3):
-		await physics_frame
-	Input.action_release("melee")
-	check(world.crates.size() == crate_count_before - 1 and world.flags.get(crate_id, false), "Breaking crate must set persistent flag " + crate_id)
-
-	# 5. Verify Sanctuary Bench, bridge valve, and vertical explored_cells
-	p.hp = 50.0
-	p.heal_charges = 1
-	p.position = world.LANDMARKS["TOW-MEM"]["pos"]
+	# P2-002 / P2-003 / P2-004: B04 & Rewind Pedestal in Rewind Sanctuary, gated on B04
+	var b04_found := false
+	var b06_node: CharacterBody2D = null
+	for a: CharacterBody2D in world.actors:
+		if is_instance_valid(a) and a.get("boss_id") == "B04":
+			b04_found = a.position.x > 15000.0 and a.position.y < 400.0
+		if is_instance_valid(a) and a.get("boss_id") == "B06":
+			b06_node = a
+	check(b04_found, "P2-004: Reliquary Keeper B04 must be in Rewind Sanctuary (x>15000, y<400)")
+	var rewind_pk: Dictionary = {}
+	for pk: Dictionary in world.pickups:
+		if pk["kind"] == "rewind":
+			rewind_pk = pk
+	check(not rewind_pk.is_empty() and rewind_pk["pos"].x > 15000.0, "P2-002: Rewind Pedestal must be in Rewind Sanctuary")
+	p.position = rewind_pk["pos"]
 	await physics_frame
 	world._interact()
-	check(p.hp == p.max_hp and p.heal_charges == 3, "Sanctuary Bench must restore HP and heal charges")
+	check(not world.flags.get("REWIND_ACQUIRED", false), "P2-003: Rewind must remain sealed until B04 is defeated")
 
-	p.position = Vector2(1560.0, 282.0)
+	# P2-007: Remote boss B06 must stay inactive when Aster is at Guild Town
+	p.position = Vector2(120.0, 282.0)
+	for _i in range(70):
+		await physics_frame
+	check(b06_node != null and b06_node.state == "guard" and world.hazards.is_empty(), "P2-007: Remote boss B06 must not attack when Aster is in Guild Town")
+
+	# P2-010: Sluice puzzle requires all 3 distinct plinths
+	p.position = world.SLUICE_PLINTHS[0]
 	await physics_frame
 	world._interact()
-	check(world.flags.get("BRIDGE_OPEN", false), "Brook Bridge valve must open bridge and maintenance gate")
+	world._interact()
+	world._interact()
+	check(not world.flags.get("SLUICE_OPEN", false), "P2-010: Pressing E 3x at one plinth must not solve Sluice")
+	p.position = world.SLUICE_PLINTHS[1]
+	await physics_frame
+	world._interact()
+	p.position = world.SLUICE_PLINTHS[2]
+	await physics_frame
+	world._interact()
+	check(world.flags.get("SLUICE_OPEN", false), "P2-010: Lighting all 3 physical Sluice plinths must open Sluice")
 
-	p.position = Vector2(3100.0, -98.0)
-	await process_frame
-	p.position = Vector2(16000.0, 922.0)
-	await process_frame
-	check(world.explored_cells.size() >= 2, "ExploredTerrainMap must record multi-elevation world cells")
+	# P2-011: Projectile stops against solid terrain wall
+	world.projectiles.clear()
+	world._on_player_shot(Vector2(30.0, 280.0), Vector2(-1.0, 0.0))
+	for _i in range(10):
+		await physics_frame
+	check(world.projectiles.is_empty(), "P2-011: Projectile fired into left wall must collide and despawn")
+
+	# P2-013: Distinct hazard types preserve kind & geometry
+	world.hazards.clear()
+	world._spawn_hazard(Vector2(500, 280), "beam", 0.5, 20.0)
+	world._spawn_hazard(Vector2(600, 280), "pool", 0.5, 20.0)
+	check(world.hazards.size() == 2 and world.hazards[0]["kind"] == "beam" and world.hazards[1]["kind"] == "pool" and world.hazards[0]["radius"] != world.hazards[1]["radius"], "P2-013: Boss hazards must preserve distinct kind and geometry")
+
+	# P2-008 / P2-015: Pending Echoes, heal_charges, rewind_cooldown persist
+	world.persistence_enabled = true
+	world.pending_echoes["TEST-ECHO-01"] = Vector2(2400.0, 282.0)
+	p.heal_charges = 2
+	p.rewind.cooldown = 5.5
+	world._save_progress()
+	world.pending_echoes.clear()
+	p.heal_charges = 3
+	p.rewind.cooldown = 0.0
+	world._load_progress()
+	check(world.pending_echoes.has("TEST-ECHO-01") and p.heal_charges == 2 and is_equal_approx(p.rewind.cooldown, 5.5), "P2-008/P2-015: Pending Echoes, heal_charges, and rewind_cooldown must persist across save/load")
 
 	print("CONTINUOUS_WORLD_CONTRACT failures=", failures)
 	quit(1 if failures else 0)

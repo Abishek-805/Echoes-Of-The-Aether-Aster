@@ -10,10 +10,13 @@ var committed: float = 1.0
 var current_attack: String = ""
 
 func _physics_process(dt: float) -> void:
+	if not _target_in_arena():
+		velocity.y = minf(650.0, velocity.y + 900.0 * dt)
+		velocity.x = 0.0
+		move_and_slide()
+		return
 	if boss_id == "B01":
 		super._physics_process(dt)
-		return
-	if not is_instance_valid(target):
 		return
 
 	_update_phase()

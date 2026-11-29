@@ -7,6 +7,8 @@ var state: String = "guard"
 var timer: float = 1.0
 var token: String = "B01"
 var chain: int = 0
+var activation_range: float = 380.0
+var arena_bounds: Rect2 = Rect2()
 func _ready() -> void:
     collision_layer = 4
     collision_mask = 1
@@ -15,8 +17,18 @@ func _ready() -> void:
     rectangle.size = Vector2(56, 80)
     shape.shape = rectangle
     add_child(shape)
-func _physics_process(dt: float) -> void:
+func _target_in_arena() -> bool:
     if not is_instance_valid(target):
+        return false
+    if arena_bounds.has_area():
+        return arena_bounds.has_point(target.global_position)
+    return global_position.distance_to(target.global_position) <= activation_range
+
+func _physics_process(dt: float) -> void:
+    if not _target_in_arena():
+        velocity.y = minf(650, velocity.y + dt * 900)
+        velocity.x = 0
+        move_and_slide()
         return
     timer -= dt
     velocity.y = minf(650, velocity.y + dt * 900)

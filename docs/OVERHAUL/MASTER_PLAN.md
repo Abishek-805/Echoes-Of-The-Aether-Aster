@@ -56,7 +56,27 @@ Continue through milestones C–H from the user request; do not stop at A/B.
 - **Active Continuous World**: `res://world/continuous_world.tscn` (launched from `res://ui/title.tscn`)
 - **Legacy Regression Sandbox**: `res://world/campaign.tscn` + `res://world/sandbox.tscn` (retained for legacy contract tests)
 
-## Completed Phases
+## Phase IV checkpoint — 2026-11-29
+
+Work branch: `codex/phase4-world-production`, baseline `cc3ab5d`.
+Save-path injection and optional domain validation are integrated; QA uses an
+isolated user-data directory and fingerprints production save/config files.
+The intro now triggers, the Rewind sequence uses `ECHO_REWIND`, and a nearer
+pickup takes priority over an overlapping bench. These targeted checks pass;
+all fifteen story triggers are not yet implemented.
+
+The exact-ID ledger covers 357 original entries. The editable opening study in
+`world/authored/opening_preview.tscn` passed its input-driven traversal test but
+is not wired into production. Highest roofs, full reverse routes, combat and
+visual acceptance remain open. Do not label the sixteen production regions
+reconstructed based on the study or ledger.
+
+Next work: finish Milestone A story/weapon/shutter/ending/persistence corrections;
+reconcile the proposed two-axis scaffold with the opening study, then integrate
+and physically review that authored section before expanding regions. The full
+fresh-expedition-to-refuge input runner and runtime visual review remain required.
+
+## Historical phase summaries — not Phase IV acceptance evidence
 1. **Audit & Critical Fixes**: Fixed `BUG-012` (`systems/slice_save.gd` backup corruption guard), verified `BUG-011` (`rewind_history.gd` partial-playback refund already guarded), wired `WorldMap` (`M`) in `continuous_world.gd`.
 2. **Movement, Pogo & Game Feel**: Upgraded `actors/player/player.gd` with ground/air acceleration, asymmetric gravity, apex hang, ceiling corner correction, all 7 Aster animations, directional blade (`up`/`down` pogo), `systems/game_feel.gd` (hit-stop, squash-and-stretch, bursts, procedural SFX), and `systems/follow_camera.gd` (look-ahead + trauma shake).
 3. **Concept Art Tilesets & Parallax**: Built `world_tileset.tres`, `oneway_tileset.tres`, `decor_tileset.tres` via `tools/build_world_tileset.gd`; wired `world/biome_backdrop.gd` (`Parallax2D`) and `GandalfHardcore` props + bird wildlife.

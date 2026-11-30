@@ -63,6 +63,9 @@ var spawn: Vector2 = Vector2(65, 270)
 var released: Dictionary = {}
 var hurt_flash: float = 0.0
 var knockback_vel: Vector2 = Vector2.ZERO
+var _step_timer: float = 0.0
+var _vent_timer: float = 0.0
+var air_dodges: int = 1
 var _tick: int = 0
 var _last_ground_tick: int = NEVER_TICK
 var _last_press_tick: int = NEVER_TICK
@@ -164,14 +167,32 @@ func _physics_process(dt: float) -> void:
 			_squash(Vector2(1.16, 0.86))
 
 	wall_lock = maxf(0.0, wall_lock - dt)
+	_vent_timer = maxf(0.0, _vent_timer - dt)
+	if heat >= 75.0 and _vent_timer <= 0.0:
+		_vent_timer = 0.45
+		_sfx("vent_steam")
+		var gf_v := _feel()
+		if gf_v != null:
+			gf_v.call("spawn_burst", get_parent(), global_position + Vector2(facing * 6.0, -8.0), Color("e6f4f6"), 3, 45.0, 2.0)
 	var grounded := is_on_floor()
 	if grounded and not _was_on_floor and _prev_vy > 140.0:
 		landed.emit(_prev_vy)
 		_sfx("land")
 		_squash(Vector2(1.22, 0.78))
+		var gf_l := _feel()
+		if gf_l != null:
+			gf_l.call("spawn_burst", get_parent(), global_position + Vector2(0, 14), Color("b8c6cc"), 5, 65.0, 2.0)
 	if grounded and velocity.y >= 0.0:
 		air_jumps = 1
+		air_dodges = 1
 		_last_ground_tick = _tick
+	if grounded and absf(velocity.x) > 35.0 and dodge_timer <= 0.0:
+		_step_timer -= dt
+		if _step_timer <= 0.0:
+			_step_timer = 0.24
+			_sfx(_footstep_kind())
+	else:
+		_step_timer = minf(_step_timer, 0.08)
 
 	drop_timer = maxf(0.0, drop_timer - dt)
 	if drop_timer == 0.0:
@@ -187,14 +208,19 @@ func _physics_process(dt: float) -> void:
 	if direction != 0.0 and dodge_timer <= 0.0:
 		facing = signf(direction)
 
-	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0:
+	if Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and (grounded or air_dodges > 0):
+		if not grounded:
+			air_dodges -= 1
 		heal_timer = 0.0
 		dodge_timer = 0.22
 		dodge_cooldown = 0.52
-		immunity = 0.16
+		immunity = 0.22
 		velocity.y = minf(velocity.y, 0.0)
 		_sfx("dodge")
 		_squash(Vector2(1.25, 0.8))
+		var gf_d := _feel()
+		if gf_d != null:
+			gf_d.call("spawn_burst", get_parent(), global_position, Color("9ef5ea"), 6, 85.0, 2.5)
 
 	if knockback_vel.length_squared() > 4.0:
 		knockback_vel = knockback_vel.move_toward(Vector2.ZERO, 1400.0 * dt)
@@ -293,9 +319,20 @@ func _perform_blade() -> void:
 	blade.emit(global_position, facing)
 	blade_directed.emit(global_position, blade_dir)
 
+func _footstep_kind() -> String:
+	var wx: float = global_position.x
+	if (wx >= 1740.0 and wx <= 2100.0 and global_position.y > 350.0) or (wx >= 8750.0 and wx <= 9300.0 and global_position.y > 490.0):
+		return "step_water"
+	if wx >= 1450.0 and wx <= 4640.0 or (wx >= 8160.0 and wx <= 10560.0 and global_position.y < 320.0):
+		return "step_grass"
+	if (wx >= 10560.0 and wx <= 11200.0) or (wx >= 12700.0 and wx <= 13440.0) or (wx >= 5800.0 and wx <= 6600.0):
+		return "step_metal"
+	return "step_stone"
+
 func pogo_bounce() -> void:
 	velocity.y = POGO_VELOCITY
 	air_jumps = 1
+	air_dodges = 1
 	dodge_cooldown = 0.0
 	_sfx("pogo")
 	_squash(Vector2(0.84, 1.2))
@@ -308,13 +345,13 @@ func _update_visuals() -> void:
 	if not is_instance_valid(art):
 		return
 	art.flip_h = facing < 0.0
-	art.modulate = Color(1.0, 0.55, 0.55) if hurt_flash > 0.0 else (Color(0.75, 0.98, 1.0) if heal_timer > 0.0 else Color.WHITE)
+	art.modulate = Color(1.0, 0.55, 0.55) if hurt_flash > 0.0 else (Color(0.75, 0.98, 1.0) if heal_timer > 0.0 else (Color(0.82, 0.96, 1.0, 0.72) if dodge_timer > 0.0 else Color.WHITE))
 	var next_anim := "idle"
 	if hurt_flash > 0.0 and art.sprite_frames.has_animation("hurt"):
 		next_anim = "hurt"
 	elif dodge_timer > 0.0 and art.sprite_frames.has_animation("dodge"):
 		next_anim = "dodge"
-	elif blade_timer > 0.22 and art.sprite_frames.has_animation("blade"):
+	elif blade_timer > 0.12 and art.sprite_frames.has_animation("blade"):
 		next_anim = "blade"
 	elif since_shot < 0.14 and art.sprite_frames.has_animation("fire"):
 		next_anim = "fire"
@@ -360,7 +397,16 @@ func try_fire() -> bool:
 		aim = platform_input.call("aim", global_position, get_global_mouse_position(), facing)
 	if aim == Vector2.ZERO:
 		aim = Vector2(facing, 0.0)
-	_sfx("overheat" if just_overheated else "shoot")
+	if just_overheated:
+		_sfx("overheat")
+	elif weapon_id == "WPN01":
+		_sfx("shoot_wpn01")
+	elif weapon_id == "WPN02":
+		_sfx("shoot_wpn02")
+	elif weapon_id == "WPN03":
+		_sfx("shoot_wpn03")
+	else:
+		_sfx("shoot")
 	for pellet in range(pellet_count):
 		shot.emit(global_position, aim.rotated((float(pellet) - float(pellet_count - 1) / 2.0) * 0.07))
 	return true
@@ -388,6 +434,11 @@ func damage(amount: float) -> void:
 	var gf := _feel()
 	if gf != null:
 		gf.call("hit_stop", 0.05, 0.05)
+	var vp := get_viewport()
+	if vp != null:
+		var cam := vp.get_camera_2d()
+		if cam != null and cam.has_method("add_trauma"):
+			cam.call("add_trauma", 0.28)
 	if hp <= 0.0:
 		defeat()
 
@@ -409,10 +460,12 @@ func defeat() -> void:
 	died.emit()
 
 func _draw() -> void:
-	if blade_timer > 0.30:
+	if blade_timer > 0.22:
 		var arc_center := blade_dir * 16.0
 		var base_angle := blade_dir.angle()
-		draw_arc(arc_center, 24.0, base_angle - 1.05, base_angle + 1.05, 14, Color("b6f3e2"), 3.5)
+		var t_fade: float = clampf((blade_timer - 0.22) / 0.23, 0.2, 1.0)
+		draw_arc(arc_center, 25.0, base_angle - 1.15, base_angle + 1.15, 16, Color(0.71, 0.96, 0.90, t_fade), 4.5 * t_fade)
+		draw_arc(arc_center, 21.0, base_angle - 0.85, base_angle + 0.85, 12, Color(1.0, 1.0, 1.0, t_fade * 0.9), 2.0)
 	if is_instance_valid(art):
 		return
 	var coat := Color("34495c") if hurt_flash <= 0.0 else Color.WHITE

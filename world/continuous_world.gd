@@ -437,6 +437,7 @@ func _spawn_world_enemies() -> void:
 		e.target = player
 		e.process_mode = Node.PROCESS_MODE_PAUSABLE
 		e.defeated.connect(_on_enemy_defeated)
+		e.marked_attack.connect(_spawn_hazard)
 		add_child(e)
 		actors.append(e)
 
@@ -453,7 +454,7 @@ func _spawn_world_enemies() -> void:
 		add_child(warden)
 		actors.append(warden)
 
-	RegionsExt.spawn_extended_enemies(self, player, flags, actors, _on_enemy_defeated)
+	RegionsExt.spawn_extended_enemies(self, player, flags, actors, _on_enemy_defeated, _spawn_hazard)
 	RegionsExt.spawn_extended_bosses(self, player, flags, actors, _spawn_hazard, _on_boss_defeated)
 
 	if not flags.get("B06_DEFEATED", false):
@@ -913,8 +914,19 @@ func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 			child.set_deferred("disabled", open)
 
 func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
-	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * 420.0, "life": 0.9, "dmg": player.weapon_damage})
-	_burst(origin + dir * 14.0, Color("f6d57a") if player.heat >= 70.0 else Color("69eddb"), 4)
+	var spd := 440.0
+	var radius := 3.5
+	var col := Color("aef9eb")
+	var life := 0.9
+	match player.weapon_id:
+		"WPN01":
+			spd = 390.0; radius = 3.0; col = Color("f6b26b"); life = 0.52
+		"WPN02":
+			spd = 720.0; radius = 4.2; col = Color("d88cff"); life = 0.85
+		"WPN03":
+			spd = 480.0; radius = 4.5; col = Color("ffd970"); life = 1.05
+	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * spd, "life": life, "dmg": player.weapon_damage, "radius": radius, "col": col, "kind": player.weapon_id})
+	_burst(origin + dir * 14.0, Color("f6d57a") if player.heat >= 70.0 else col, 4)
 
 func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
 	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
@@ -933,6 +945,10 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 			hit_any = true
 			if aim_dir.y > 0.5:
 				player.pogo_bounce()
+				camera.add_trauma(0.14)
+				var gf_p := get_node_or_null("/root/GameFeel")
+				if gf_p != null:
+					gf_p.call("hit_stop", 0.032, 0.08)
 			_burst(c["pos"], Color("7df2df"), 8)
 	for i in range(crates.size() - 1, -1, -1):
 		var cr: Dictionary = crates[i]
@@ -1023,6 +1039,11 @@ func _spawn_hazard(at: Vector2, kind: String, delay: float, dmg: float) -> void:
 	match kind:
 		"beam":
 			hazards.append({"kind": "beam", "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.45, "dmg": dmg, "radius": 18.0})
+		"wave":
+			var wave_dir: float = -1.0 if (is_instance_valid(player) and player.global_position.x < at.x) else 1.0
+			hazards.append({"kind": "wave", "pos": at, "vel": Vector2(wave_dir * 130.0, 0.0), "delay": delay, "life": delay + 1.05, "dmg": dmg, "radius": 20.0})
+		"drain":
+			hazards.append({"kind": "drain", "pos": at, "vel": Vector2.ZERO, "delay": delay, "life": delay + 0.40, "dmg": dmg, "radius": 28.0})
 		"ceiling":
 			hazards.append({"kind": "ceiling", "pos": at + Vector2(0, -140), "vel": Vector2(0, 260.0), "delay": delay * 0.5, "life": delay + 0.65, "dmg": dmg, "radius": 22.0})
 		"pool":
@@ -1204,9 +1225,22 @@ func _draw() -> void:
 		var alpha: float = clampf(bm["life"] / 0.65, 0.0, 1.0)
 		var p: Vector2 = bm["pos"]
 		draw_line(p, p + Vector2(0, -180.0 * (1.0 - alpha) - 40.0), Color(0.55, 0.98, 0.90, alpha), 3.0)
+	# Draw Rewind history ribbon when recording or playing back
+	if is_instance_valid(player) and player.rewind != null and player.rewind.playing and player.rewind.playback.size() >= 2:
+		var pts := PackedVector2Array()
+		var take: int = mini(player.rewind.playback.size(), 28)
+		for idx in range(player.rewind.playback.size() - take, player.rewind.playback.size()):
+			var sample_pos: Variant = player.rewind.playback[idx].get("pos", Vector2.ZERO)
+			if sample_pos is Vector2:
+				pts.append(sample_pos)
+		if pts.size() >= 2:
+			draw_polyline(pts, Color(0.45, 0.96, 0.92, 0.72), 2.5)
 	# Draw Projectiles & Hazards
 	for pr: Dictionary in projectiles:
-		draw_circle(pr["pos"], 3.5, Color("aef9eb"))
+		var pcol: Color = pr.get("col", Color("aef9eb"))
+		var prad: float = float(pr.get("radius", 3.5))
+		draw_circle(pr["pos"], prad, pcol)
+		draw_line(pr["pos"], pr["pos"] - pr["vel"].normalized() * (prad * 3.0), Color(pcol.r, pcol.g, pcol.b, 0.5), 2.0)
 	for h: Dictionary in hazards:
 		var col := Color(0.95, 0.65, 0.25, 0.45) if h["delay"] > 0.0 else Color("ff5c6c")
 		var kind: String = str(h.get("kind", "wave"))
@@ -1214,6 +1248,9 @@ func _draw() -> void:
 		var r: float = h["radius"]
 		if kind == "beam":
 			draw_rect(Rect2(p + Vector2(-r, -120), Vector2(r * 2.0, 240.0)), col)
+		elif kind == "drain":
+			draw_circle(p, r, Color(0.68, 0.36, 0.96, 0.35 if h["delay"] > 0.0 else 0.75))
+			draw_arc(p, r + 4.0, 0.0, TAU, 20, Color("d488ff"), 2.0)
 		elif kind == "pool":
 			draw_rect(Rect2(p + Vector2(-r, -6), Vector2(r * 2.0, 12.0)), col)
 		elif kind == "fold":

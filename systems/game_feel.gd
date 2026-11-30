@@ -11,6 +11,7 @@ var _ambience_player: AudioStreamPlayer
 var _music_player: AudioStreamPlayer
 var _active_biome_audio: String = ""
 const SAMPLE_RATE := 22050
+const SETTINGS_PATH := "user://aster_settings.json"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -31,6 +32,31 @@ func _ready() -> void:
 	_music_player.bus = "Music"
 	_music_player.volume_db = -15.0
 	add_child(_music_player)
+	_load_audio_settings()
+
+func _load_audio_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var fa := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if fa == null:
+		return
+	var parsed: Variant = JSON.parse_string(fa.get_as_text())
+	fa.close()
+	if parsed is Dictionary:
+		for bus_name: String in ["SFX", "Ambience", "Music"]:
+			if parsed.has(bus_name):
+				set_bus_linear(bus_name, float(parsed[bus_name]), false)
+
+func save_audio_settings() -> void:
+	var payload := {
+		"SFX": get_bus_linear("SFX"),
+		"Ambience": get_bus_linear("Ambience"),
+		"Music": get_bus_linear("Music"),
+	}
+	var fa := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if fa != null:
+		fa.store_string(JSON.stringify(payload))
+		fa.close()
 
 func _ensure_bus(bus_name: String, default_db: float) -> void:
 	if AudioServer.get_bus_index(bus_name) != -1:
@@ -41,13 +67,15 @@ func _ensure_bus(bus_name: String, default_db: float) -> void:
 	AudioServer.set_bus_send(idx, "Master")
 	AudioServer.set_bus_volume_db(idx, default_db)
 
-func set_bus_linear(bus_name: String, linear: float) -> void:
+func set_bus_linear(bus_name: String, linear: float, persist: bool = true) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)
 	if idx == -1:
 		return
 	var clamped := clampf(linear, 0.0, 1.0)
 	AudioServer.set_bus_mute(idx, clamped <= 0.01)
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(0.01, clamped)))
+	if persist:
+		save_audio_settings()
 
 func get_bus_linear(bus_name: String) -> float:
 	var idx := AudioServer.get_bus_index(bus_name)
@@ -81,11 +109,17 @@ func update_region_audio(region_name: String, world_y: float) -> void:
 		return
 	_active_biome_audio = key
 	if is_instance_valid(_ambience_player):
+		_ambience_player.volume_db = -26.0
 		_ambience_player.stream = _build_loop_pad(key + "_amb", true)
 		_ambience_player.play()
+		var tw_amb := create_tween()
+		tw_amb.tween_property(_ambience_player, "volume_db", -14.0, 0.65)
 	if is_instance_valid(_music_player):
+		_music_player.volume_db = -28.0
 		_music_player.stream = _build_loop_pad(key + "_mus", false)
 		_music_player.play()
+		var tw_mus := create_tween()
+		tw_mus.tween_property(_music_player, "volume_db", -15.0, 0.75)
 
 func _build_loop_pad(token: String, is_ambience: bool) -> AudioStreamWAV:
 	if _sfx_cache.has(token):
@@ -132,8 +166,13 @@ func hit_stop(duration: float = 0.045, slow: float = 0.05) -> void:
 func squash(node: Node2D, target_scale: Vector2, duration: float = 0.14) -> void:
 	if not is_instance_valid(node):
 		return
+	if node.has_meta("_squash_tw"):
+		var old_tw: Variant = node.get_meta("_squash_tw")
+		if old_tw is Tween and old_tw.is_valid():
+			old_tw.kill()
 	node.scale = target_scale
 	var tw := node.create_tween()
+	node.set_meta("_squash_tw", tw)
 	tw.tween_property(node, "scale", Vector2.ONE, duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func spawn_burst(parent: Node, at: Vector2, color: Color, count: int = 8, speed: float = 110.0, size: float = 3.0) -> void:
@@ -176,8 +215,15 @@ func _get_or_build_sfx(kind: String) -> AudioStreamWAV:
 		"land":     [0.08, 120.0,  60.0, "noise",  0.22],
 		"slash":    [0.09, 520.0, 180.0, "noise",  0.24],
 		"pogo":     [0.12, 380.0, 760.0, "square", 0.22],
-		"shoot":    [0.10, 680.0, 220.0, "square", 0.20],
-		"hit":      [0.09, 260.0,  90.0, "square", 0.28],
+		"shoot":       [0.10, 680.0, 220.0, "square", 0.20],
+		"shoot_wpn01": [0.13, 420.0, 110.0, "noise",  0.26],
+		"shoot_wpn02": [0.16, 1120.0, 320.0, "saw",   0.22],
+		"shoot_wpn03": [0.14, 580.0, 920.0, "sine",   0.22],
+		"hit":         [0.09, 260.0,  90.0, "square", 0.28],
+		"immune_clang":[0.11, 980.0, 640.0, "square", 0.22],
+		"portal_fold": [0.24, 280.0, 820.0, "sine",   0.22],
+		"boss_roar":   [0.32, 160.0,  65.0, "saw",    0.30],
+		"vent_steam":  [0.10, 820.0, 440.0, "noise",  0.14],
 		"hurt":     [0.18, 190.0,  70.0, "saw",    0.32],
 		"heal":     [0.24, 340.0, 620.0, "sine",   0.24],
 		"pickup":   [0.18, 520.0, 880.0, "sine",   0.22],

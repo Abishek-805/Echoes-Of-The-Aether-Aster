@@ -12,6 +12,8 @@ var max_hp: float = 50.0
 var home_pos: Vector2 = Vector2.ZERO
 var _patrol_dir: float = 1.0
 var _patrol_clock: float = 0.0
+var _deflect_flash: float = 0.0
+var _attack_anim_timer: float = 0.0
 
 const ENEMY_SHEETS := {
 	"E01": "res://art/runtime/enemy_e01_forager.png",
@@ -32,7 +34,19 @@ func _ready() -> void:
 	super._ready()
 	max_hp = maxf(hp, 1.0)
 	home_pos = position
+	_configure_archetype_body()
 	_mount_enemy_sheet()
+
+func _configure_archetype_body() -> void:
+	var shape_node := get_child(0) as CollisionShape2D if get_child_count() > 0 else null
+	if shape_node != null and shape_node.shape is RectangleShape2D:
+		var rect := shape_node.shape as RectangleShape2D
+		if archetype in ["E02", "E05", "E06"]:
+			rect.size = Vector2(30, 36)
+		elif archetype == "E08":
+			rect.size = Vector2(26, 34)
+		elif archetype == "E04":
+			rect.size = Vector2(24, 30)
 
 func _mount_enemy_sheet() -> void:
 	var key: String = variant_id if not variant_id.is_empty() and ENEMY_SHEETS.has(variant_id) else archetype
@@ -43,7 +57,13 @@ func _mount_enemy_sheet() -> void:
 		art.queue_free()
 	var sheet: Texture2D = load(path)
 	art = AnimatedSprite2D.new()
-	art.position = Vector2(0, -10)
+	var visual_scale := 1.0
+	if archetype in ["E02", "E05", "E06"]:
+		visual_scale = 1.28 if variant_id == "V01" else 1.20
+	elif archetype == "E08":
+		visual_scale = 1.22 if variant_id == "V04" else 1.15
+	art.scale = Vector2(visual_scale, visual_scale)
+	art.position = Vector2(0, -10.0 * visual_scale)
 	var frames := SpriteFrames.new()
 	for spec: Array in [
 		["idle",    0, 2, 4.0, true],
@@ -68,10 +88,14 @@ func _mount_enemy_sheet() -> void:
 
 func _physics_process(dt: float) -> void:
 	contact_damage = attack_damage
+	_deflect_flash = maxf(0.0, _deflect_flash - dt)
+	_attack_anim_timer = maxf(0.0, _attack_anim_timer - dt)
 	if archetype == "E01":
 		super._physics_process(dt)
 		_update_visual()
 		return
+	hurt_flash = maxf(0.0, hurt_flash - dt)
+	knockback_vx = move_toward(knockback_vx, 0.0, 680.0 * dt)
 	if not is_instance_valid(target):
 		return
 	match archetype:
@@ -127,12 +151,15 @@ func _tick_guard_construct(dt: float) -> void:
 		"tell":
 			velocity.x = 0.0
 			if timer <= 0.0:
+				_attack_anim_timer = 0.25
 				state = "recover"
 				timer = 1.35 if variant_id == "V01" else (1.1 if archetype == "E02" else 1.3)
 		"recover":
 			velocity.x = 0.0
 			if timer <= 0.0:
 				state = "approach" if distance < 220.0 else "patrol"
+	if absf(knockback_vx) > 4.0:
+		velocity.x += knockback_vx
 	move_and_slide()
 
 func _tick_skitter(dt: float) -> void:
@@ -142,16 +169,23 @@ func _tick_skitter(dt: float) -> void:
 	var distance: float = delta_to_target.length()
 	match state:
 		"patrol":
-			velocity.x = 0.0
-			if distance < 220.0:
+			_patrol_clock += dt
+			if absf(position.x - home_pos.x) > 44.0 or not _has_ground_ahead(_patrol_dir):
+				_patrol_dir *= -1.0
+			velocity.x = _patrol_dir * 22.0 if _has_ground_ahead(_patrol_dir) else 0.0
+			if distance < 220.0 and sees_target():
 				state = "approach"
 		"approach":
-			velocity.x = signf(delta_to_target.x) * 55.0
+			if not sees_target():
+				velocity.x = 0.0
+				state = "patrol"
+				move_and_slide()
+				return
+			var dir := signf(delta_to_target.x)
+			velocity.x = dir * 55.0 if _has_ground_ahead(dir) else 0.0
 			if distance < 145.0:
 				locked_target = target.position
-				committed = signf(delta_to_target.x)
-				if is_zero_approx(committed):
-					committed = 1.0
+				committed = dir if not is_zero_approx(dir) else 1.0
 				state = "tell"
 				timer = 0.75
 				marked_attack.emit(locked_target, "pool", timer, attack_damage)
@@ -163,13 +197,17 @@ func _tick_skitter(dt: float) -> void:
 				state = "leap"
 				timer = 0.38
 				velocity.y = -235.0
+				hit_in_lunge = false
 		"leap":
 			velocity.x = committed * 245.0
+			if not hit_in_lunge and distance < 30.0 and sees_target():
+				target.damage(attack_damage)
+				hit_in_lunge = true
 			if timer <= 0.0:
 				state = "retreat"
 				timer = 0.4
 		"retreat":
-			velocity.x = -committed * 75.0
+			velocity.x = -committed * 75.0 if _has_ground_ahead(-committed) else 0.0
 			if timer <= 0.0:
 				state = "recover"
 				timer = 0.7
@@ -177,6 +215,8 @@ func _tick_skitter(dt: float) -> void:
 			velocity.x = 0.0
 			if timer <= 0.0:
 				state = "patrol"
+	if absf(knockback_vx) > 4.0:
+		velocity.x += knockback_vx
 	move_and_slide()
 
 func _tick_prism_turret(dt: float) -> void:
@@ -188,17 +228,18 @@ func _tick_prism_turret(dt: float) -> void:
 	match state:
 		"patrol", "guard":
 			state = "guard"
-			if special_timer <= 0.0 and distance < 380.0:
+			if special_timer <= 0.0 and distance < 380.0 and sees_target():
 				special_timer = 2.8
 				locked_target = target.position
 				state = "tell"
 				timer = 0.9
 				marked_attack.emit(Vector2(locked_target.x, locked_target.y), "beam", timer, attack_damage)
 				if variant_id == "V03":
-					var second_y: float = clampf(locked_target.y + (62.0 if locked_target.y < 240.0 else -62.0), 150.0, 295.0)
+					var second_y: float = position.y + (-48.0 if locked_target.y > position.y - 20.0 else 48.0)
 					marked_attack.emit(Vector2(locked_target.x, second_y), "beam", timer + 0.75, attack_damage)
 		"tell":
 			if timer <= 0.0:
+				_attack_anim_timer = 0.25
 				state = "recover"
 				timer = 1.0
 		"recover":
@@ -213,15 +254,22 @@ func _tick_sentinel(dt: float) -> void:
 	var distance: float = delta_to_target.length()
 	match state:
 		"patrol":
-			velocity.x = 0.0
-			if distance < 240.0:
+			_patrol_clock += dt
+			if absf(position.x - home_pos.x) > 40.0 or not _has_ground_ahead(_patrol_dir):
+				_patrol_dir *= -1.0
+			velocity.x = _patrol_dir * 18.0 if _has_ground_ahead(_patrol_dir) else 0.0
+			if distance < 240.0 and sees_target():
 				state = "approach"
 		"approach":
-			velocity.x = signf(delta_to_target.x) * 35.0
+			if not sees_target():
+				velocity.x = 0.0
+				state = "patrol"
+				move_and_slide()
+				return
+			var dir := signf(delta_to_target.x)
+			velocity.x = dir * 35.0 if _has_ground_ahead(dir) else 0.0
 			if absf(delta_to_target.x) < 135.0 and absf(delta_to_target.y) < 55.0:
-				committed = signf(delta_to_target.x)
-				if is_zero_approx(committed):
-					committed = 1.0
+				committed = dir if not is_zero_approx(dir) else 1.0
 				state = "tell"
 				timer = 0.65
 				marked_attack.emit(target.position, "charge", timer, attack_damage)
@@ -233,8 +281,12 @@ func _tick_sentinel(dt: float) -> void:
 			if timer <= 0.0:
 				state = "lunge"
 				timer = 0.34
+				hit_in_lunge = false
 		"lunge":
 			velocity.x = committed * 350.0
+			if not hit_in_lunge and distance < 32.0 and sees_target():
+				target.damage(attack_damage)
+				hit_in_lunge = true
 			if timer <= 0.0:
 				state = "recover"
 				timer = 1.1
@@ -247,15 +299,20 @@ func _tick_sentinel(dt: float) -> void:
 
 func _tick_leech(dt: float) -> void:
 	timer -= dt
+	_patrol_clock += dt
 	special_timer = maxf(0.0, special_timer - dt)
-	velocity.y = minf(650.0, velocity.y + 900.0 * dt)
 	var delta_to_target: Vector2 = target.position - position
 	var distance: float = delta_to_target.length()
 	match state:
 		"patrol", "approach":
-			state = "approach"
-			velocity = delta_to_target.normalized() * 28.0
-			if distance < 100.0 and special_timer <= 0.0:
+			if sees_target() and distance < 260.0:
+				state = "approach"
+				var hover := Vector2(0.0, sin(_patrol_clock * 3.5) * 10.0)
+				velocity = delta_to_target.normalized() * 34.0 + hover
+			else:
+				state = "patrol"
+				velocity = Vector2(cos(_patrol_clock * 1.4) * 18.0, sin(_patrol_clock * 2.8) * 12.0)
+			if distance < 100.0 and special_timer <= 0.0 and sees_target():
 				state = "tell"
 				timer = 0.8
 				special_timer = 2.8
@@ -264,6 +321,7 @@ func _tick_leech(dt: float) -> void:
 		"tell":
 			velocity = Vector2.ZERO
 			if timer <= 0.0:
+				_attack_anim_timer = 0.25
 				state = "recover"
 				timer = 0.7
 		"recover":
@@ -291,6 +349,8 @@ func _tick_fold_stalker(dt: float) -> void:
 				var min_fx: float = 80.0 if absf(home_pos.x) <= 640.0 else home_pos.x - 140.0
 				var max_fx: float = 560.0 if absf(home_pos.x) <= 640.0 else home_pos.x + 140.0
 				fold_destination = Vector2(clampf(locked_target.x - committed * (64.0 if variant_id == "V04" else 88.0), min_fx, max_fx), position.y)
+				if test_move(Transform2D(0.0, fold_destination), Vector2.ZERO):
+					fold_destination = position
 				state = "tell"
 				timer = 0.65 if variant_id == "V04" else 0.9
 				marked_attack.emit(locked_target, "fold", timer, attack_damage)
@@ -299,7 +359,13 @@ func _tick_fold_stalker(dt: float) -> void:
 		"tell":
 			velocity.x = 0.0
 			if timer <= 0.0:
+				var gf := get_node_or_null("/root/GameFeel")
+				if gf != null:
+					gf.call("spawn_burst", get_parent(), global_position, Color("b46dd4"), 6, 90.0, 3.0)
+					gf.call("play_sfx", "portal_fold")
 				position = fold_destination
+				if gf != null:
+					gf.call("spawn_burst", get_parent(), global_position, Color("e6c8ff"), 6, 90.0, 3.0)
 				state = "lunge"
 				timer = 0.3
 				hit_in_lunge = false
@@ -329,7 +395,7 @@ func _update_visual() -> void:
 			anim = "hurt"
 		elif state == "tell":
 			anim = "tell"
-		elif state in ["leap", "lunge"]:
+		elif _attack_anim_timer > 0.0 or state in ["leap", "lunge"]:
 			anim = "attack"
 		elif state in ["recover", "retreat"]:
 			anim = "recover"
@@ -338,7 +404,7 @@ func _update_visual() -> void:
 		if art.sprite_frames != null and art.sprite_frames.has_animation(anim) and art.animation != anim:
 			art.play(anim)
 		var base_col := Color("f0d8ff") if variant_id in ["V02", "V04"] else Color.WHITE
-		art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color(1.4, 1.3, 0.85) if state == "tell" else base_col)
+		art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color("aeefff") if _deflect_flash > 0.0 else (Color(1.4, 1.3, 0.85) if state == "tell" else base_col))
 	queue_redraw()
 
 func _draw() -> void:
@@ -389,8 +455,12 @@ func _draw() -> void:
 			super._draw()
 
 func hit(amount: float, impulse_x: float = 0.0) -> void:
-	if archetype == "E05" and state in ["tell", "lunge"]:
-		return
-	if archetype in ["E02", "E06"] and state != "recover":
+	if (archetype == "E05" and state in ["tell", "lunge"]) or (archetype in ["E02", "E06"] and state != "recover"):
+		_deflect_flash = 0.16
+		var gf := get_node_or_null("/root/GameFeel")
+		if gf != null:
+			gf.call("play_sfx", "immune_clang")
+			gf.call("spawn_burst", get_parent(), global_position, Color("aef9eb"), 5, 85.0, 2.5)
+			gf.call("squash", self, Vector2(0.88, 1.12), 0.10)
 		return
 	super.hit(amount, impulse_x)

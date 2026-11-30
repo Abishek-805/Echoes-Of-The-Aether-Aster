@@ -12,6 +12,8 @@ var activation_range: float = 380.0
 var arena_bounds: Rect2 = Rect2()
 var art: AnimatedSprite2D
 var hurt_flash: float = 0.0
+var _deflect_flash: float = 0.0
+var _phase2_announced: bool = false
 
 func _ready() -> void:
 	collision_layer = 4
@@ -56,6 +58,7 @@ func _setup_boss_art(sheet_path: String) -> void:
 
 func _sync_boss_art(dt: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - dt)
+	_deflect_flash = maxf(0.0, _deflect_flash - dt)
 	if not is_instance_valid(art):
 		return
 	var anim := "idle"
@@ -71,7 +74,7 @@ func _sync_boss_art(dt: float) -> void:
 		art.play(anim)
 	if is_instance_valid(target) and absf(target.position.x - position.x) > 8.0:
 		art.flip_h = target.position.x < position.x
-	art.modulate = Color(1.7, 0.7, 0.7) if hurt_flash > 0.0 else (Color("c8fff4") if state == "recover" else Color.WHITE)
+	art.modulate = Color(1.7, 0.7, 0.7) if hurt_flash > 0.0 else (Color("aeefff") if _deflect_flash > 0.0 else (Color("c8fff4") if state == "recover" else Color.WHITE))
 
 func _target_in_arena() -> bool:
 	if not is_instance_valid(target):
@@ -92,10 +95,19 @@ func _physics_process(dt: float) -> void:
 	velocity.x = 0
 	match state:
 		"guard":
+			if hp < max_health * 0.5 and not _phase2_announced:
+				_phase2_announced = true
+				var gf_p2 := get_node_or_null("/root/GameFeel")
+				if gf_p2 != null:
+					gf_p2.call("play_sfx", "boss_roar")
+					gf_p2.call("spawn_burst", get_parent(), global_position, Color("56cdc4"), 16, 160.0, 4.0)
 			if timer <= 0:
 				state = "tell"
 				timer = 1.0
 				chain = 2 if hp < max_health * 0.5 else 1
+				if hp < max_health * 0.5 and is_instance_valid(target) and is_on_floor():
+					velocity.x = signf(target.position.x - position.x) * 140.0
+					velocity.y = -210.0
 		"tell":
 			if timer <= 0:
 				state = "slam"
@@ -127,12 +139,24 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func hit(amount: float, _impulse_x: float = 0.0) -> void:
-	if hp <= 0.0 or is_queued_for_deletion() or state != "recover":
+	if hp <= 0.0 or is_queued_for_deletion():
+		return
+	if state != "recover":
+		_deflect_flash = 0.16
+		var gf := get_node_or_null("/root/GameFeel")
+		if gf != null:
+			gf.call("play_sfx", "immune_clang")
+			gf.call("spawn_burst", get_parent(), global_position, Color("aef9eb"), 6, 95.0, 2.5)
 		return
 	hp = maxf(0, hp - amount)
 	hurt_flash = 0.16
 	_sync_boss_art(0.0)
 	if hp <= 0:
+		var gf_d := get_node_or_null("/root/GameFeel")
+		if gf_d != null:
+			gf_d.call("play_sfx", "boss_roar")
+			gf_d.call("spawn_burst", get_parent(), global_position, Color("7ef0db"), 24, 190.0, 4.5)
+			gf_d.call("hit_stop", 0.09, 0.04)
 		defeated.emit(token, position)
 		queue_free()
 

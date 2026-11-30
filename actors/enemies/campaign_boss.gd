@@ -7,6 +7,8 @@ var attack_count: int = 0
 var phase: int = 1
 var committed: float = 1.0
 var current_attack: String = ""
+var _charge_hit: bool = false
+var _last_phase: int = 1
 
 func _ready() -> void:
 	super._ready()
@@ -52,11 +54,17 @@ func _physics_process(dt: float) -> void:
 				if current_attack == "charge":
 					state = "charge"
 					timer = 0.34
+					_charge_hit = false
 				else:
 					_enter_recovery()
 		"charge":
 			velocity.x = committed * 350.0
-			if timer <= 0.0:
+			if not _charge_hit and is_instance_valid(target) and global_position.distance_to(target.global_position) < 42.0:
+				_charge_hit = true
+				target.damage(18.0)
+			if is_on_wall() and timer < 0.25:
+				_enter_recovery()
+			elif timer <= 0.0:
 				_enter_recovery()
 		"recover":
 			if timer <= 0.0:
@@ -67,12 +75,21 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func _update_phase() -> void:
-	if boss_id != "B06" or max_health <= 0.0:
+	if max_health <= 0.0:
 		return
-	if hp <= max_health * 0.35:
-		phase = 3
-	elif hp <= max_health * 0.70:
-		phase = 2
+	if boss_id == "B06":
+		if hp <= max_health * 0.35:
+			phase = 3
+		elif hp <= max_health * 0.70:
+			phase = 2
+	else:
+		phase = 2 if hp <= max_health * 0.55 else 1
+	if phase > _last_phase:
+		_last_phase = phase
+		var gf := get_node_or_null("/root/GameFeel")
+		if gf != null:
+			gf.call("play_sfx", "boss_roar")
+			gf.call("spawn_burst", get_parent(), global_position, Color("f6d57a") if boss_id != "B06" else Color("c47aff"), 18, 170.0, 4.0)
 
 func _begin_attack() -> void:
 	attack_count += 1
@@ -93,11 +110,19 @@ func _begin_attack() -> void:
 			committed = 1.0
 	marked_attack.emit(target_position, current_attack, delay, damage)
 
-	# Final phase adds an asymmetric offset hazard lane relative to the boss's actual arena center.
+	# Final phase / phase-2 boss escalation behaviors
 	if boss_id == "B06" and phase == 3 and attack_count % 2 == 0:
 		var mid_x: float = arena_bounds.get_center().x if arena_bounds.has_area() else (position.x if absf(position.x) > 640.0 else 320.0)
 		var offset: float = -90.0 if target_position.x > mid_x else 90.0
 		marked_attack.emit(target_position + Vector2(offset, 0.0), "fold", 2.25, damage)
+	elif phase >= 2 and boss_id == "B03" and attack_count % 2 == 0:
+		marked_attack.emit(target_position + Vector2(78.0, 0.0), "beam", delay + 0.55, damage * 0.85)
+	elif phase >= 2 and boss_id == "B02" and attack_count % 2 == 0:
+		marked_attack.emit(target_position + Vector2(-64.0, 0.0), "pool", delay + 0.45, damage * 0.75)
+	elif phase >= 2 and boss_id == "B04" and current_attack != "charge" and arena_bounds.has_area():
+		position.x = clampf(target_position.x + (-110.0 if target_position.x > arena_bounds.get_center().x else 110.0), arena_bounds.position.x + 36.0, arena_bounds.end.x - 36.0)
+	elif phase >= 2 and boss_id == "B05" and current_attack == "pool" and arena_bounds.has_area():
+		position.x = clampf(target_position.x + (-96.0 if target_position.x > arena_bounds.get_center().x else 96.0), arena_bounds.position.x + 36.0, arena_bounds.end.x - 36.0)
 
 func _select_attack() -> String:
 	match boss_id:
@@ -136,6 +161,10 @@ func _draw() -> void:
 			var frac := clampf(hp / maxf(1.0, max_health), 0.0, 1.0)
 			draw_rect(Rect2(-26, -54, 52, 5), Color("111b2a"))
 			draw_rect(Rect2(-25, -53, 50.0 * frac, 3), Color("56cdc4") if state == "recover" else Color("d95b5b"))
+			if state != "recover":
+				draw_arc(Vector2(0, -6), 36.0, 0.0, TAU, 24, Color(0.55, 0.88, 0.95, 0.28), 2.0)
+			if phase >= 2:
+				draw_arc(Vector2(0, -6), 44.0, 0.0, TAU, 20, Color("f6d57a") if phase == 2 else Color("d47aff"), 1.5)
 		return
 	var telling: bool = state in ["tell", "second_tell"]
 	var recovering: bool = state == "recover"

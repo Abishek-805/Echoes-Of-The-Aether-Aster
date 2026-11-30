@@ -63,24 +63,24 @@ static func spawn_extended_bosses(world: Node2D, player: CharacterBody2D, flags:
 		world.add_child(b)
 		actors.append(b)
 
-static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], defeat_cb: Callable) -> void:
+static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags: Dictionary, actors: Array[CharacterBody2D], defeat_cb: Callable, hazard_cb: Callable = Callable()) -> void:
 	# Restore full enemy roster E02, E04, E06, E07, E08 plus all 4 canonical variants V01-V04
 	# (Silent Gallery x=13440..14240 remains enemy-free per canon)
 	# Columns: [token, archetype, pos, variant_id, hp, damage]
 	var specs := [
 		["SLU-GRD-01", "E02", Vector2(7160, 540),  "",    55.0,  14.0],
-		["REL-TUR-01", "E04", Vector2(10920, 80),  "",    45.0,  14.0],
+		["REL-TUR-01", "E04", Vector2(10920, 80),  "",    55.0,  14.0],
 		["REL-GRD-02", "E02", Vector2(10760, 282), "",    55.0,  14.0],
-		["SUR-GRD-01", "E06", Vector2(11520, 282), "",    60.0,  16.0],
-		["SUR-TUR-01", "E04", Vector2(11600, 282), "",    45.0,  14.0],
+		["SUR-GRD-01", "E06", Vector2(11520, 282), "",    85.0,  18.0],
+		["SUR-TUR-01", "E04", Vector2(11600, 282), "",    55.0,  14.0],
 		["WAR-SKI-01", "E03", Vector2(12540, 254), "",    45.0,  14.0],
 		["VER-SEN-01", "E05", Vector2(13060, 254), "",    55.0,  16.0],
-		["SIL-LEE-01", "E07", Vector2(14140, 282), "",    40.0,  10.0],
+		["RES-LEE-02", "E07", Vector2(14300, 352), "",    40.0,  10.0],
 		["RES-SEN-01", "E05", Vector2(14360, 352), "",    55.0,  16.0],
 		["RES-LEE-01", "E07", Vector2(14660, 542), "",    40.0,  10.0],
-		["REW-GRD-01", "E06", Vector2(15110, 282), "",    60.0,  16.0],
+		["REW-GRD-01", "E06", Vector2(15110, 282), "",    90.0,  18.0],
 		["FOL-STK-01", "E08", Vector2(16080, 926), "",    75.0,  18.0],
-		["FIN-GRD-01", "E06", Vector2(16760, 282), "",    65.0,  16.0],
+		["FIN-GRD-01", "E06", Vector2(16760, 282), "",    95.0,  18.0],
 		# Canonical enemy variants V01..V04 (campaign.json)
 		["REL-V01-01", "E02", Vector2(11020, 282), "V01", 110.0, 20.0],
 		["HUN-V02-01", "E01", Vector2(3900, 224),  "V02", 65.0,  15.0],
@@ -101,5 +101,7 @@ static func spawn_extended_enemies(world: Node2D, player: CharacterBody2D, flags
 		e.target = player
 		e.process_mode = Node.PROCESS_MODE_PAUSABLE
 		e.defeated.connect(defeat_cb)
+		if hazard_cb.is_valid():
+			e.marked_attack.connect(hazard_cb)
 		world.add_child(e)
 		actors.append(e)

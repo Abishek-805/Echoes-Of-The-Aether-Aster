@@ -15,7 +15,7 @@ var hurt_flash: float = 0.0
 var knockback_vx: float = 0.0
 func _ready() -> void:
     collision_layer = 4
-    collision_mask = 1
+    collision_mask = 9
     var shape := CollisionShape2D.new()
     var rect := RectangleShape2D.new()
     rect.size = Vector2(24,20)

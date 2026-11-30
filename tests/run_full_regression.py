@@ -113,7 +113,7 @@ def main() -> int:
     parser.add_argument("--contracts-only", action="store_true")
     parser.add_argument("--runners-only", action="store_true")
     parser.add_argument("--filter", default="", help="Only run tests whose filename contains this substring.")
-    parser.add_argument("--runner-timeout", type=int, default=260)
+    parser.add_argument("--runner-timeout", type=int, default=360)
     parser.add_argument("--contract-timeout", type=int, default=45)
     args = parser.parse_args()
 

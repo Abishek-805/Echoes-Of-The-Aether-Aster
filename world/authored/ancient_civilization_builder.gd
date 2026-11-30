@@ -19,7 +19,7 @@ const BATCH3_LANDMARKS := {
 	"WAR-LOOP":    {"pos": Vector2(12380, 128), "name": "Unmapped Loop",         "region": "Warped Verge"},
 	"WAR-FOLD":    {"pos": Vector2(12640, 254), "name": "Stable Fold",           "region": "Warped Verge"},
 	"WAR-EDGE":    {"pos": Vector2(12140, 446), "name": "Broken Promenade",      "region": "Warped Verge"},
-	"VER-ATRIUM":  {"pos": Vector2(12800, 254), "name": "Foreign Atrium",        "region": "Veraya Fold"},
+	"VER-ATRIUM":  {"pos": Vector2(12832, 254), "name": "Foreign Atrium",        "region": "Veraya Fold"},
 	"VER-GALLERY": {"pos": Vector2(13000, 254), "name": "Research Gallery",      "region": "Veraya Fold"},
 	"VER-SKY":     {"pos": Vector2(13280, 160), "name": "Foreign Sky Terrace",   "region": "Veraya Fold"},
 	"VER-ANNEX":   {"pos": Vector2(13200, 412), "name": "Diagnostic Annex",      "region": "Veraya Fold"},

@@ -23,7 +23,7 @@ const BATCH4_LANDMARKS := {
 	"FIN-B":       {"pos": Vector2(17060, 94),  "name": "Upper Stabilizer",            "region": "Final Approach"},
 	"FIN-C":       {"pos": Vector2(17060, 446), "name": "Lower Stabilizer",            "region": "Final Approach"},
 	"FIN-CTRL":    {"pos": Vector2(17260, 282), "name": "Anchor Control",              "region": "Final Approach"},
-	"FIN-REST":    {"pos": Vector2(17400, 282), "name": "Last Rest",                   "region": "Final Approach"},
+	"FIN-REST":    {"pos": Vector2(17340, 282), "name": "Last Rest",                   "region": "Final Approach"},
 	"FIN-NICHE":   {"pos": Vector2(17420, 126), "name": "Service Niche",               "region": "Final Approach"},
 	"GAT-ARENA":   {"pos": Vector2(17760, 282), "name": "Containment Court",           "region": "Warp-Broken Gate"},
 	"GAT-GATE":    {"pos": Vector2(18040, 282), "name": "Broken Transit Gate",         "region": "Warp-Broken Gate"},

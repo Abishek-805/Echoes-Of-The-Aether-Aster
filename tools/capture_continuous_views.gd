@@ -44,6 +44,8 @@ func _run() -> void:
 		["p4_broken_gate_b06", Vector2(17920, 282)],
 		["p4_outer_cache_m02", Vector2(2590, 158)],
 		["p4_hunters_blind_m03", Vector2(3740, 110)],
+		["p4_e04_turret", Vector2(10900, 80)],
+		["p4_e06_keeper", Vector2(11460, 282)],
 	]:
 		world.player.position = shot_spec[1]
 		world.player.velocity = Vector2.ZERO
@@ -78,6 +80,13 @@ func _run() -> void:
 		if img2 != null:
 			img2.save_png("res://art/previews/%s.png" % restored_spec[0])
 	# Capture production Metroidvania exploration map with partial fog intact
+	for mx: int in range(48, 59):
+		for my: int in range(2, 6):
+			world.explored_cells["%d,%d" % [mx, my]] = true
+	world.discovered["SLU-WARD"] = true
+	world.discovered["ROT-BRIDGE"] = true
+	world.discovered["ROT-GARDEN"] = true
+	world.discovered["ROT-CANOPY"] = true
 	world.player.position = Vector2(9020, 542)
 	world.flags["SPILL_OPEN"] = true
 	world.flags["WARDEN_DOWN"] = true

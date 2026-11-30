@@ -1,0 +1,261 @@
+extends "res://tests/routes_runner_base.gd"
+## Physically verifies all 26 Batch 1-2 secondary V4 connections (PATH-007..PATH-048)
+## plus live E04 Turret combat states in Reliquary Works.
+
+const EARLY_26 := [
+	"PATH-007", "PATH-009", "PATH-010", "PATH-012", "PATH-013", "PATH-016", "PATH-019", "PATH-020",
+	"PATH-022", "PATH-024", "PATH-025", "PATH-027", "PATH-028", "PATH-029", "PATH-030", "PATH-032",
+	"PATH-033", "PATH-034", "PATH-037", "PATH-039", "PATH-041", "PATH-042", "PATH-044", "PATH-045",
+	"PATH-047", "PATH-048",
+]
+
+func _ready() -> void:
+	save_file = "user://test_production_routes_early.json"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().create_timer(300, true).timeout.connect(func() -> void:
+		push_error("Early routes runner timeout phase=" + phase)
+		get_tree().quit(1))
+	call_deferred("run_checks")
+
+func run_checks() -> void:
+	phase = "Chapter A: Opening/Hunter/Camp"
+	print("ROUTES_EARLY_PHASE:", phase)
+	await _mount(true, true)
+	if not await walk_to(440): return finish()
+	await press("interact") # BRIEFED
+	if not await walk_to(780): return finish()
+	await press("interact") # TUTORIAL_DONE
+	if not await walk_to(994, 48.0, 282.0): return finish()
+	Input.action_press("right")
+	Input.action_press("jump")
+	for _jf in range(18):
+		await get_tree().physics_frame
+	Input.action_release("jump")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_press("jump")
+	for _jf2 in range(36):
+		await get_tree().physics_frame
+		if world.player.position.x >= 1140.0 and world.player.is_on_floor():
+			break
+	Input.action_release("jump")
+	Input.action_release("right")
+	if not await _reach("OUT-TRAIL"): return finish()
+	if not await walk_to(1560): return finish()
+	await press("interact") # BRIDGE_OPEN
+	if not await _reach("OUT-BROOK"): return finish()
+	_verify_edge("PATH-007", 1260, 282, 1900, 282)
+
+	if not await _reach("OUT-BELL"): return finish()
+	await climb(176.0, [2500.0, 2550.0])
+	if not await _reach("OUT-CACHE", 48.0): return finish()
+	_verify_edge("PATH-009", 2420, 282, 2590, 158)
+	for nx: float in [2538.0, 2568.0, 2644.0]:
+		if not await walk_to(nx, 36.0, 158.0): return finish()
+		await press("interact")
+	check(world.flags.get("M02_CACHE_OPEN", false), "M02 must open M02_CACHE_OPEN")
+	if not await walk_to(2292): return finish()
+	if not await walk_to(1606, 48.0, 282.0): return finish()
+	Input.action_press("left")
+	Input.action_press("jump")
+	for _jl1 in range(18):
+		await get_tree().physics_frame
+	Input.action_release("jump")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_press("jump")
+	for _jl2 in range(36):
+		await get_tree().physics_frame
+		if world.player.position.x <= 1435.0 and world.player.is_on_floor():
+			break
+	Input.action_release("jump")
+	Input.action_release("left")
+	if not await walk_to(1260, 48.0, 282.0): return finish()
+	_verify_edge("PATH-010", 2590, 158, 1260, 282)
+
+	if not await _reach("OUT-AQUA"): return finish()
+	if not await _reach("HUN-TRAIL", 64.0): return finish()
+	_verify_edge("PATH-012", 2920, 282, 3380, 282)
+	if not await walk_to(4040, 48.0, 224.0): return finish()
+	if not await _reach("HUN-SPLIT", 48.0): return finish()
+	_verify_edge("PATH-013", 3380, 282, 4160, 224)
+	await climb(192.0, [4040.0])
+	await walk_to(4065)
+	Input.action_press("right")
+	Input.action_press("jump")
+	for _jt in range(36):
+		await get_tree().physics_frame
+		if world.player.position.x >= 4120.0 and world.player.is_on_floor() and world.player.position.y <= 134.0:
+			break
+	Input.action_release("jump")
+	Input.action_release("right")
+	await climb(96.0, [4120.0])
+	if not await _reach("HUN-TOWER", 48.0): return finish()
+	if not await walk_to(3830): return finish()
+	await Helper.drop_through_to_y(get_tree(), world, 200.0)
+	if not await _reach("HUN-FRACT", 48.0): return finish()
+	_verify_edge("PATH-016", 4080, 68, 3220, 282)
+
+	check(_gate_locked(world._rootspan_crown_seal), "PATH-020 Rootspan crown seal must start locked before B01")
+	if not await walk_to(4320): return finish()
+	check(world.flags.get("WARP", false), "Crossing Warp Fracture must set WARP")
+	if not await _reach("HUN-DESC"): return finish()
+	if not await _reach("CAM-SHELTER"): return finish()
+	_verify_edge("PATH-019", 4520, 282, 4820, 282)
+	if not await _reach("CAM-TENT"): return finish()
+	if not await _reach("CAM-CROSS"): return finish()
+	_verify_edge("PATH-022", 4760, 282, 5040, 282)
+	if not await _reach("CAM-PACK"): return finish()
+	if not await _reach("CAM-TENT"): return finish()
+	_verify_edge("PATH-024", 5380, 282, 4760, 282)
+
+	check(_gate_locked(world._camp_ridge_gate), "PATH-025 camp ridge gate must lock before MAP_ALIGNED")
+	await walk_to(5040, 30.0, 282.0)
+	await press("interact")
+	await walk_to(5380, 30.0, 282.0)
+	await press("interact")
+	await walk_to(5540, 30.0, 282.0)
+	await press("interact")
+	check(_gate_open(world._camp_ridge_gate), "Camp ridge gate must open on MAP_ALIGNED")
+	if not await _reach("CAM-CROSS"): return finish()
+	if not await _reach("CAM-RIDGE"): return finish()
+	_verify_edge("PATH-025", 5040, 282, 5580, 282)
+
+	phase = "Chapter B: Sluice/Rootspan/Reliquary + E04"
+	print("ROUTES_EARLY_PHASE:", phase)
+	await _mount(false, true, Vector2(5760, 352), {"MAP_ALIGNED": true})
+	check(_gate_locked(world._warden_gate) and _gate_locked(world._rootspan_crown_seal) and _gate_locked(world._works_door), "Hydraulic & Foundry gates must start locked")
+
+	if not await walk_to(5860): return finish()
+	for _w in range(360):
+		await get_tree().physics_frame
+		if world.player.position.y <= 195.0:
+			break
+	if not await _reach("SLU-SPILL", 48.0): return finish()
+	_verify_edge("PATH-034", 5760, 352, 5740, 192)
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 330.0), "Drop through High Spillway to SLU-ENTRY"): return finish()
+	if not await walk_to(5760, 64.0, 352.0): return finish()
+
+	if not await _reach("SLU-ROOT", 48.0): return finish()
+	_verify_edge("PATH-027", 5760, 352, 5980, 414)
+	await press("interact")
+	if not await _reach("SLU-BELL", 48.0): return finish()
+	if not await walk_to(5820, 48.0, 414.0): return finish()
+	await climb(368.0, [5820.0])
+	if not await _reach("SLU-ENTRY", 48.0): return finish()
+	_verify_edge("PATH-028", 5760, 352, 6480, 414)
+	if not await _reach("SLU-ROOT", 48.0): return finish()
+	if not await walk_to(6480, 30.0, 414.0): return finish()
+	await press("interact")
+	if not await walk_to(6590): return finish()
+	if not await _reach("SLU-SPLIT", 48.0): return finish()
+	_verify_edge("PATH-029", 5980, 414, 6220, 542)
+	_verify_edge("PATH-030", 6480, 414, 6220, 542)
+	await press("interact")
+	check(world.flags.get("SLUICE_OPEN", false), "P01 Sluice valves must unlock Sluice Bridge")
+
+	if not await walk_to(7340): return finish()
+	await press("interact")
+	if not await walk_to(7700): return finish()
+	if not check(await Helper.fight_boss(get_tree(), world, "B01", 3200), "B01 Warden defeat failed"): return finish()
+	check(_gate_open(world._warden_gate) and _gate_open(world._rootspan_crown_seal), "B01 defeat must open Warden Gate & Crown Seal")
+	if not await _reach("SLU-WARD", 48.0): return finish()
+	if not await _reach("SLU-OUTLET", 48.0): return finish()
+	_verify_edge("PATH-032", 7680, 542, 8080, 542)
+	if not await _reach("ROT-BRIDGE", 56.0): return finish()
+	_verify_edge("PATH-033", 8080, 542, 8260, 542)
+
+	if not await walk_to(8760): return finish()
+	for _w2 in range(280):
+		await get_tree().physics_frame
+		if world.player.position.y <= 550.0:
+			break
+	await climb(304.0, [8350.0, 8400.0, 8456.0, 8520.0, 8568.0, 8600.0])
+	await walk_to(8880)
+	await climb(208.0, [8900.0, 9096.0])
+	if not await _reach("ROT-CANOPY", 48.0): return finish()
+	await climb(144.0, [9016.0, 8960.0])
+	if not await _reach("ROT-FORK", 48.0): return finish()
+	_verify_edge("PATH-037", 9050, 192, 8940, 128)
+	# Cross PATH-020 high canopy walkway (-32) west -> HUN-SPLIT (x=4248 clear of 4224 tower wall)
+	await climb(88.0, [8920.0])
+	await climb(32.0, [8920.0])
+	await climb(-32.0, [8920.0])
+	if not await walk_to(4248, 48.0, -50.0, 2400): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 210.0), "Drop from PATH-020 canopy to HUN-SPLIT"): return finish()
+	if not await walk_to(4184, 48.0, 224.0): return finish()
+	_verify_edge("PATH-020", 4160, 224, 8940, 128)
+	# Verify return ascent from HUN-SPLIT back onto eastbound PATH-020 canopy deck
+	await climb(192.0, [4040.0])
+	await walk_to(4065)
+	Input.action_press("right")
+	Input.action_press("jump")
+	for _jt2 in range(36):
+		await get_tree().physics_frame
+		if world.player.position.x >= 4120.0 and world.player.is_on_floor() and world.player.position.y <= 134.0:
+			break
+	Input.action_release("jump")
+	Input.action_release("right")
+	await climb(96.0, [4120.0])
+	await climb(32.0, [4050.0])
+	await climb(-32.0, [4050.0, 4170.0])
+	if not await walk_to(4320, 48.0, -50.0): return finish()
+	print("ROUTES_EARLY_PHASE:PATH-020 verified")
+	await _mount(false, true, Vector2(9050, 192), {"MAP_ALIGNED": true, "SLUICE_OPEN": true, "WARDEN_DOWN": true, "B01_DEFEATED": true})
+	if not await _reach("ROT-CANOPY", 48.0): return finish()
+
+	if not await walk_to(9600): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 400.0), "Failed drop to Moss Hollow"): return finish()
+	if not await _reach("ROT-HOLLOW", 48.0): return finish()
+	_verify_edge("PATH-041", 9050, 192, 9860, 412)
+	if not await walk_to(8860, 48.0, 542.0): return finish()
+	_verify_edge("PATH-042", 8860, 542, 9860, 412)
+
+	await walk_to(9120)
+	await press("interact") # GARDEN_RESTORED
+	if not await walk_to(8760): return finish()
+	for _w3 in range(320):
+		await get_tree().physics_frame
+		if world.player.position.y >= 720.0:
+			break
+	if not await _reach("ROT-TUNNEL", 48.0): return finish()
+	_verify_edge("PATH-039", 8860, 542, 7400, 734)
+	if not await walk_to(8760): return finish()
+	for _w4 in range(320):
+		await get_tree().physics_frame
+		if world.player.position.y <= 550.0:
+			break
+	await climb(304.0, [8350.0, 8400.0, 8456.0, 8520.0, 8568.0, 8600.0])
+	await walk_to(8880)
+	await climb(208.0, [8900.0, 9096.0])
+	if not await walk_to(10380, 48.0, 282.0): return finish()
+	_verify_edge("PATH-044", 8860, 542, 10380, 282)
+	if not await _reach("REL-WORK", 48.0): return finish()
+	_verify_edge("PATH-045", 10380, 282, 10640, 282)
+
+	check(_gate_locked(world._works_door), "Reliquary works door must stay sealed before WORKS_POWER")
+	await climb(192.0, [10640.0, 10668.0, 10690.0])
+	for rx: float in [10690.0, 10745.0, 10800.0]:
+		await walk_to(rx)
+		await press("interact")
+	check(world.flags.get("WORKS_POWER", false), "P03 must unlock WORKS_POWER")
+	if not await _reach("REL-GOLEM", 48.0): return finish()
+	_verify_edge("PATH-047", 10745, 176, 10960, 282)
+	if not await walk_to(11120): return finish()
+	for _w5 in range(600):
+		await get_tree().physics_frame
+		if world.player.position.y <= 82.0:
+			break
+	if not await _reach("REL-LOFT", 48.0): return finish()
+	_verify_edge("PATH-048", 10960, 282, 10780, 80)
+	await _exercise_enemy_states("REL-TUR-01", "E04")
+
+	check(verified_routes.size() == 26, "Expected all 26 early secondary routes, got %d" % verified_routes.size())
+	for req_path: String in EARLY_26:
+		check(verified_routes.has(req_path), "Missing early secondary connection: " + req_path)
+	finish()
+
+func finish() -> void:
+	Helper.release_all()
+	print("PRODUCTION_ROUTES_EARLY failures=", failures, " verified_routes=", verified_routes.size(), "/26 combat=", combat_checks.keys())
+	get_tree().quit(1 if failures else 0)

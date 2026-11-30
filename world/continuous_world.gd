@@ -66,7 +66,7 @@ const LANDMARKS := {
 	"SLU-WARD":     {"pos": Vector2(7680, 542),  "name": "Warden Approach",        "region": "Echo Sluice"},
 	"SLU-COURT":    {"pos": Vector2(7760, 542),  "name": "Warden Court",           "region": "Echo Sluice"},
 	"SLU-OUTLET":   {"pos": Vector2(8080, 542),  "name": "Garden Outlet",          "region": "Echo Sluice"},
-	"ROT-BRIDGE":   {"pos": Vector2(8260, 464),  "name": "Root Bridge",            "region": "Rootspan"},
+	"ROT-BRIDGE":   {"pos": Vector2(8260, 542),  "name": "Root Bridge",            "region": "Rootspan"},
 	"ROT-CANOPY":   {"pos": Vector2(9050, 192),  "name": "Great Root Canopy",      "region": "Rootspan"},
 	"ROT-FORK":     {"pos": Vector2(8940, 128),  "name": "Crown Fork",             "region": "Rootspan"},
 	"ROT-GARDEN":   {"pos": Vector2(8860, 542),  "name": "Forgotten Water Garden", "region": "Rootspan"},
@@ -173,9 +173,14 @@ var _sluice_conductors: Array[bool] = [false, false, false]
 var _pause_panel: PanelContainer
 var _modal_panel: PanelContainer
 var _modal_label: Label
+var _modal_close_btn: Button
+var _diag_btn: Button
 var _map_view: Control
 var story_sequence: CanvasLayer
 var stories_enabled: bool = true
+var diagnostics = preload("res://systems/playtest_diagnostics.gd").new()
+var _gate_records: Array[Dictionary] = []
+var _map_terrain_cache: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -284,12 +289,15 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, 32), 112, 0, true) # Tower roof exit to High Canopy SHD02 & PATH-020
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, -16), 112, 0, true) # <=48px step from y=32 to y=-32 canopy
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4144, -24), 96, 0, true) # Bridge step from Skyhunt roof to PATH-020 canopy
 	# Survey Camp ruin terrace foundations (break up long flat dirt span)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4760, 256), 128, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5160, 256), 96, 0, true)
 	# PATH-020 High Canopy Overlook spanning Hunter's Split (4160) -> Rootspan Crown Fork (8940)
 	for cx in range(4240, 8880, 256):
-		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(float(cx), -32), 192, 0, false)
+		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(float(cx), -32), 256, 0, false)
+		if (cx / 256) % 3 == 0:
+			TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(float(cx) + 48.0, -72), 112, 0, false)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 32), 144, 0, false)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 88), 144, 0, false)
 	# Warden Seal below ROT-FORK (prevents bypass to lower Rootspan until B01 Warden defeated)
@@ -331,6 +339,7 @@ func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	poly.color = color
 	body.add_child(poly)
 	add_child(body)
+	_gate_records.append({"body": body, "rect": rect})
 	return body
 
 func _build_props_and_crystals() -> void:
@@ -519,19 +528,29 @@ func _process(dt: float) -> void:
 	if not get_tree().paused and story_router.try_play(self,true):
 		return
 	if Input.is_action_just_pressed("pause"):
-		_toggle_pause()
-	if Input.is_action_just_pressed("map"):
+		if _modal_panel.visible:
+			_close_modal()
+		elif _map_view.visible:
+			_toggle_map()
+		else:
+			_toggle_pause()
+	if Input.is_action_just_pressed("map") and not _pause_panel.visible and not _modal_panel.visible:
 		_toggle_map()
-	if Input.is_action_just_pressed("interact") and not get_tree().paused:
-		_interact()
-	if Input.is_action_just_pressed("first"):
-		_equip_weapon("RIF01")
-	elif Input.is_action_just_pressed("second") and flags.get("OWN_WPN01", false):
-		_equip_weapon("WPN01")
-	elif Input.is_action_just_pressed("third") and flags.get("OWN_WPN02", false):
-		_equip_weapon("WPN02")
-	elif Input.is_action_just_pressed("fourth") and flags.get("OWN_WPN03", false):
-		_equip_weapon("WPN03")
+	if not get_tree().paused:
+		if Input.is_action_just_pressed("journal"):
+			_open_journal()
+		elif Input.is_action_just_pressed("inventory"):
+			_open_inventory()
+		elif Input.is_action_just_pressed("interact"):
+			_interact()
+		if Input.is_action_just_pressed("first"):
+			_equip_weapon("RIF01")
+		elif Input.is_action_just_pressed("second") and flags.get("OWN_WPN01", false):
+			_equip_weapon("WPN01")
+		elif Input.is_action_just_pressed("third") and flags.get("OWN_WPN02", false):
+			_equip_weapon("WPN02")
+		elif Input.is_action_just_pressed("fourth") and flags.get("OWN_WPN03", false):
+			_equip_weapon("WPN03")
 
 	if not get_tree().paused:
 		if flags.get("BEACON_ACTIVATED",false) and not flags.get("SIGNAL_SENT",false):
@@ -1364,8 +1383,7 @@ func _build_ui() -> void:
 	add_child(hud)
 	hud.map_requested.connect(_toggle_map)
 	hud.pause_requested.connect(_toggle_pause)
-	hud.journal_requested.connect(func() -> void:
-		_show_modal("Expedition Log & Optional Stories", Batch34.journal_summary(self)))
+	hud.journal_requested.connect(_open_journal)
 	hud.inventory_requested.connect(_open_inventory)
 
 	var layer := CanvasLayer.new()
@@ -1373,10 +1391,11 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	_pause_panel = PanelContainer.new()
-	_pause_panel.position = Vector2(190, 72)
-	_pause_panel.size = Vector2(260, 200)
+	_pause_panel.position = Vector2(180, 26)
+	_pause_panel.size = Vector2(280, 308)
 	_pause_panel.hide()
 	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
 	var gf_bus := get_node_or_null("/root/GameFeel")
 	for bus_spec: Array in [["Music Volume", "Music"], ["Ambience Volume", "Ambience"], ["SFX Volume", "SFX"]]:
 		var lbl := Label.new()
@@ -1394,12 +1413,30 @@ func _build_ui() -> void:
 			if gf2 != null:
 				gf2.call("set_bus_linear", bus_key, val))
 		box.add_child(slider)
-	for label_txt: String in ["Resume", "Title Screen"]:
+	var pause_specs: Array[String] = ["Resume", "Controls", "Dialogue settings", "Playtest Log (F9): OFF", "Title Screen"]
+	if OS.get_name() != "Web":
+		pause_specs.append("Quit Game")
+	for label_txt: String in pause_specs:
 		var btn := Button.new()
 		btn.text = label_txt
+		btn.add_theme_font_size_override("font_size", 11)
+		if label_txt.begins_with("Playtest Log"):
+			_diag_btn = btn
 		btn.pressed.connect(func() -> void:
 			if label_txt == "Resume":
 				_toggle_pause()
+			elif label_txt == "Controls":
+				PlatformInput.open_controls()
+			elif label_txt == "Dialogue settings":
+				preload("res://ui/accessibility_menu.gd").open_menu(get_tree())
+			elif label_txt.begins_with("Playtest Log"):
+				diagnostics.enabled = not diagnostics.enabled
+				_diag_btn.text = "Playtest Log (F9): " + ("ON" if diagnostics.enabled else "OFF")
+				if diagnostics.enabled:
+					diagnostics.record("diag_enabled", current_region)
+					diagnostics.write_snapshot(self, "menu_enabled")
+			elif label_txt == "Quit Game":
+				get_tree().quit()
 			else:
 				get_tree().paused = false
 				PlatformInput.release_actions()
@@ -1409,24 +1446,28 @@ func _build_ui() -> void:
 	layer.add_child(_pause_panel)
 
 	_modal_panel = PanelContainer.new()
-	_modal_panel.position = Vector2(140, 100)
-	_modal_panel.size = Vector2(360, 150)
+	_modal_panel.position = Vector2(120, 62)
+	_modal_panel.size = Vector2(400, 226)
 	_modal_panel.hide()
 	var mbox := VBoxContainer.new()
+	var mscroll := ScrollContainer.new()
+	mscroll.custom_minimum_size = Vector2(376, 168)
+	mscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_modal_label = Label.new()
+	_modal_label.custom_minimum_size.x = 360
 	_modal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mbox.add_child(_modal_label)
-	var close_btn := Button.new()
-	close_btn.text = "Continue"
-	close_btn.pressed.connect(func() -> void:
-		_modal_panel.hide()
-		get_tree().paused = false)
-	mbox.add_child(close_btn)
+	mscroll.add_child(_modal_label)
+	mbox.add_child(mscroll)
+	_modal_close_btn = Button.new()
+	_modal_close_btn.text = "Continue"
+	_modal_close_btn.pressed.connect(_close_modal)
+	mbox.add_child(_modal_close_btn)
 	_modal_panel.add_child(mbox)
 	layer.add_child(_modal_panel)
 
 	_map_view = WorldMap.new()
 	_map_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map_view.close_requested.connect(_toggle_map)
 	_map_view.hide()
 	layer.add_child(_map_view)
 	if ResourceLoader.exists("res://data/continuous_world_v4.json") or FileAccess.file_exists("res://data/continuous_world_v4.json"):
@@ -1456,6 +1497,23 @@ func play_story(scene_id: String) -> bool:
 		return false
 	return story_sequence.play(scene_id)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+		diagnostics.enabled = true
+		if is_instance_valid(_diag_btn):
+			_diag_btn.text = "Playtest Log (F9): ON"
+		diagnostics.record("manual_snapshot", current_region)
+		diagnostics.write_snapshot(self, "hotkey_f9")
+		hud.show_zone("Playtest snapshot saved (user://aster_playtest_log.json)")
+
+func _open_journal() -> void:
+	_show_modal("Expedition Log & Optional Stories", Batch34.journal_summary(self))
+
+func _close_modal() -> void:
+	_modal_panel.hide()
+	get_tree().paused = false
+	PlatformInput.release_actions()
+
 func _show_modal(title: String, body: String) -> void:
 	for child: Node in _modal_panel.get_child(0).get_children():
 		if child.has_meta("gear_choice"):
@@ -1464,6 +1522,8 @@ func _show_modal(title: String, body: String) -> void:
 	_modal_label.text = title + "\n\n" + body
 	_modal_panel.show()
 	get_tree().paused = true
+	if is_instance_valid(_modal_close_btn):
+		_modal_close_btn.grab_focus()
 
 func _open_inventory() -> void:
 	_show_modal("Gear", "Choose an owned primary. Each weapon retains its heat.")
@@ -1502,10 +1562,62 @@ func _toggle_map() -> void:
 		all_lm.merge(RegionsExt.EXTRA_LANDMARKS)
 		all_lm.merge(AncientBuilder.BATCH3_LANDMARKS)
 		all_lm.merge(FinaleBuilder.BATCH4_LANDMARKS)
-		_map_view.configure_map(explored_cells, all_lm, _all_checkpoints(), discovered, player.position, checkpoint, v4_atlas, flags)
+		_map_view.configure_map(explored_cells, all_lm, _all_checkpoints(), discovered, player.position, checkpoint, v4_atlas, flags, _get_map_terrain())
 		_map_view.show()
 		_map_view.grab_focus()
 		get_tree().paused = true
+
+func _merge_tile_rects(layer: TileMapLayer) -> Array[Rect2]:
+	var rows: Dictionary = {}
+	for cell: Vector2i in layer.get_used_cells():
+		if not rows.has(cell.y):
+			rows[cell.y] = []
+		(rows[cell.y] as Array).append(cell.x)
+	var out: Array[Rect2] = []
+	for ry: int in rows:
+		var xs: Array = rows[ry]
+		xs.sort()
+		var run_start: int = xs[0]
+		var run_prev: int = run_start
+		for idx in range(1, xs.size()):
+			var x: int = xs[idx]
+			if x == run_prev + 1 and int(floor(float(x) / 10.0)) == int(floor(float(run_start) / 10.0)):
+				run_prev = x
+			else:
+				out.append(Rect2(float(run_start) * 16.0, float(ry) * 16.0, float(run_prev - run_start + 1) * 16.0, 16.0))
+				run_start = x
+				run_prev = x
+		out.append(Rect2(float(run_start) * 16.0, float(ry) * 16.0, float(run_prev - run_start + 1) * 16.0, 16.0))
+	return out
+
+func _get_map_terrain() -> Dictionary:
+	if _map_terrain_cache.is_empty():
+		var solids: Array[Rect2] = _merge_tile_rects(solid_tiles)
+		var opening_node := get_node_or_null("OpeningTerrain")
+		if opening_node != null:
+			for child in opening_node.get_children():
+				if child is StaticBody2D:
+					var cpoly := child.get_node_or_null("Collision") as CollisionPolygon2D
+					if cpoly != null and cpoly.polygon.size() >= 3:
+						var min_p: Vector2 = cpoly.polygon[0]
+						var max_p: Vector2 = cpoly.polygon[0]
+						for pt: Vector2 in cpoly.polygon:
+							min_p = min_p.min(pt)
+							max_p = max_p.max(pt)
+						solids.append(Rect2(min_p, max_p - min_p))
+		var oneways: Array[Rect2] = _merge_tile_rects(oneway_tiles)
+		var tracks: Array[Array] = []
+		for lf: Dictionary in lifts:
+			tracks.append([lf["a"], lf["b"]])
+		_map_terrain_cache = {"solid_rects": solids, "oneway_rects": oneways, "lift_tracks": tracks}
+	var g_rects: Array[Dictionary] = []
+	for gref: Dictionary in _gate_records:
+		var body: Variant = gref.get("body")
+		if is_instance_valid(body):
+			g_rects.append({"rect": gref["rect"], "open": not (body as Node2D).visible})
+	var out := _map_terrain_cache.duplicate()
+	out["gate_rects"] = g_rects
+	return out
 
 func _save_progress() -> void:
 	Batch34.sync_side_stories(self)

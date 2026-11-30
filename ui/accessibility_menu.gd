@@ -3,6 +3,7 @@ extends CanvasLayer
 var settings = preload("res://systems/accessibility_settings.gd").new()
 var previously_paused: bool
 var feedback: Label
+var return_focus: Control
 
 static func open_menu(tree: SceneTree) -> void:
 	if tree.root.has_node("AccessibilityMenu"):
@@ -14,6 +15,7 @@ static func open_menu(tree: SceneTree) -> void:
 func _ready() -> void:
 	layer = 110
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	return_focus = get_viewport().gui_get_focus_owner()
 	previously_paused = get_tree().paused
 	get_tree().paused = true
 	PlatformInput.release_actions()
@@ -70,6 +72,8 @@ func _save() -> void:
 func close_menu() -> void:
 	PlatformInput.release_actions()
 	get_tree().paused = previously_paused
+	if is_instance_valid(return_focus) and return_focus.is_inside_tree():
+		return_focus.grab_focus()
 	queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:

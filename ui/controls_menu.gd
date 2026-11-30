@@ -4,10 +4,12 @@ var waiting_for: String = ""
 var message: Label
 var buttons: Dictionary = {}
 var previously_paused: bool = false
+var return_focus: Control
 
 func _ready() -> void:
     layer = 100
     process_mode = Node.PROCESS_MODE_ALWAYS
+    return_focus = get_viewport().gui_get_focus_owner()
     previously_paused = get_tree().paused
     get_tree().paused = true
     PlatformInput.release_actions()
@@ -90,4 +92,6 @@ func _refresh() -> void:
 func _close() -> void:
     PlatformInput.release_actions()
     get_tree().paused = previously_paused
+    if is_instance_valid(return_focus) and return_focus.is_inside_tree():
+        return_focus.grab_focus()
     queue_free()

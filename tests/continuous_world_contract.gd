@@ -206,12 +206,21 @@ func run_checks() -> void:
 	check(world.flags.get("REWIND_TRAINED", false) and world._b4.p09_shutter.get_child(0).disabled, "P4-003: Rewinding across closed Layer-5 shutter must grant REWIND_TRAINED and open shutter")
 	p.set_physics_process(false)
 
-	# P4-004: All 6 bosses (B01..B06 with AnimatedSprite2D) and all 4 enemy variants V01..V04 must exist cleanly
+	# P4-004: All 6 bosses (B01..B06 with AnimatedSprite2D), all E01..E08 archetypes and V01..V04 variants mount sprites cleanly
 	var found_variants: Array[String] = []
+	var found_archetypes: Array[String] = []
 	for a: CharacterBody2D in world.actors:
+		if a.get("archetype") != null:
+			var arch := str(a.get("archetype"))
+			if not found_archetypes.has(arch):
+				found_archetypes.append(arch)
+			check(is_instance_valid(a.get("art")), "P4-004: Enemy %s (%s) must mount AnimatedSprite2D sprite sheet" % [str(a.get("token")), arch])
 		if a.get("variant_id") != null and not str(a.get("variant_id")).is_empty():
 			found_variants.append(str(a.get("variant_id")))
+			check(is_instance_valid(a.get("art")), "P4-004: Variant %s must mount AnimatedSprite2D sprite sheet" % str(a.get("variant_id")))
 			a.queue_redraw()
+	for eid in ["E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08"]:
+		check(found_archetypes.has(eid), "P4-004: Canonical enemy archetype missing: " + eid)
 	for vid in ["V01", "V02", "V03", "V04"]:
 		check(found_variants.has(vid), "P4-004: Canonical enemy variant missing: " + vid)
 	var found_bosses: Array[String] = []

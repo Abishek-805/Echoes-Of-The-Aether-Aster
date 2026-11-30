@@ -93,9 +93,10 @@ func _begin_attack() -> void:
 			committed = 1.0
 	marked_attack.emit(target_position, current_attack, delay, damage)
 
-	# Final phase adds an offset marker so players must read two danger lanes.
+	# Final phase adds an asymmetric offset hazard lane relative to the boss's actual arena center.
 	if boss_id == "B06" and phase == 3 and attack_count % 2 == 0:
-		var offset: float = -90.0 if target_position.x > 320.0 else 90.0
+		var mid_x: float = arena_bounds.get_center().x if arena_bounds.has_area() else (position.x if absf(position.x) > 640.0 else 320.0)
+		var offset: float = -90.0 if target_position.x > mid_x else 90.0
 		marked_attack.emit(target_position + Vector2(offset, 0.0), "fold", 2.25, damage)
 
 func _select_attack() -> String:

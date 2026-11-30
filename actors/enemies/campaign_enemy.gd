@@ -8,11 +8,69 @@ var attack_damage: float = 12.0
 var special_timer: float = 1.5
 var locked_target: Vector2 = Vector2.ZERO
 var fold_destination: Vector2 = Vector2.ZERO
+var max_hp: float = 50.0
+var home_pos: Vector2 = Vector2.ZERO
+var _patrol_dir: float = 1.0
+var _patrol_clock: float = 0.0
+
+const ENEMY_SHEETS := {
+	"E01": "res://art/runtime/enemy_e01_forager.png",
+	"V02": "res://art/runtime/enemy_v02_forager.png",
+	"E02": "res://art/runtime/enemy_e02_guard.png",
+	"V01": "res://art/runtime/enemy_v01_metalguard.png",
+	"E03": "res://art/runtime/enemy_e03_skitter.png",
+	"E04": "res://art/runtime/enemy_e04_turret.png",
+	"V03": "res://art/runtime/enemy_v03_prismarray.png",
+	"E05": "res://art/runtime/enemy_e05_sentinel.png",
+	"E06": "res://art/runtime/enemy_e06_keeper.png",
+	"E07": "res://art/runtime/enemy_e07_leech.png",
+	"E08": "res://art/runtime/enemy_e08_stalker.png",
+	"V04": "res://art/runtime/enemy_v04_voruun.png",
+}
+
+func _ready() -> void:
+	super._ready()
+	max_hp = maxf(hp, 1.0)
+	home_pos = position
+	_mount_enemy_sheet()
+
+func _mount_enemy_sheet() -> void:
+	var key: String = variant_id if not variant_id.is_empty() and ENEMY_SHEETS.has(variant_id) else archetype
+	var path: String = str(ENEMY_SHEETS.get(key, ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	if is_instance_valid(art):
+		art.queue_free()
+	var sheet: Texture2D = load(path)
+	art = AnimatedSprite2D.new()
+	art.position = Vector2(0, -10)
+	var frames := SpriteFrames.new()
+	for spec: Array in [
+		["idle",    0, 2, 4.0, true],
+		["move",    2, 3, 8.0, true],
+		["tell",    5, 2, 7.0, true],
+		["attack",  7, 2, 10.0, false],
+		["recover", 9, 2, 4.0, true],
+		["hurt",   11, 1, 10.0, false],
+	]:
+		var aname: String = spec[0]
+		frames.add_animation(aname)
+		frames.set_animation_speed(aname, float(spec[3]))
+		frames.set_animation_loop(aname, bool(spec[4]))
+		for idx in range(int(spec[2])):
+			var tx := AtlasTexture.new()
+			tx.atlas = sheet
+			tx.region = Rect2((int(spec[1]) + idx) * 48, 0, 48, 48)
+			frames.add_frame(aname, tx)
+	art.sprite_frames = frames
+	art.play("idle")
+	add_child(art)
 
 func _physics_process(dt: float) -> void:
 	contact_damage = attack_damage
 	if archetype == "E01":
 		super._physics_process(dt)
+		_update_visual()
 		return
 	if not is_instance_valid(target):
 		return
@@ -42,11 +100,20 @@ func _tick_guard_construct(dt: float) -> void:
 	var approach_speed: float = 35.0 if archetype == "E02" else 25.0
 	match state:
 		"patrol":
-			velocity.x = 0.0
-			if distance < 240.0:
+			_patrol_clock += dt
+			if absf(position.x - home_pos.x) > 48.0 or not _has_ground_ahead(_patrol_dir):
+				_patrol_dir *= -1.0
+			velocity.x = _patrol_dir * 16.0 if _has_ground_ahead(_patrol_dir) else 0.0
+			if distance < 240.0 and sees_target():
 				state = "approach"
 		"approach":
-			velocity.x = signf(delta_to_target.x) * approach_speed
+			if not sees_target():
+				velocity.x = 0.0
+				state = "patrol"
+				move_and_slide()
+				return
+			var dir := signf(delta_to_target.x)
+			velocity.x = dir * approach_speed if _has_ground_ahead(dir) else 0.0
 			if absf(delta_to_target.x) < attack_range and absf(delta_to_target.y) < 55.0:
 				committed = signf(delta_to_target.x)
 				if is_zero_approx(committed):
@@ -213,20 +280,21 @@ func _tick_fold_stalker(dt: float) -> void:
 	match state:
 		"patrol":
 			velocity.x = 0.0
-			if distance < 270.0:
+			if distance < 270.0 and sees_target():
 				state = "approach"
 		"approach":
-			velocity.x = signf(delta_to_target.x) * 38.0
-			if distance < 185.0:
+			var dir := signf(delta_to_target.x)
+			velocity.x = dir * 38.0 if _has_ground_ahead(dir) else 0.0
+			if distance < 185.0 and sees_target():
 				locked_target = target.position
-				committed = signf(delta_to_target.x)
-				if is_zero_approx(committed):
-					committed = 1.0
-				fold_destination = Vector2(clampf(locked_target.x - committed * 90.0, 80.0, 560.0), locked_target.y)
+				committed = dir if not is_zero_approx(dir) else 1.0
+				var min_fx: float = 80.0 if absf(home_pos.x) <= 640.0 else home_pos.x - 140.0
+				var max_fx: float = 560.0 if absf(home_pos.x) <= 640.0 else home_pos.x + 140.0
+				fold_destination = Vector2(clampf(locked_target.x - committed * (64.0 if variant_id == "V04" else 88.0), min_fx, max_fx), position.y)
 				state = "tell"
-				timer = 0.9
+				timer = 0.65 if variant_id == "V04" else 0.9
 				marked_attack.emit(locked_target, "fold", timer, attack_damage)
-			elif distance > 320.0:
+			elif distance > 320.0 or not sees_target():
 				state = "patrol"
 		"tell":
 			velocity.x = 0.0
@@ -251,19 +319,34 @@ func _tick_fold_stalker(dt: float) -> void:
 
 func _update_visual() -> void:
 	if is_instance_valid(art):
-		if archetype != "E01":
-			art.visible = false
-		else:
-			art.visible = true
+		art.visible = true
+		if absf(velocity.x) > 2.0:
 			art.flip_h = velocity.x < 0.0
-			var base_col := Color("d6a4ff") if variant_id == "V02" else Color.WHITE
-			art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color(1.5, 1.5, 0.8) if state == "tell" else base_col)
+		elif is_instance_valid(target) and absf(target.position.x - position.x) > 6.0:
+			art.flip_h = target.position.x < position.x
+		var anim := "idle"
+		if hurt_flash > 0.0:
+			anim = "hurt"
+		elif state == "tell":
+			anim = "tell"
+		elif state in ["leap", "lunge"]:
+			anim = "attack"
+		elif state in ["recover", "retreat"]:
+			anim = "recover"
+		elif absf(velocity.x) > 4.0:
+			anim = "move"
+		if art.sprite_frames != null and art.sprite_frames.has_animation(anim) and art.animation != anim:
+			art.play(anim)
+		var base_col := Color("f0d8ff") if variant_id in ["V02", "V04"] else Color.WHITE
+		art.modulate = Color(2.0, 0.5, 0.5) if hurt_flash > 0.0 else (Color(1.4, 1.3, 0.85) if state == "tell" else base_col)
 	queue_redraw()
 
 func _draw() -> void:
-	if archetype == "E01" and is_instance_valid(art) and art.visible:
-		if variant_id == "V02":
-			draw_circle(Vector2(0, -14), 3.5, Color("c47aff"))
+	if is_instance_valid(art) and art.visible:
+		if hp < max_hp and max_hp > 0.0:
+			var frac := clampf(hp / max_hp, 0.0, 1.0)
+			draw_rect(Rect2(-14, -36, 28, 4), Color("111b2a"))
+			draw_rect(Rect2(-13, -35, 26.0 * frac, 2), Color("56cdc4") if state == "recover" else Color("e06a6a"))
 		return
 	var tell_col: bool = state == "tell"
 	var rec_col: bool = state == "recover"

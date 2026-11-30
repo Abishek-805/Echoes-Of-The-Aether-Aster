@@ -228,8 +228,11 @@ func _ready() -> void:
 	player.blade_directed.connect(_on_player_blade)
 	player.died.connect(_on_player_died)
 	player.landed.connect(func(spd: float) -> void:
+		_burst(player.position + Vector2(0, 16), Color("94a8b0"), 4)
 		if spd > 280.0:
 			camera.add_trauma(0.15))
+	player.jumped.connect(func(is_dbl: bool) -> void:
+		_burst(player.position + Vector2(0, 14), Color("aef9eb") if is_dbl else Color("94a8b0"), 5))
 
 	_apply_world_gates()
 	_spawn_world_pickups()
@@ -906,9 +909,10 @@ func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 
 func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
 	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * 420.0, "life": 0.9, "dmg": player.weapon_damage})
+	_burst(origin + dir * 14.0, Color("f6d57a") if player.heat >= 70.0 else Color("69eddb"), 4)
 
 func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
-	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null or a.get("token") != null else Vector2(10.0, 14.0)
+	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
 	var closest := Vector2(
 		clampf(pt.x, a.global_position.x - half.x, a.global_position.x + half.x),
 		clampf(pt.y, a.global_position.y - half.y, a.global_position.y + half.y)

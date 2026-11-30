@@ -483,13 +483,13 @@ func _process(dt: float) -> void:
 	if Input.is_action_just_pressed("interact") and not get_tree().paused:
 		_interact()
 	if Input.is_action_just_pressed("first"):
-		player.equip("RIF01")
+		_equip_weapon("RIF01")
 	elif Input.is_action_just_pressed("second") and flags.get("OWN_WPN01", false):
-		player.equip("WPN01")
+		_equip_weapon("WPN01")
 	elif Input.is_action_just_pressed("third") and flags.get("OWN_WPN02", false):
-		player.equip("WPN02")
+		_equip_weapon("WPN02")
 	elif Input.is_action_just_pressed("fourth") and flags.get("OWN_WPN03", false):
-		player.equip("WPN03")
+		_equip_weapon("WPN03")
 
 	if not get_tree().paused:
 		if flags.get("BEACON_ACTIVATED",false) and not flags.get("SIGNAL_SENT",false):
@@ -860,7 +860,7 @@ func _collect_pickup(p: Dictionary) -> void:
 			hud.show_zone(str(p["label"]))
 		"weapon":
 			flags["OWN_" + p["id"]] = true
-			player.equip(p["id"])
+			_equip_weapon(p["id"])
 			_sfx("pickup")
 		"rewind":
 			flags["REWIND_ACQUIRED"] = true
@@ -1448,9 +1448,7 @@ func _load_progress() -> void:
 	player.energy = float(data.get("energy", 60.0))
 	player.capacity = float(data.get("capacity",100.0))
 	player.rewind.cooldown = float(data.get("rewind_cooldown", 0.0))
-	player.equip(str(data.get("weapon", "RIF01")))
-	if flags.get("BP01", false):
-		player.weapon_cooling *= 1.15
+	_equip_weapon(str(data.get("weapon", "RIF01")))
 	player.weapon_states = data.get("weapon_states",{}).duplicate(true)
 	var active_heat: Dictionary = player.weapon_states.get(player.weapon_id,{})
 	if not active_heat.is_empty():
@@ -1459,3 +1457,9 @@ func _load_progress() -> void:
 		player.since_shot = active_heat.get("since",10.0)
 	player.released = data.get("released_echoes",{}).duplicate(true)
 	_apply_world_gates()
+
+func _equip_weapon(id: String) -> void:
+	## Equip a weapon and preserve earned BP01 cooling boost across weapon switches.
+	player.equip(id)
+	if flags.get("BP01", false):
+		player.weapon_cooling *= 1.15

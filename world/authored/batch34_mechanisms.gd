@@ -151,15 +151,28 @@ static func _trial_crossed(rt: Dictionary, tid: String, p: CharacterBody2D, shut
 		return false
 	return end_pos.x >= dmin_x and end_pos.x <= dmax_x and end_pos.y >= dmin_y and end_pos.y <= dmax_y
 
+static func _nearest_m02_target(at: Vector2) -> int:
+	# Return 0..2 for nearest M02 node, 3 for Dead Archive Spur, or -1 if out of range.
+	var best_idx := -1
+	var best_dist := 26.0
+	for idx in range(M02_NODES.size()):
+		var d := at.distance_to(M02_NODES[idx])
+		if d < best_dist:
+			best_dist = d
+			best_idx = idx
+	if at.distance_to(M02_SPUR_POS) < best_dist:
+		best_idx = 3
+	return best_idx
+
 static func prompt_for(world: Node2D) -> String:
 	var at: Vector2 = world.player.position
 	var flags: Dictionary = world.flags
 	if not flags.get("M02_CACHE_OPEN", false):
 		const M02_NAMES := ["Source Diverter", "Service Relay", "Cache Receiver"]
-		for idx in range(M02_NODES.size()):
-			if at.distance_to(M02_NODES[idx]) < 30.0 and idx >= world._m02_step:
-				return "[E] Align M02 %s (%d/3)" % [M02_NAMES[idx], world._m02_step + 1]
-		if at.distance_to(M02_SPUR_POS) < 28.0:
+		var m02_hit := _nearest_m02_target(at)
+		if m02_hit >= 0 and m02_hit < 3 and m02_hit >= world._m02_step:
+			return "[E] Align M02 %s (%d/3)" % [M02_NAMES[m02_hit], world._m02_step + 1]
+		if m02_hit == 3:
 			return "[E] Inspect Dead Archive Spur (Reset Risk)"
 	if not flags.get("M03_BLIND_FOUND", false):
 		const M03_NAMES := ["Inspect Hunter Trail Tag (1/3)", "Follow Boot-Scuffed Tag (2/3)", "Open Covered Hunter Blind (3/3)"]
@@ -270,34 +283,34 @@ static func try_interact(world: Node2D) -> bool:
 
 	# Outer Wilds M02 Hunter Cache (Source -> Service Relay -> Receiver, isolate Dead Archive Spur)
 	if not flags.get("M02_CACHE_OPEN", false):
-		if at.distance_to(M02_SPUR_POS) < 28.0:
+		var m02_hit := _nearest_m02_target(at)
+		if m02_hit == 3:
 			world._m02_step = 0
 			world._sfx("hurt")
 			world.hud.show_zone("Dead Archive Spur Overload — Route Source -> Service Relay -> Receiver")
 			return true
-		for idx in range(M02_NODES.size()):
-			if at.distance_to(M02_NODES[idx]) < 30.0:
-				if idx == world._m02_step:
-					world._m02_step += 1
-					world._sfx("pickup")
-					world._burst(M02_NODES[idx], Color("56cdc4"), 8)
-					if world._m02_step >= 3:
-						flags["M02_CACHE_OPEN"] = true
-						flags["GOT_MAP01"] = true
-						flags["BP01"] = true
-						p.capacity = minf(160.0, p.capacity + 10.0)
-						p.weapon_cooling *= 1.15
-						sync_side_stories(world)
-						world._sfx("heal")
-						world._save_progress()
-						world.hud.show_zone("Hunter Cache Open (M02) · Acquired MAP01 & BP01 (+15% Cooling, +10 EE)")
-					else:
-						world.hud.show_zone("M02 Relay Step %d/3 Routed" % world._m02_step)
+		if m02_hit >= 0:
+			if m02_hit == world._m02_step:
+				world._m02_step += 1
+				world._sfx("pickup")
+				world._burst(M02_NODES[m02_hit], Color("56cdc4"), 8)
+				if world._m02_step >= 3:
+					flags["M02_CACHE_OPEN"] = true
+					flags["GOT_MAP01"] = true
+					flags["BP01"] = true
+					p.capacity = minf(160.0, p.capacity + 10.0)
+					p.weapon_cooling *= 1.15
+					sync_side_stories(world)
+					world._sfx("heal")
+					world._save_progress()
+					world.hud.show_zone("Hunter Cache Open (M02) · Acquired MAP01 & BP01 (+15% Cooling, +10 EE)")
 				else:
-					world._m02_step = 0
-					world._sfx("hurt")
-					world.hud.show_zone("Sequence mismatch — start at Source Diverter")
-				return true
+					world.hud.show_zone("M02 Relay Step %d/3 Routed" % world._m02_step)
+			else:
+				world._m02_step = 0
+				world._sfx("hurt")
+				world.hud.show_zone("Sequence mismatch — start at Source Diverter")
+			return true
 
 	# Hunter's Reach M03 Hunter Blind Trail (3 tags ascending into canopy blind)
 	if not flags.get("M03_BLIND_FOUND", false):

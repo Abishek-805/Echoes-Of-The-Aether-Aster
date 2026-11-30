@@ -44,9 +44,11 @@ static func build(world: Node2D) -> Dictionary:
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2112, 304, 288, 144), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2464, 272, 192, 176), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2736, 304, 464, 144), 0, false)
-	# Outer Wilds Cache Terrace (OUT-CACHE, y=176, <=48px step from Bell plateau y=272 -> 224 -> 176)
+	# Outer Wilds Cache Terrace (OUT-CACHE, y=176) & West Shard Perch (SHD01, y=192)
+	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2400, 192), 80, 0, true)
 	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2480, 224), 64, 0, true)
 	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2528, 176), 144, 0, true)
+	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2400, 192), 80, 0, true)
 	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2480, 224), 64, 0, true)
 	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2528, 176), 144, 0, true)
 

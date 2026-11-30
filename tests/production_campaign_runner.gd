@@ -13,6 +13,12 @@ var failures: int = 0
 var phase: String = "init"
 var milestones: Array[String] = []
 const SAVE_PATH := "user://test_production_full_campaign.json"
+const ALL_STORY_FLAGS := [
+	"INTRO_DONE", "BRIEFED", "TUTORIAL_DONE", "WARP_SCENE_SEEN", "CAMP_RECORD_SEEN",
+	"VAULT_SCENE_SEEN", "VERAYAN_RECORD_SEEN", "MEMORIAL_SEEN", "RESERVOIR_RECORD_SEEN",
+	"REWIND_SCENE_SEEN", "NALORA_FRAGMENT_SEEN", "FINAL_WARNING_SEEN", "GUARDIAN_SCENE_SEEN",
+	"GATE_DIAGNOSED", "ENDING_SEEN",
+]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -54,6 +60,19 @@ func _mount_world(fresh: bool) -> void:
 	await get_tree().process_frame
 	await dialogue()
 
+func _reload_and_verify(label: String, expected_cp: String, required_flags: Array) -> bool:
+	world._save_progress()
+	world.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _mount_world(false)
+	var ok: bool = check(world.checkpoint == expected_cp, label + " reload checkpoint mismatch got=" + world.checkpoint + " want=" + expected_cp)
+	for rf in required_flags:
+		ok = check(world.flags.get(str(rf), false), label + " reload missing flag " + str(rf)) and ok
+	if ok:
+		milestones.append("RELOAD_" + label)
+	return ok
+
 func _shoot_first_enemy() -> void:
 	for _tick in range(180):
 		if world.pending_echoes.size() > 0 or not world.player.released.is_empty():
@@ -84,7 +103,9 @@ func run_checks() -> void:
 	if not check(not world.player.released.is_empty(), "Must release at least one Echo before Sluice"): return finish()
 	if not await walk_to(4260): return finish() # Triggers ECHO_WARP
 	if not await walk_to(4820): return finish()
-	await press("interact") # SURVEY_CAMP
+	await press("interact") # SURVEY_CAMP story -> CAMP_RECORD_SEEN
+	await press("interact") # Rest at CAM-SHELTER bench -> Checkpoint 1 Reload (After Warp)
+	if not await _reload_and_verify("AFTER_WARP", "CAM-SHELTER", ["INTRO_DONE", "BRIEFED", "TUTORIAL_DONE", "WARP", "WARP_SCENE_SEEN", "CAMP_RECORD_SEEN"]): return finish()
 	if not await walk_to(5040): return finish()
 	await press("interact") # P02 Bell sightline
 	if not await walk_to(5380): return finish()
@@ -108,6 +129,9 @@ func run_checks() -> void:
 	if not check(world.flags.get("SLUICE_OPEN", false), "P01 must open Sluice"): return finish()
 	if not await walk_to(7700): return finish()
 	if not check(await Helper.fight_boss(get_tree(), world, "B01", 3200), "Mandatory B01 Warden must fall with RIF01/Blade"): return finish()
+	if not await walk_to(7340, 30.0, 542.0): return finish()
+	await press("interact") # Rest at SLU-REST -> Checkpoint 2 Reload (After Echo Sluice / B01)
+	if not await _reload_and_verify("AFTER_SLUICE", "SLU-REST", ["SLUICE_OPEN", "WARDEN_DOWN", "B01_DEFEATED", "MAP_ALIGNED"]): return finish()
 	await climb(304.0, [8350.0, 8400.0, 8456.0, 8520.0, 8568.0, 8600.0])
 	await walk_to(8880)
 	await climb(208.0, [8900.0, 9096.0])
@@ -128,13 +152,8 @@ func run_checks() -> void:
 		await press("interact")
 	if not await walk_to(11400, 24.0, 286.0): return finish()
 	await press("interact") # Rest at SUR-VAULT bench (or plays SURVEY_VAULT story if pending!)
-	await press("interact") # Rest at SUR-VAULT bench -> checkpoint = SUR-VAULT & save
-	var saved_checkpoint: String = world.checkpoint
-	world.queue_free()
-	await get_tree().process_frame
-	await _mount_world(false)
-	if not check(world.checkpoint == saved_checkpoint and world.flags.get("ARCHIVE_ALIGNED", false), "Reloaded campaign must retain SUR-VAULT & ARCHIVE_ALIGNED"): return finish()
-	milestones.append("RELOAD_SURVIVED")
+	await press("interact") # Rest at SUR-VAULT bench -> Checkpoint 3 Reload (After Survey Vault)
+	if not await _reload_and_verify("SUR_VAULT", "SUR-VAULT", ["ARCHIVE_ALIGNED", "VAULT_SCENE_SEEN", "WORKS_POWER"]): return finish()
 
 	if not await walk_to(11820, 30.0, 414.0): return finish()
 	await press("interact") # VAULT_MAP
@@ -188,7 +207,10 @@ func run_checks() -> void:
 	await press("interact") # P08 Sync
 	if not await walk_to(15440, 24.0, 286.0): return finish()
 	await press("interact") # Acquire Rewind + ECHO_REWIND story
-	await press("interact") # Rest at REW-SANCTUM bench -> full HP & checkpoint
+	if not await walk_to(15400, 24.0, 286.0): return finish()
+	await press("interact") # Rest at REW-SANCTUM bench -> Checkpoint 4 Reload (After Rewind acquired)
+	if not await _reload_and_verify("AFTER_REWIND", "REW-SANCTUM", ["B04_DEFEATED", "P08_SYNCED", "REWIND_ACQUIRED", "REWIND_SCENE_SEEN"]): return finish()
+	if not check(world.player.rewind_unlocked, "Reload after Rewind pickup must keep player.rewind_unlocked"): return finish()
 	if not await walk_to(15600): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 430.0), "Failed drop to Return-Path Terrace"): return finish()
 	if not await walk_to(15540, 24.0, 446.0): return finish()
@@ -203,7 +225,11 @@ func run_checks() -> void:
 			break
 	await get_tree().process_frame
 	if not check(world.flags.get("REWIND_TRAINED", false), "Mandatory P09 real Rewind must complete"): return finish()
+	# Checkpoint 5 Reload (After P09 Rewind training)
+	if not await _reload_and_verify("AFTER_P09", "REW-SANCTUM", ["REWIND_ACQUIRED", "REWIND_TRAINED"]): return finish()
 	milestones.append("REWIND_MASTERED")
+	if not await walk_to(15600): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 430.0), "Failed drop past Rewind Sanctuary after P09 reload"): return finish()
 
 	# Folded Depths P10 -> Ridge -> Final Approach P11 -> B06 -> Broken Gate -> Distress Refuge
 	if not await walk_to(15830): return finish()
@@ -236,7 +262,8 @@ func run_checks() -> void:
 	if not await walk_to(17260, 24.0, 286.0): return finish()
 	await press("interact") # ANCHORS_STABLE
 	if not await walk_to(17400, 24.0, 286.0): return finish()
-	await press("interact") # Rest at GAT-APPROACH bench before B06
+	await press("interact") # Rest at GAT-APPROACH bench -> Checkpoint 6 Reload (After Final Approach P11)
+	if not await _reload_and_verify("FINAL_APPROACH", "GAT-APPROACH", ["FOLDS_ALIGNED", "ANCHORS_STABLE", "FINAL_WARNING_SEEN", "NALORA_FRAGMENT_SEEN"]): return finish()
 	if not await walk_to(17820): return finish()
 	if not check(await Helper.fight_boss(get_tree(), world, "B06", 3800), "Mandatory B06 Guardian must fall without optional weapons"): return finish()
 	if not await walk_to(18040, 24.0, 286.0): return finish()
@@ -251,7 +278,12 @@ func run_checks() -> void:
 		if world.flags.get("END_COMPLETE", false):
 			break
 	if not check(world.flags.get("END_COMPLETE", false), "Full uninterrupted campaign must reach END_COMPLETE"): return finish()
-	if not check(not world.flags.get("B02_DEFEATED", false) and not world.flags.get("B05_DEFEATED", false) and not world.flags.get("OWN_WPN03", false), "Mandatory completion must not require optional bosses or weapons"): return finish()
+	# Checkpoint 7 Reload (After END_COMPLETE + all 15 stories & optional exclusion)
+	if not await _reload_and_verify("AFTER_ENDING", "GAT-APPROACH", ["END_COMPLETE"]): return finish()
+	for sf: String in ALL_STORY_FLAGS:
+		check(world.flags.get(sf, false), "Full campaign must complete all 15 stories, missing: " + sf)
+	for opt_flag: String in ["TITAN_DOWN", "B02_DEFEATED", "DEVOURER_DOWN", "B05_DEFEATED", "OWN_WPN01", "OWN_WPN02", "OWN_WPN03", "BP01", "BP02", "BP03", "BP04", "BP06"]:
+		check(not world.flags.get(opt_flag, false), "Minimal mandatory campaign must remain free of optional flag: " + opt_flag)
 	milestones.append("END_COMPLETE")
 	finish()
 

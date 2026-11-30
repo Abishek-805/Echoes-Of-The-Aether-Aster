@@ -32,17 +32,20 @@ SOURCES = (
     "world/authored/batch34_mechanisms.gd",
     "actors/enemies/warden.gd", "actors/enemies/campaign_boss.gd", "actors/enemies/campaign_enemy.gd",
     "systems/continuous_story_router.gd", "systems/continuous_save_validator.gd",
-    "systems/side_story_tracker.gd", "systems/game_feel.gd",
+    "systems/side_story_tracker.gd", "systems/game_feel.gd", "systems/playtest_diagnostics.gd",
     "ui/explored_terrain_map.gd", "world/biome_backdrop.gd",
     "actors/player/player.gd", "actors/player/rewind_history.gd",
     "systems/platform_input.gd",
     "tools/build_batch34_art.py", "tools/build_enemy_art.py", "tools/capture_continuous_views.gd",
-    "tests/input_runner_helper.gd", "tests/continuous_world_contract.gd",
-    "tests/continuous_story_router_contract.gd", "tests/rewind_save_contract.gd",
-    "tests/network_paths_contract.gd", "tests/enemy_variant_arena_contract.gd",
+    "tools/benchmark_sustained.gd",
+    "tests/input_runner_helper.gd", "tests/routes_runner_base.gd",
+    "tests/continuous_world_contract.gd", "tests/continuous_story_router_contract.gd",
+    "tests/rewind_save_contract.gd", "tests/network_paths_contract.gd",
+    "tests/enemy_variant_arena_contract.gd", "tests/ui_map_diagnostics_contract.gd",
     "tests/production_opening_runner.gd", "tests/production_hydraulic_runner.gd",
     "tests/production_ancient_runner.gd", "tests/production_finale_runner.gd",
     "tests/production_optional_runner.gd", "tests/production_campaign_runner.gd",
+    "tests/production_routes_early_runner.gd", "tests/production_routes_late_runner.gd",
 )
 SCOPES = {
     "design_approved": "Verified against documented canonical V4 structure; unscripted human blind-playtest sign-off tracked separately in human_approval",
@@ -82,6 +85,19 @@ def build(revision):
         "PATH-078", "PATH-079", "PATH-081", "PATH-083", "PATH-085", "PATH-086", "PATH-088",
         "PATH-089", "PATH-091", "PATH-093", "PATH-095", "PATH-097", "PATH-099", "PATH-101",
         "PATH-103", "PATH-105",
+    }
+
+    early_secondary_paths = {
+        "PATH-007", "PATH-009", "PATH-010", "PATH-012", "PATH-013", "PATH-016", "PATH-019", "PATH-020",
+        "PATH-022", "PATH-024", "PATH-025", "PATH-027", "PATH-028", "PATH-029", "PATH-030", "PATH-032",
+        "PATH-033", "PATH-034", "PATH-037", "PATH-039", "PATH-041", "PATH-042", "PATH-044", "PATH-045",
+        "PATH-047", "PATH-048",
+    }
+    late_secondary_paths = {
+        "PATH-052", "PATH-054", "PATH-055", "PATH-057", "PATH-059", "PATH-060", "PATH-063", "PATH-064",
+        "PATH-066", "PATH-068", "PATH-070", "PATH-072", "PATH-073", "PATH-075", "PATH-076", "PATH-077",
+        "PATH-080", "PATH-082", "PATH-084", "PATH-087", "PATH-090", "PATH-092", "PATH-094", "PATH-096",
+        "PATH-098", "PATH-100", "PATH-102", "PATH-104",
     }
 
     collectible_runner = {
@@ -143,7 +159,7 @@ def build(revision):
         "WPN03": "tests/production_finale_runner.gd",
     }
 
-    visually_inspected_enemies = {"E01", "E02", "E03", "E05", "E07", "E08", "V01", "V02", "V03", "V04"}
+    visually_inspected_enemies = {"E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "V01", "V02", "V03", "V04"}
 
     for original in baseline["entries"]:
         kind, ident = original["kind"], original["id"]
@@ -314,6 +330,10 @@ def build(revision):
                 )
                 verify("physical_validation", phys_src, f"Connection {ident} physically traversed via {phys_src}")
                 verify("visual_review", "tools/capture_continuous_views.gd", f"Region corridor for {ident} inspected in continuous PNG captures")
+            elif ident in early_secondary_paths or ident in late_secondary_paths:
+                phys_src = "tests/production_routes_early_runner.gd" if ident in early_secondary_paths else "tests/production_routes_late_runner.gd"
+                verify("physical_validation", phys_src, f"Secondary connection {ident} physically traversed with gate-lock & unlock checks via {phys_src}")
+                verify("visual_review", "ui/explored_terrain_map.gd", f"{ident} plotted cleanly on Sanctuary Geographical Atlas with live terrain silhouettes & runtime region captures")
             else:
                 partial("physical_validation", "tests/network_paths_contract.gd",
                         f"Topology, coordinates and gate dependencies for {ident} verified",
@@ -326,9 +346,9 @@ def build(revision):
         elif kind == "checkpoint":
             verify_all("world/continuous_world.gd", "world/continuous_world.gd",
                        "systems/continuous_save_validator.gd", "world/continuous_world.gd",
-                       "systems/continuous_save_validator.gd", "tests/production_campaign_runner.gd",
+                       "systems/continuous_save_validator.gd", "tests/production_routes_late_runner.gd",
                        "tools/capture_continuous_views.gd", "systems/continuous_save_validator.gd",
-                       f"V4 checkpoint {ident} verified across 7 save/destroy/reload cycles & schema validator")
+                       f"Canonical V4 checkpoint {ident} verified individually for rest, heal, save, destroy & reload recovery")
 
         elif kind == "landmark":
             verify_all("world/continuous_world.gd", "world/continuous_world.gd",
@@ -355,7 +375,12 @@ def build(revision):
             verify("mechanics_implemented", "actors/enemies/campaign_enemy.gd", f"{ident} AI patrol, cliff check, tell/attack/recover & armor rules implemented")
             verify("assets_integrated", "tools/build_enemy_art.py", f"{ident} 12-frame 48x48 bespoke pixel-art sprite sheet mounted via AnimatedSprite2D")
             verify("static_validation", "tests/enemy_variant_arena_contract.gd", f"{ident} combat duel & sprite sheet frames tested in enemy_variant_arena_contract.gd")
-            verify("physical_validation", "tests/enemy_variant_arena_contract.gd", f"{ident} hit/defeat, tell state and damage verified cleanly")
+            phys_src = (
+                "tests/production_routes_early_runner.gd" if ident == "E04" else
+                "tests/production_routes_late_runner.gd" if ident == "E06" else
+                "tests/enemy_variant_arena_contract.gd"
+            )
+            verify("physical_validation", phys_src, f"{ident} live combat states (tell/attack/recover/armor-deflect/hurt) verified cleanly")
             if ident in visually_inspected_enemies:
                 verify("visual_review", "tools/capture_continuous_views.gd", f"{ident} bespoke sprite & in-world readability inspected in PNG preview")
             else:

@@ -7,16 +7,117 @@ var _hit_stop_id: int = 0
 var _sfx_cache: Dictionary = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_cursor: int = 0
+var _ambience_player: AudioStreamPlayer
+var _music_player: AudioStreamPlayer
+var _active_biome_audio: String = ""
 const SAMPLE_RATE := 22050
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_bus("SFX", -2.0)
+	_ensure_bus("Ambience", -10.0)
+	_ensure_bus("Music", -12.0)
 	for i in range(8):
 		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
-		p.volume_db = -10.0
+		p.bus = "SFX"
+		p.volume_db = -8.0
 		add_child(p)
 		_sfx_players.append(p)
+	_ambience_player = AudioStreamPlayer.new()
+	_ambience_player.bus = "Ambience"
+	_ambience_player.volume_db = -14.0
+	add_child(_ambience_player)
+	_music_player = AudioStreamPlayer.new()
+	_music_player.bus = "Music"
+	_music_player.volume_db = -15.0
+	add_child(_music_player)
+
+func _ensure_bus(bus_name: String, default_db: float) -> void:
+	if AudioServer.get_bus_index(bus_name) != -1:
+		return
+	var idx := AudioServer.bus_count
+	AudioServer.add_bus(idx)
+	AudioServer.set_bus_name(idx, bus_name)
+	AudioServer.set_bus_send(idx, "Master")
+	AudioServer.set_bus_volume_db(idx, default_db)
+
+func set_bus_linear(bus_name: String, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx == -1:
+		return
+	var clamped := clampf(linear, 0.0, 1.0)
+	AudioServer.set_bus_mute(idx, clamped <= 0.01)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(0.01, clamped)))
+
+func get_bus_linear(bus_name: String) -> float:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx == -1 or AudioServer.is_bus_mute(idx):
+		return 0.0 if AudioServer.is_bus_mute(idx) else 0.8
+	return clampf(db_to_linear(AudioServer.get_bus_volume_db(idx)), 0.0, 1.0)
+
+func update_region_audio(region_name: String, world_y: float) -> void:
+	if OS.has_feature("headless") or DisplayServer.get_name() == "headless":
+		return
+	var key := "wilds"
+	if world_y > 420.0 and region_name in ["Echo Sluice", "Rootspan", "Echo Reservoir", "Folded Depths"]:
+		key = "depths" if region_name == "Folded Depths" else "sluice"
+	elif region_name in ["Guild Town", "Survey Camp"]:
+		key = "town"
+	elif region_name in ["Outer Wilds", "Hunter's Reach"]:
+		key = "wilds"
+	elif region_name == "Rootspan":
+		key = "rootspan"
+	elif region_name == "Reliquary Works":
+		key = "works"
+	elif region_name in ["Survey Vault", "Echo Reservoir"]:
+		key = "vault"
+	elif region_name == "Veraya Fold":
+		key = "veraya"
+	elif region_name == "Silent Gallery":
+		key = "gallery"
+	elif region_name in ["Rewind Sanctuary", "Final Approach", "Warp-Broken Gate"]:
+		key = "gate"
+	if key == _active_biome_audio:
+		return
+	_active_biome_audio = key
+	if is_instance_valid(_ambience_player):
+		_ambience_player.stream = _build_loop_pad(key + "_amb", true)
+		_ambience_player.play()
+	if is_instance_valid(_music_player):
+		_music_player.stream = _build_loop_pad(key + "_mus", false)
+		_music_player.play()
+
+func _build_loop_pad(token: String, is_ambience: bool) -> AudioStreamWAV:
+	if _sfx_cache.has(token):
+		return _sfx_cache[token]
+	var dur := 3.0
+	var count := int(SAMPLE_RATE * dur)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var base_freqs := {
+		"town": 146.83, "wilds": 164.81, "sluice": 110.0, "rootspan": 130.81,
+		"works": 98.0, "vault": 123.47, "veraya": 185.0, "gallery": 196.0,
+		"depths": 82.41, "gate": 103.83,
+	}
+	var root_hz: float = float(base_freqs.get(token.split("_")[0], 146.83))
+	for i in range(count):
+		var t := float(i) / float(SAMPLE_RATE)
+		var sample := 0.0
+		if is_ambience:
+			sample = 0.08 * sin(TAU * (root_hz * 0.5) * t) + (randf() * 2.0 - 1.0) * 0.03 * (0.6 + 0.4 * sin(TAU * t / dur))
+		else:
+			sample = 0.09 * (sin(TAU * root_hz * t) + 0.5 * sin(TAU * (root_hz * 1.5) * t)) * (0.65 + 0.35 * sin(TAU * 2.0 * t / dur))
+		var pcm := clampi(int(sample * 32767.0), -32768, 32767)
+		data[i * 2] = pcm & 0xFF
+		data[i * 2 + 1] = (pcm >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = count
+	wav.data = data
+	_sfx_cache[token] = wav
+	return wav
 
 func hit_stop(duration: float = 0.045, slow: float = 0.05) -> void:
 	if OS.has_feature("headless") or DisplayServer.get_name() == "headless":
@@ -83,6 +184,10 @@ func _get_or_build_sfx(kind: String) -> AudioStreamWAV:
 		"overheat": [0.22, 420.0, 140.0, "noise",  0.26],
 		"rewind":   [0.28, 720.0, 260.0, "sine",   0.25],
 		"dodge":    [0.10, 320.0, 160.0, "noise",  0.20],
+		"step_stone": [0.05, 160.0, 95.0, "noise", 0.14],
+		"step_grass": [0.05, 290.0, 170.0, "noise", 0.12],
+		"step_metal": [0.06, 460.0, 220.0, "square", 0.13],
+		"step_water": [0.08, 340.0, 520.0, "noise", 0.16],
 	}
 	var spec: Array = specs.get(kind, [0.08, 320.0, 220.0, "sine", 0.20])
 	var dur: float = spec[0]

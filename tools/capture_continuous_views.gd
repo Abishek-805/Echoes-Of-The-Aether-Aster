@@ -42,6 +42,8 @@ func _run() -> void:
 		["p4_devourer_nest_b05", Vector2(16400, 926)],
 		["p4_final_approach", Vector2(17020, 282)],
 		["p4_broken_gate_b06", Vector2(17920, 282)],
+		["p4_outer_cache_m02", Vector2(2590, 158)],
+		["p4_hunters_blind_m03", Vector2(3740, 110)],
 	]:
 		world.player.position = shot_spec[1]
 		world.player.velocity = Vector2.ZERO
@@ -75,5 +77,17 @@ func _run() -> void:
 		var img2: Image = root.get_texture().get_image()
 		if img2 != null:
 			img2.save_png("res://art/previews/%s.png" % restored_spec[0])
+	# Capture production Metroidvania exploration map with partial fog intact
+	world.player.position = Vector2(9020, 542)
+	world.flags["SPILL_OPEN"] = true
+	world.flags["WARDEN_DOWN"] = true
+	world._toggle_map()
+	for _mf in range(4):
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var map_img: Image = root.get_texture().get_image()
+	if map_img != null:
+		map_img.save_png("res://art/previews/p4_map_preview.png")
+	world._toggle_map()
 	print("CAPTURE_DONE")
 	quit(0)

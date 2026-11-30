@@ -506,6 +506,11 @@ func _process(dt: float) -> void:
 			tint.color = Color(0.45, 0.52, 0.72).lerp(Color.WHITE, daylight)
 		backdrop.update_for_position(player.position.x, player.position.y, dt)
 		_update_discovery()
+		var gf := get_node_or_null("/root/GameFeel")
+		if gf != null:
+			gf.call("update_region_audio", current_region, player.position.y)
+		if player.rewind.playing and Engine.get_process_frames() % 2 == 0:
+			_burst(player.position, Color("aef9eb"), 3)
 		_update_wildlife(dt)
 		_update_beams(dt)
 		_update_projectiles(dt)
@@ -1215,6 +1220,21 @@ func _draw() -> void:
 			draw_rect(Rect2(p + Vector2(-r, -r), Vector2(r * 2.0, r * 2.0)), col, false, 3.0)
 		else:
 			draw_circle(p, r, col)
+	# Subtle region-appropriate atmospheric ecosystem particles around Aster's view
+	var motes_col := Color(0.70, 0.94, 0.84, 0.42)
+	if current_region in ["Survey Vault", "Reliquary Works"]:
+		motes_col = Color(0.88, 0.76, 0.48, 0.36)
+	elif current_region in ["Veraya Fold", "Folded Depths", "Warp-Broken Gate"]:
+		motes_col = Color(0.74, 0.56, 0.96, 0.38)
+	elif current_region == "Silent Gallery":
+		motes_col = Color(0.92, 0.96, 0.98, 0.44)
+	elif current_region == "Rootspan" and flags.get("GARDEN_RESTORED", false):
+		motes_col = Color(0.54, 0.98, 0.78, 0.55)
+	var base_phase := day_seconds * 0.35
+	for mi in range(8):
+		var mx := player.position.x - 240.0 + fmod(float(mi) * 73.0 + base_phase * 22.0, 480.0)
+		var my := player.position.y - 120.0 + fmod(float(mi) * 51.0 + sin(base_phase + float(mi)) * 24.0 + 200.0, 220.0)
+		draw_circle(Vector2(mx, my), 1.6, motes_col)
 
 func _build_ui() -> void:
 	hud = MetroidvaniaHUD.new()
@@ -1230,10 +1250,27 @@ func _build_ui() -> void:
 	add_child(layer)
 
 	_pause_panel = PanelContainer.new()
-	_pause_panel.position = Vector2(220, 120)
-	_pause_panel.size = Vector2(200, 120)
+	_pause_panel.position = Vector2(190, 72)
+	_pause_panel.size = Vector2(260, 200)
 	_pause_panel.hide()
 	var box := VBoxContainer.new()
+	var gf_bus := get_node_or_null("/root/GameFeel")
+	for bus_spec: Array in [["Music Volume", "Music"], ["Ambience Volume", "Ambience"], ["SFX Volume", "SFX"]]:
+		var lbl := Label.new()
+		lbl.text = str(bus_spec[0])
+		lbl.add_theme_font_size_override("font_size", 10)
+		box.add_child(lbl)
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = float(gf_bus.call("get_bus_linear", bus_spec[1])) if gf_bus != null else 0.8
+		var bus_key: String = str(bus_spec[1])
+		slider.value_changed.connect(func(val: float) -> void:
+			var gf2 := get_node_or_null("/root/GameFeel")
+			if gf2 != null:
+				gf2.call("set_bus_linear", bus_key, val))
+		box.add_child(slider)
 	for label_txt: String in ["Resume", "Title Screen"]:
 		var btn := Button.new()
 		btn.text = label_txt
@@ -1327,6 +1364,11 @@ func _toggle_pause() -> void:
 	var paused := not _pause_panel.visible
 	_pause_panel.visible = paused
 	get_tree().paused = paused
+	if paused:
+		for child in _pause_panel.get_child(0).get_children():
+			if child is Button:
+				(child as Control).grab_focus()
+				break
 
 func _toggle_map() -> void:
 	if _map_view.visible:
@@ -1337,8 +1379,9 @@ func _toggle_map() -> void:
 		all_lm.merge(RegionsExt.EXTRA_LANDMARKS)
 		all_lm.merge(AncientBuilder.BATCH3_LANDMARKS)
 		all_lm.merge(FinaleBuilder.BATCH4_LANDMARKS)
-		_map_view.configure_map(explored_cells, all_lm, BENCHES, discovered, player.position, checkpoint)
+		_map_view.configure_map(explored_cells, all_lm, BENCHES, discovered, player.position, checkpoint, v4_atlas, flags)
 		_map_view.show()
+		_map_view.grab_focus()
 		get_tree().paused = true
 
 func _save_progress() -> void:

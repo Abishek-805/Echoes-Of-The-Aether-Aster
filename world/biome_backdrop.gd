@@ -12,14 +12,12 @@ var _biome_tint := Color.WHITE
 
 func _ready() -> void:
 	z_index = -50
-	_sky_layer = _add_layer("res://art/backgrounds/sky.png", Vector2(0.02, 0.0), Vector2(320, 0), 4, Vector2(0, -160), Color(0.85, 0.92, 1.0))
-	_far_layer = _add_layer("res://art/backgrounds/far-mountains.png", Vector2(0.08, 0.02), Vector2(160, 0), 6, Vector2(0, -100), Color(0.75, 0.85, 0.95))
-	_mid_layer = _add_layer("res://art/backgrounds/mountains.png", Vector2(0.18, 0.05), Vector2(320, 0), 4, Vector2(0, -70), Color(0.72, 0.82, 0.90))
-	_tree_layer = _add_layer("res://art/backgrounds/trees.png", Vector2(0.32, 0.08), Vector2(240, 0), 5, Vector2(0, -30), Color(0.76, 0.86, 0.84))
-	_fore_layer = _add_layer("res://Concept art/Garden's Forest/frontleaves.png", Vector2(1.18, 1.05), Vector2(480, 0), 3, Vector2(0, 120), Color(0.65, 0.82, 0.72, 0.45))
-	_fore_layer.z_index = 30
+	_sky_layer = _add_layer("res://art/backgrounds/sky.png", Vector2(0.02, 0.0), Vector2(480, 0), 4, Vector2(0, -320), Color(0.85, 0.92, 1.0), Vector2(3.0, 3.6))
+	_far_layer = _add_layer("res://art/backgrounds/far-mountains.png", Vector2(0.08, 0.02), Vector2(160, 0), 6, Vector2(0, -100), Color(0.75, 0.85, 0.95), Vector2(2.0, 2.0))
+	_mid_layer = _add_layer("res://art/backgrounds/mountains.png", Vector2(0.18, 0.05), Vector2(320, 0), 4, Vector2(0, -70), Color(0.72, 0.82, 0.90), Vector2(2.0, 2.0))
+	_tree_layer = _add_layer("res://art/backgrounds/trees.png", Vector2(0.32, 0.08), Vector2(240, 0), 5, Vector2(0, -30), Color(0.76, 0.86, 0.84), Vector2(2.0, 2.0))
 
-func _add_layer(tex_path: String, scroll_scale: Vector2, repeat_size: Vector2, repeat_times: int, base_offset: Vector2, tint_color: Color) -> Parallax2D:
+func _add_layer(tex_path: String, scroll_scale: Vector2, repeat_size: Vector2, repeat_times: int, base_offset: Vector2, tint_color: Color, layer_scale: Vector2 = Vector2(2.0, 2.0)) -> Parallax2D:
 	var layer := Parallax2D.new()
 	layer.scroll_scale = scroll_scale
 	layer.repeat_size = repeat_size
@@ -30,18 +28,39 @@ func _add_layer(tex_path: String, scroll_scale: Vector2, repeat_size: Vector2, r
 		sprite.texture = load(tex_path)
 		sprite.centered = false
 		sprite.position = base_offset
-		sprite.scale = Vector2(2.0, 2.0)
+		sprite.scale = layer_scale
 		sprite.modulate = tint_color
 		layer.add_child(sprite)
 	return layer
 
 func update_for_position(world_x: float, world_y: float, dt: float) -> void:
 	var target := Color(0.95, 0.98, 1.0)
-	if world_y > 420.0:
-		# Subterranean Sluice / Ruins / Archive
-		target = Color(0.55, 0.72, 0.82)
-	elif world_x > 6400.0:
-		# Rootspan / Forgotten Garden / Foundry
+	if world_y > 600.0:
+		# Folded Depths / Lower Maintenance Galleries
+		target = Color(0.48, 0.44, 0.72)
+	elif world_y > 420.0:
+		# Subterranean Sluice / Reservoir / Overflow
+		target = Color(0.54, 0.72, 0.84)
+	elif world_x >= 17560.0:
+		# Warp-Broken Gate monumental dusk violet
+		target = Color(0.76, 0.62, 0.88)
+	elif world_x >= 15040.0:
+		# Rewind Sanctuary / Final Approach chrono-teal twilight
+		target = Color(0.68, 0.86, 0.92)
+	elif world_x >= 13440.0:
+		# Silent Gallery / Echo Reservoir pale mist
+		target = Color(0.84, 0.90, 0.96)
+	elif world_x >= 12700.0:
+		# Veraya Fold foreign alien observatory indigo
+		target = Color(0.58, 0.68, 0.94)
+	elif world_x >= 11200.0:
+		# Survey Vault / Warped Verge amber archive twilight
+		target = Color(0.86, 0.78, 0.68)
+	elif world_x >= 10520.0:
+		# Reliquary Works warm brass furnace
+		target = Color(0.90, 0.78, 0.64)
+	elif world_x >= 6400.0:
+		# Rootspan canopy & garden moss
 		target = Color(0.70, 0.92, 0.82)
 	elif world_x > 3200.0:
 		# Hunter's Reach / Survey Camp

@@ -26,6 +26,7 @@ static func build_extended_terrain(solid_tiles: TileMapLayer, oneway_tiles: Tile
 	# Upper Canopy Loop above Outer Wilds -> Skyhunt Tower (y = -80, x = 2360..4000)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3840, 32), 144, 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3984, -32), 160, 0)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3872, -56), 112, 0)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(2960, -80, 880, 32), 0)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(2448, -48), 448, 0)
 	pogo_crystals.append({"pos": Vector2(2900, -78), "flash": 0.0})

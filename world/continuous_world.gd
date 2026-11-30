@@ -87,15 +87,21 @@ const BENCHES := [
 	"CAM-SHELTER", "SLU-REST", "ROT-CANOPY", "ROT-GARDEN", "REL-WORK",
 	"SUR-VAULT", "SIL-GALLERY", "REW-SANCTUM", "GAT-APPROACH",
 ]
+const V4_CHECKPOINTS := [
+	"OUT-TRAIL", "CAM-SHELTER", "SLU-ENTRY", "ROT-BRIDGE", "REL-WORK",
+	"SUR-STEPS", "WAR-LAND", "VER-ATRIUM", "RES-DECK", "REW-VEST",
+	"FOL-LAND", "FIN-WALK", "FIN-REST", "GAT-REFUGE",
+]
 ## Ordered P01 hydraulic circuit: Root Arch (west feeder) -> Bell Feeder (east feeder) -> Split Stone (center).
 const SLUICE_PLINTHS := [Vector2(5980, 414), Vector2(6480, 414), Vector2(6220, 542)]
 
 ## Survey Camp P02 map reconstruction: plot Bell & Split Rock sightlines before committing board (CAM-SURVEY).
 const CAM_SIGHTINGS := [
 	{"id": "SIGHT_BELL", "pos": Vector2(5040, 282), "label": "Plot Bell Sightline (west overlook)"},
-	{"id": "SIGHT_ROCK", "pos": Vector2(5380, 282), "label": "Plot Split Rock & Inspect Lost Pack (M04)"},
+	{"id": "SIGHT_ROCK", "pos": Vector2(5380, 282), "label": "Plot Split Rock Sightline (P02)"},
 ]
 const CAM_BOARD_POS := Vector2(5540, 282)
+const M04_LOST_PACK_POS := Vector2(5440, 282)
 
 ## Reliquary Works P03 power routing: Source -> Service Relay -> Receiver (leave Dead Archive Spur isolated).
 const WORKS_RELAY_NODES := [Vector2(10690, 176), Vector2(10745, 176), Vector2(10800, 176)]
@@ -159,7 +165,10 @@ var _brook_bridge: StaticBody2D
 var _maintenance_gate: StaticBody2D
 var _sluice_bridge: StaticBody2D
 var _warden_gate: StaticBody2D
+var _rootspan_crown_seal: StaticBody2D
 var _hyd: Dictionary = {}
+var _grass_sprites: Array[Sprite2D] = []
+var _env_clock: float = 0.0
 var _sluice_conductors: Array[bool] = [false, false, false]
 var _pause_panel: PanelContainer
 var _modal_panel: PanelContainer
@@ -273,6 +282,18 @@ func _build_world_geometry() -> void:
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, 32), 112, 0, true) # Tower roof exit to High Canopy SHD02 & PATH-020
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, -16), 112, 0, true) # <=48px step from y=32 to y=-32 canopy
+	# Survey Camp ruin terrace foundations (break up long flat dirt span)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4760, 256), 128, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5160, 256), 96, 0, true)
+	# PATH-020 High Canopy Overlook spanning Hunter's Split (4160) -> Rootspan Crown Fork (8940)
+	for cx in range(4240, 8880, 256):
+		TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(float(cx), -32), 192, 0, false)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 32), 144, 0, false)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 88), 144, 0, false)
+	# Warden Seal below ROT-FORK (prevents bypass to lower Rootspan until B01 Warden defeated)
+	_rootspan_crown_seal = _make_gate(Rect2(8840, 176, 280, 18), Color("67d18c"))
 	# Warp surface fracture cliff at x=3184 (closed after ECHO_WARP prevents town return)
 	_warp_fracture_wall = _make_gate(Rect2(3184, -480, 32, 784), Color("362848"))
 
@@ -313,7 +334,7 @@ func _make_gate(rect: Rect2, color: Color) -> StaticBody2D:
 	return body
 
 func _build_props_and_crystals() -> void:
-	var prop_base := "res://Concept art/GandalfHardcore FREE Platformer Assets/"
+	var prop_base := "res://art/packs/platformer/"
 	var prop_specs := [
 		["Large Pine Tree.png", 3320.0, 216.0],
 		["Small Tent.png", 3420.0, 272.0],
@@ -331,16 +352,35 @@ func _build_props_and_crystals() -> void:
 			spr.z_index = -3
 			add_child(spr)
 
-	# Campfire at Survey Camp shelter + foreground grass across Hunter's Reach & Survey Camp
+	# Animated Campfire at Survey Camp shelter + foreground grass across Hunter's Reach & Survey Camp
 	var fire_path := prop_base + "Animated Sprites/Campfire sheet.png"
 	if ResourceLoader.exists(fire_path):
-		var fire := Sprite2D.new()
-		fire.texture = load(fire_path)
-		fire.region_enabled = true
-		fire.region_rect = Rect2(0, 0, 32, 32)
-		fire.position = Vector2(4870.0, 288.0)
-		fire.z_index = -2
-		add_child(fire)
+		var ftex: Texture2D = load(fire_path)
+		var fspr := AnimatedSprite2D.new()
+		var fsf := SpriteFrames.new()
+		fsf.add_animation("burn")
+		fsf.set_animation_speed("burn", 8.0)
+		for fidx in range(4):
+			var fat := AtlasTexture.new()
+			fat.atlas = ftex
+			fat.region = Rect2(fidx * 32, 0, 32, 32)
+			fsf.add_frame("burn", fat)
+		fspr.sprite_frames = fsf
+		fspr.position = Vector2(4870.0, 288.0)
+		fspr.z_index = -2
+		fspr.play("burn")
+		add_child(fspr)
+	var decor_path := prop_base + "Decor.png"
+	if ResourceLoader.exists(decor_path):
+		var dtex: Texture2D = load(decor_path)
+		for dx_pos: Vector2 in [Vector2(4785, 288), Vector2(5165, 240)]:
+			var ds := Sprite2D.new()
+			ds.texture = dtex
+			ds.region_enabled = true
+			ds.region_rect = Rect2(0, 0, 48, 48)
+			ds.position = dx_pos
+			ds.z_index = -2
+			add_child(ds)
 	var grass_path := prop_base + "Tall Grass.png"
 	if ResourceLoader.exists(grass_path):
 		var gtex: Texture2D = load(grass_path)
@@ -355,18 +395,19 @@ func _build_props_and_crystals() -> void:
 			gs.position = Vector2(float(gspec[0]), float(gspec[1]))
 			gs.z_index = 2
 			add_child(gs)
+			_grass_sprites.append(gs)
 
-	# Ambient wildlife birds that scatter when Aster approaches
-	var bird_tex_path := prop_base + "birds1.png"
-	var bird_tex: Texture2D = load(bird_tex_path) if ResourceLoader.exists(bird_tex_path) else null
+	# Ambient wildlife birds (2-frame flapping flutter when scared, gently return when player leaves)
+	var btex1: Texture2D = load(prop_base + "birds1.png") if ResourceLoader.exists(prop_base + "birds1.png") else null
+	var btex2: Texture2D = load(prop_base + "birds2.png") if ResourceLoader.exists(prop_base + "birds2.png") else null
 	for bx: float in [290.0, 560.0, 1340.0, 2180.0, 3280.0, 4940.0, 8560.0]:
 		var bspr := Sprite2D.new()
-		if bird_tex != null:
-			bspr.texture = bird_tex
+		if btex1 != null:
+			bspr.texture = btex1
 		bspr.position = Vector2(bx, 294.0)
 		bspr.z_index = 2
 		add_child(bspr)
-		wildlife_birds.append({"node": bspr, "home": Vector2(bx, 294.0), "scared": false, "vel": Vector2.ZERO})
+		wildlife_birds.append({"node": bspr, "home": Vector2(bx, 294.0), "scared": false, "vel": Vector2.ZERO, "t1": btex1, "t2": btex2})
 
 	# Destructible Aether Capacitor Crates (unique persistent IDs, no repeat farming)
 	var crate_xs := [860.0, 1620.0, 2760.0, 3460.0, 6240.0, 8820.0]
@@ -604,6 +645,8 @@ func _update_prompt() -> void:
 				break
 		if msg.is_empty() and player.position.distance_to(CAM_BOARD_POS) < 42.0:
 			msg = "[E] Align Survey Map Board"
+	if msg.is_empty() and not flags.get("M04_PACK_FOUND", false) and player.position.distance_to(M04_LOST_PACK_POS) < 38.0:
+		msg = "[E] Inspect Lost Survey Pack (M04)"
 	if msg.is_empty() and not flags.get("SPILL_OPEN", false) and player.position.distance_to(M05_SPILLWAY_POS) < 40.0:
 		msg = "[E] Operate High Spillway Valve (M05)" if flags.get("SLUICE_OPEN", false) else "Spillway Dry — Restore Sluice Flow First"
 	if msg.is_empty() and not flags.get("GARDEN_RESTORED", false) and player.position.distance_to(M06_GARDEN_VALVE_POS) < 40.0:
@@ -628,6 +671,11 @@ func _update_prompt() -> void:
 				break
 	if msg.is_empty():
 		msg = Batch34.prompt_for(self)
+	if msg.is_empty():
+		for cp_id: String in V4_CHECKPOINTS:
+			if not BENCHES.has(cp_id) and player.position.distance_to(_landmark_pos(cp_id)) < 44.0:
+				msg = "[E] Rest at Sanctuary Checkpoint"
+				break
 	if msg.is_empty() and flags.get("B06_DEFEATED", false) and not flags.get("END_COMPLETE", false):
 		for device: Dictionary in END_DEVICES:
 			if not flags.get(device.flag, false) and player.global_position.distance_to(device.at) < 23.0:
@@ -716,14 +764,21 @@ func _interact() -> void:
 					hud.show_zone("Conductor %d/3 pressurized" % (idx + 1))
 				_save_progress()
 				return
+	if not flags.get("M04_PACK_FOUND", false) and player.position.distance_to(M04_LOST_PACK_POS) < 38.0:
+		flags["M04_PACK_FOUND"] = true
+		flags["GOT_DAWN04"] = true
+		flags["GOT_MAP03"] = true
+		_sfx("pickup")
+		_burst(M04_LOST_PACK_POS, Color("cfa858"), 10)
+		Batch34.sync_side_stories(self)
+		_save_progress()
+		hud.show_zone("Recovered Lost Pack (M04) · DAWN04 & MAP03 Added")
+		return
 	# Survey Camp P02 geographical map reconstruction: sight Bell & Split Rock, then commit board
 	if not flags.get("MAP_ALIGNED", false):
 		for s: Dictionary in CAM_SIGHTINGS:
 			if not flags.get(s.id, false) and player.position.distance_to(s.pos) < 42.0:
 				flags[s.id] = true
-				if s.id == "SIGHT_ROCK":
-					flags["GOT_DAWN04"] = true
-					flags["GOT_MAP03"] = true
 				_sfx("pickup")
 				_burst(s.pos, Color("ffe0a0"), 8)
 				_save_progress()
@@ -845,6 +900,16 @@ func _interact() -> void:
 	if Batch34.try_interact(self):
 		Batch34.sync_side_stories(self)
 		return
+	for cp_id: String in V4_CHECKPOINTS:
+		if not BENCHES.has(cp_id) and player.position.distance_to(_landmark_pos(cp_id)) < 44.0:
+			checkpoint = cp_id
+			player.spawn = _landmark_pos(cp_id)
+			player.hp = player.max_hp
+			player.heal_charges = 3
+			_sfx("heal")
+			_save_progress()
+			hud.show_zone("Rested · Checkpoint Saved")
+			return
 
 func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
@@ -880,6 +945,7 @@ func _apply_world_gates() -> void:
 	_set_gate_open(_spillway_gate, flags.get("SLUICE_OPEN", false) and flags.get("SPILL_OPEN", false))
 	_set_gate_open(_sluice_bridge, not flags.get("SLUICE_OPEN", false))
 	_set_gate_open(_warden_gate, flags.get("B01_DEFEATED", false))
+	_set_gate_open(_rootspan_crown_seal, flags.get("B01_DEFEATED", false))
 	_set_gate_open(_underroot_gate, flags.get("GARDEN_RESTORED", false) and flags.get("B01_DEFEATED", false))
 	_set_gate_open(_works_door, flags.get("WORKS_POWER", false))
 	_set_gate_open(_loft_rail_gate, flags.get("LOFT_RELAY", false) and flags.get("B01_DEFEATED", false))
@@ -1076,6 +1142,11 @@ func _update_crystals(dt: float) -> void:
 		c["flash"] = maxf(0.0, c["flash"] - dt)
 
 func _update_wildlife(dt: float) -> void:
+	_env_clock += dt
+	for idx_g in range(_grass_sprites.size()):
+		var gs := _grass_sprites[idx_g]
+		if is_instance_valid(gs):
+			gs.rotation = sin(_env_clock * 2.1 + float(idx_g) * 0.7) * 0.045
 	for b: Dictionary in wildlife_birds:
 		var node: Sprite2D = b["node"]
 		if not is_instance_valid(node):
@@ -1091,8 +1162,17 @@ func _update_wildlife(dt: float) -> void:
 			node.position += b["vel"] * dt
 			b["vel"].y -= 15.0 * dt
 			node.modulate.a = maxf(0.0, node.modulate.a - dt * 0.45)
+			if b.get("t2") != null and b.get("t1") != null:
+				node.texture = b["t2"] if int(_env_clock * 8.0) % 2 == 0 else b["t1"]
 			if node.modulate.a <= 0.0:
 				node.hide()
+				if player.position.distance_to(b["home"]) > 280.0:
+					b["scared"] = false
+					node.position = b["home"]
+					node.modulate.a = 1.0
+					if b.get("t1") != null:
+						node.texture = b["t1"]
+					node.show()
 
 func _update_beams(dt: float) -> void:
 	for i in range(release_beams.size() - 1, -1, -1):
@@ -1153,11 +1233,17 @@ func _sfx(kind: String) -> void:
 		gf.call("play_sfx", kind)
 
 func _draw() -> void:
-	# Draw Sanctuary Benches
+	# Draw Sanctuary Benches & Canonical V4 Checkpoint Beacons
 	for id: String in BENCHES:
 		var p: Vector2 = _landmark_pos(id)
 		draw_rect(Rect2(p + Vector2(-14, 4), Vector2(28, 6)), Color("738f99"))
 		draw_rect(Rect2(p + Vector2(-10, -2), Vector2(20, 6)), Color("56cdc4") if checkpoint == id else Color("496670"))
+	for cp_id: String in V4_CHECKPOINTS:
+		if BENCHES.has(cp_id):
+			continue
+		var bp_pos: Vector2 = _landmark_pos(cp_id)
+		draw_rect(Rect2(bp_pos + Vector2(-6, -12), Vector2(12, 20)), Color("364a54"))
+		draw_circle(bp_pos + Vector2(0, -10), 4.0, Color("6ef2d6") if checkpoint == cp_id else Color("4a7480"))
 	# Draw 3 Physical Sluice Conductor Plinths
 	for idx in range(SLUICE_PLINTHS.size()):
 		var sp: Vector2 = SLUICE_PLINTHS[idx]
@@ -1416,7 +1502,7 @@ func _toggle_map() -> void:
 		all_lm.merge(RegionsExt.EXTRA_LANDMARKS)
 		all_lm.merge(AncientBuilder.BATCH3_LANDMARKS)
 		all_lm.merge(FinaleBuilder.BATCH4_LANDMARKS)
-		_map_view.configure_map(explored_cells, all_lm, BENCHES, discovered, player.position, checkpoint, v4_atlas, flags)
+		_map_view.configure_map(explored_cells, all_lm, _all_checkpoints(), discovered, player.position, checkpoint, v4_atlas, flags)
 		_map_view.show()
 		_map_view.grab_focus()
 		get_tree().paused = true
@@ -1450,8 +1536,15 @@ func _save_progress() -> void:
 		"released_echoes": player.released,
 	}, save_path, _valid_save)
 
+func _all_checkpoints() -> Array:
+	var ids: Array = BENCHES.duplicate()
+	for cp: String in V4_CHECKPOINTS:
+		if not ids.has(cp):
+			ids.append(cp)
+	return ids
+
 func _valid_save(data: Dictionary) -> bool:
-	return SaveValidator.validate(data, BENCHES)
+	return SaveValidator.validate(data, _all_checkpoints())
 
 func _weapon_snapshot() -> Dictionary:
 	var states: Dictionary = player.weapon_states.duplicate(true)

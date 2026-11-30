@@ -109,6 +109,7 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	# Lower Stabilizer FIN-C (y=464, 16896..17200) + descent shaft gap past 16880..17200 via oneway
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(16880, 464, 336, 96), 2, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16880, 400), 80, 0, true) # West ramp -> FIN-C
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(16848, 352), 80, 0, true) # PATH-096 west climb step
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(17088, 416), 80, 0, true) # East step 1 (464 -> 416)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(17136, 368), 80, 0, true) # East step 2 (416 -> 368)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(17168, 320), 80, 0, true) # East step 3 (368 -> 304)
@@ -123,6 +124,8 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	# 16. WARP-BROKEN GATE (17560..18400) — Containment Court, Shattered Gate & Refuge
 	# =========================================================================
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(17560, 304, 840, 896), 2, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(17680, 216), 80, 0, true) # Containment Court tactical perch W
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(17880, 216), 80, 0, true) # Containment Court tactical perch E
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(18272, 256), 128, 0, true) # Refuge Terrace GAT-REFUGE
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(18400, -480, 32, 1980), 2, true)
 	var guardian_exit_gate: StaticBody2D = world._make_gate(Rect2(18000, 160, 18, 144), Color("7a549e"))

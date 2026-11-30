@@ -145,7 +145,11 @@ func run_checks() -> void:
 	p.position = world.CAM_BOARD_POS
 	await physics_frame
 	world._interact()
-	check(world.flags.get("MAP_ALIGNED",false) and world.flags.get("GOT_MAP03",false), "P4-002: Plotting sightlines then committing board must grant MAP_ALIGNED and M04 MAP03")
+	check(world.flags.get("MAP_ALIGNED",false) and not world.flags.get("GOT_MAP03",false), "P4-002: Plotting sightlines then committing board must grant MAP_ALIGNED without leaking optional M04 MAP03")
+	p.position = world.M04_LOST_PACK_POS
+	await physics_frame
+	world._interact()
+	check(world.flags.get("M04_PACK_FOUND",false) and world.flags.get("GOT_MAP03",false), "P4-002: Inspecting Lost Survey Pack (M04) must grant M04_PACK_FOUND and GOT_MAP03")
 
 	# P4-002b: Survey Vault plates require Receiver -> Archive -> Anchor order and reset on wrong order
 	world._vault_plate_step = 0

@@ -112,7 +112,9 @@ static func fight_boss(tree: SceneTree, world: Node2D, bid: String, max_frames: 
 			break
 		if world.player.hp < 55.0 and world.player.heal_charges > 0:
 			await press(tree, "heal")
-		var jump_needed := false
+		if not is_instance_valid(boss) or world.flags.get(bid + "_DEFEATED", false):
+			break
+		var jump_needed: bool = str(boss.get("state")) == "charge" and absf(boss.global_position.x - world.player.global_position.x) < 105.0
 		for hz: Dictionary in world.hazards:
 			if hz.get("kind") == "wave" and absf(hz.pos.x - world.player.position.x) < 75.0:
 				jump_needed = true
@@ -121,7 +123,15 @@ static func fight_boss(tree: SceneTree, world: Node2D, bid: String, max_frames: 
 			for _j in range(10):
 				await tree.physics_frame
 			Input.action_release("jump")
-		if is_instance_valid(boss) and boss.state == "recover":
+		if not is_instance_valid(boss) or world.flags.get(bid + "_DEFEATED", false):
+			break
+		if boss.arena_bounds.has_area() and not boss.arena_bounds.has_point(world.player.global_position):
+			var center_x: float = boss.arena_bounds.get_center().x
+			var back_act := "right" if world.player.global_position.x < center_x else "left"
+			Input.action_release("left" if back_act == "right" else "right")
+			Input.action_press(back_act)
+			Input.action_release("fire")
+		elif str(boss.get("state")) == "recover":
 			var desired_x: float = boss.position.x - 44.0
 			var dx: float = world.player.position.x - desired_x
 			if absf(dx) > 12.0:
@@ -138,6 +148,8 @@ static func fight_boss(tree: SceneTree, world: Node2D, bid: String, max_frames: 
 			Input.action_press(aim_act)
 			if world.player.blade_timer <= 0.0 and signf(boss.position.x - world.player.position.x) == world.player.facing:
 				await press(tree, "melee")
+			if not is_instance_valid(boss) or world.flags.get(bid + "_DEFEATED", false):
+				break
 			if world.player.energy >= 8.0 and not world.player.overheated:
 				Input.action_press("fire")
 			else:
@@ -147,8 +159,8 @@ static func fight_boss(tree: SceneTree, world: Node2D, bid: String, max_frames: 
 			Input.action_release("aim_right")
 			Input.action_release("aim_left")
 			var evade_dir := 0.0
-			var min_ax: float = boss.arena_bounds.position.x + 24.0 if boss.arena_bounds.has_area() else boss.position.x - 110.0
-			var max_ax: float = boss.arena_bounds.end.x - 24.0 if boss.arena_bounds.has_area() else boss.position.x + 110.0
+			var min_ax: float = boss.arena_bounds.position.x + 36.0 if boss.arena_bounds.has_area() else boss.position.x - 110.0
+			var max_ax: float = boss.arena_bounds.end.x - 36.0 if boss.arena_bounds.has_area() else boss.position.x + 110.0
 			for hz: Dictionary in world.hazards:
 				if hz.get("kind") != "wave" and absf(hz.pos.x - world.player.position.x) < 42.0:
 					if world.player.position.x < boss.position.x - 16.0 and world.player.position.x > min_ax:

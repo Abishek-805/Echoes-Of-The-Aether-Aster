@@ -198,6 +198,8 @@ func run_checks() -> void:
 	await climb(304.0, [14980.0, 15000.0, 14980.0, 15000.0, 15020.0])
 	if not await walk_to(15065, 24.0, 286.0): return finish()
 	await press("interact") # P07 West
+	if not await walk_to(15080, 24.0, 286.0): return finish()
+	await press("interact") # Rest at canonical REW-VEST checkpoint before Keeper court
 	await climb(208.0, [15100.0, 15135.0])
 	if not await walk_to(15135, 24.0, 190.0): return finish()
 	await press("interact") # P07 East
@@ -282,7 +284,17 @@ func run_checks() -> void:
 	if not await _reload_and_verify("AFTER_ENDING", "GAT-APPROACH", ["END_COMPLETE"]): return finish()
 	for sf: String in ALL_STORY_FLAGS:
 		check(world.flags.get(sf, false), "Full campaign must complete all 15 stories, missing: " + sf)
-	for opt_flag: String in ["TITAN_DOWN", "B02_DEFEATED", "DEVOURER_DOWN", "B05_DEFEATED", "OWN_WPN01", "OWN_WPN02", "OWN_WPN03", "BP01", "BP02", "BP03", "BP04", "BP06"]:
+	for opt_flag: String in [
+		"TITAN_DOWN", "B02_DEFEATED", "DEVOURER_DOWN", "B05_DEFEATED",
+		"OWN_WPN01", "OWN_WPN02", "OWN_WPN03",
+		"BP01", "BP02", "BP03", "BP04", "BP05", "BP06",
+		"GOT_HP01", "GOT_HP02", "GOT_HP03", "GOT_HP04",
+		"GOT_SHD01", "GOT_SHD02",
+		"GOT_MAP01", "GOT_MAP02", "GOT_MAP03", "GOT_MAP04", "GOT_MAP05", "GOT_MAP06",
+		"M02_CACHE_OPEN", "M03_BLIND_FOUND", "M04_PACK_FOUND", "SPILL_OPEN", "GARDEN_RESTORED",
+		"TITAN_MARKED", "LOFT_RELAY", "SHELF_OPEN", "LOOP_MARKED", "M11_DONE",
+		"KEEPER_PROMISE_SOLVED", "OVERFLOW_ISOLATED", "NEST_LATCH", "REWIND_RETURN", "M15_DONE",
+	]:
 		check(not world.flags.get(opt_flag, false), "Minimal mandatory campaign must remain free of optional flag: " + opt_flag)
 	milestones.append("END_COMPLETE")
 	finish()

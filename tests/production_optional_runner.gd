@@ -198,6 +198,19 @@ func run_checks() -> void:
 	await _fire_active_weapon("second", "WPN01")
 	milestones.append("WPN01_FIRED")
 
+	# Ascend through tower roof steps into High Canopy Loop -> SHD02 (3100, -104)
+	await climb(32.0, [4050.0])
+	await climb(-32.0, [4050.0, 4050.0])
+	await walk_to(3988)
+	if not await jump_onto_left(3988.0, 3940.0, -68.0): return finish()
+	if not await jump_onto_left(3880.0, 3810.0, -90.0): return finish()
+	if not await walk_to(3100, 28.0, -98.0): return finish()
+	await press("interact")
+	if not check(world.flags.get("GOT_SHD02", false) and world.player.max_hp >= 140.0, "High Canopy Loop must collect SHD02 (+20 Max HP)"): return finish()
+	milestones.append("SHD02")
+	await walk_to(3820)
+	if not await walk_to(4040): return finish()
+
 	phase = "Survey Camp records & Hunter's Return & Sluice loose archives"
 	if not await walk_to(4040): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 200.0), "Failed exit drop down Skyhunt Tower"): return finish()
@@ -212,8 +225,10 @@ func run_checks() -> void:
 	await walk_to(5040, 24.0, 282.0)
 	await press("interact") # P02 Bell
 	await walk_to(5380, 24.0, 282.0)
-	await press("interact") # P02 Split Rock & M04 DAWN04 + MAP03
-	if not check(world.flags.get("GOT_DAWN04", false) and world.flags.get("GOT_MAP03", false), "Split Rock must grant DAWN04 & MAP03"): return finish()
+	await press("interact") # P02 Split Rock sightline
+	await walk_to(5440, 24.0, 282.0)
+	await press("interact") # M04 Lost Pack -> DAWN04 + MAP03
+	if not check(world.flags.get("GOT_DAWN04", false) and world.flags.get("GOT_MAP03", false), "M04 Lost Pack must grant DAWN04 & MAP03"): return finish()
 	if not check(world.flags.get("SIDE_HUNTERS_RETURN_DONE", false), "SIDE_HUNTERS_RETURN_DONE must auto-complete when DAWN02+DAWN04 collected"): return finish()
 	milestones.append("SIDE_HUNTERS_RETURN_DONE")
 	await walk_to(5540, 24.0, 282.0)

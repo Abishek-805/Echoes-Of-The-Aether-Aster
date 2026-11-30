@@ -59,9 +59,10 @@ func _physics_process(dt: float) -> void:
 					_enter_recovery()
 		"charge":
 			velocity.x = committed * 350.0
-			if not _charge_hit and is_instance_valid(target) and global_position.distance_to(target.global_position) < 42.0:
+			if not _charge_hit and is_instance_valid(target) and absf(global_position.x - target.global_position.x) < 20.0 and absf(global_position.y - target.global_position.y) < 24.0:
 				_charge_hit = true
-				target.damage(18.0)
+				if target.has_method("damage"):
+					target.damage(12.0)
 			if is_on_wall() and timer < 0.25:
 				_enter_recovery()
 			elif timer <= 0.0:

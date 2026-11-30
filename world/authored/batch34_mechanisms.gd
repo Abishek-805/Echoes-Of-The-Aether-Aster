@@ -188,7 +188,7 @@ static func prompt_for(world: Node2D) -> String:
 	if not flags.get("VAULT_MAP", false) and at.distance_to(SUR_MAP_POS) < 42.0:
 		return "[E] Inspect Cartographic Vault Map" if flags.get("ARCHIVE_ALIGNED", false) else "Vault Sealed — Align Survey Display (P04)"
 	if not flags.get("TOPOLOGY_ALIGNED", false):
-		var labels := ["Test Split Anchor Door", "Enter Continuous Diamond Anchor (P05)", "Test Ring Anchor Door"]
+		var labels := ["Inspect Split Crest Anchor", "Inspect Continuous Diamond Anchor", "Inspect Ring Crest Anchor"]
 		for idx in range(WAR_P05_NODES.size()):
 			if at.distance_to(WAR_P05_NODES[idx]) < 36.0:
 				return "[E] " + labels[idx]
@@ -216,9 +216,9 @@ static func prompt_for(world: Node2D) -> String:
 		if at.distance_to(RES_P06_RELEASE_POS) < 34.0:
 			return "[E] Toggle Safe Release (%s)" % ("ON" if flags.get("P06_RELEASE", false) else "OFF")
 		if at.distance_to(RES_P06_STORAGE_POS) < 34.0:
-			return "[E] Toggle Full Storage (%s · Must Be OFF)" % ("ON" if flags.get("P06_STORAGE_ON", false) else "OFF")
+			return "[E] Toggle Full Storage Sluice (%s)" % ("ON" if flags.get("P06_STORAGE_ON", false) else "OFF")
 		if at.distance_to(RES_P06_COMMIT_POS) < 38.0:
-			return "[E] Stabilize Release Manifold (P06)"
+			return "[E] Engage Manifold Lock (P06)"
 	if not flags.get("OVERFLOW_ISOLATED", false) and at.distance_to(M13_OVERFLOW_POS) < 42.0:
 		return "[E] Isolate Overflow Valve (M13)" if flags.get("RESERVOIR_STABLE", false) else "Overflow Pressurized — Stabilize Reservoir First"
 	if at.distance_to(PATH078_RES_POS) < 40.0 and flags.get("RESERVOIR_STABLE", false) and flags.get("OVERFLOW_ISOLATED", false):
@@ -234,11 +234,11 @@ static func prompt_for(world: Node2D) -> String:
 		return "[E] Synchronize Sanctuary Relic Infrastructure (P08)"
 	if flags.get("REWIND_ACQUIRED", false) and not flags.get("REWIND_TRAINED", false):
 		if at.distance_to(P09_RECHARGE_POS) < 36.0:
-			return "[E] Recharge EE & Reset Training Lane"
+			return "[E] Stabilize Echo Pad & Reset Corridor"
 		if at.distance_to(P09_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("P09", {}).get("switch_on", false)):
-			return "[E] Activate Switch & Close Shutter (then Press [F] Rewind!)"
+			return "[E] Throw Containment Switch (Seals Shutter)"
 		if at.distance_to(P09_WEST_RESET_POS) < 36.0:
-			return "[E] Reset Training Shutter & Refill EE"
+			return "[E] Open Shutter & Recharge"
 	if at.distance_to(PATH086_FOL_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("SHELF_OPEN", false) and flags.get("ARCHIVE_RETURN", false):
 		return "[E] Call East Archive Lift to High Viaduct (PATH-086)"
 	if at.distance_to(PATH088_FOL_POS) < 40.0 and flags.get("REWIND_TRAINED", false) and flags.get("REWIND_RETURN", false):
@@ -247,22 +247,22 @@ static func prompt_for(world: Node2D) -> String:
 		return "[E] Cross Service Fold to Folded Depths (PATH-088)"
 	if not flags.get("REWIND_RETURN", false):
 		if at.distance_to(M16_PAD_POS) < 36.0:
-			return "[E] Prepare M16 Shutter Trial (Refill EE & Ready Rewind)"
+			return "[E] Prime Gallery Echo Pad"
 		if at.distance_to(M16_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M16", {}).get("switch_on", false)):
-			return "[E] Activate M16 Gallery Latch (then Rewind [F] West)"
+			return "[E] Engage M16 Gallery Latch (Seals West Alcove)"
 		if at.distance_to(M16_RESET_POS) < 36.0:
-			return "[E] Reset M16 Shutter & Refill EE"
+			return "[E] Unlatch M16 Shutter & Refill EE"
 	if not flags.get("FOLDS_ALIGNED", false):
 		if at.distance_to(P10_RESET_BAIT_POS) < 32.0:
-			return "[E] Test Unmatched Fracture Pair"
+			return "[E] Probe Unmatched Anchor Pair"
 		for idx in range(P10_NODES.size()):
 			if at.distance_to(P10_NODES[idx]) < 36.0 and idx >= world._p10_step:
-				return "[E] Align Anchor Pair %s (%d/3)" % [["A Diamond", "B Split", "C Ring"][idx], world._p10_step + 1]
+				return "[E] Attune Anchor Crest (%d/3)" % (world._p10_step + 1)
 	if not flags.get("NEST_LATCH", false):
 		if at.distance_to(M14_PAD_POS) < 36.0:
-			return "[E] Prepare M14 Nest Trial (Refill EE & Ready Rewind)"
+			return "[E] Prime Nest Echo Pad"
 		if at.distance_to(M14_SWITCH_POS) < 36.0 and not bool(world.rewind_trials.get("M14", {}).get("switch_on", false)):
-			return "[E] Trigger Devourer Nest Latch (then Rewind [F] West)"
+			return "[E] Engage M14 Nest Latch (Seals Nest Shutter)"
 	if not flags.get("ANCHORS_STABLE", false):
 		if at.distance_to(P11_STAB_A_POS) < 38.0 and not flags.get("STAB_A", false):
 			return "[E] Stabilize Western Anchor (P11-A)"

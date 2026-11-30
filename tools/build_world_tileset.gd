@@ -31,9 +31,9 @@ func _save_set(out_path: String, mode: String) -> Error:
 	])
 
 	var sources := [
-		[0, "res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/Tiles.png"],
-		[1, "res://Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles1.png"],
-		[2, "res://Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles2.png"],
+		[0, "res://art/packs/high_forest/Tiles.png"],
+		[1, "res://art/packs/platformer/Floor Tiles1.png"],
+		[2, "res://art/packs/platformer/Floor Tiles2.png"],
 	]
 	for spec: Array in sources:
 		var sid: int = spec[0]

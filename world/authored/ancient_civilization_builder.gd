@@ -173,19 +173,55 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	# Echo Reservoir distinct hydraulic tanks, conduits & flow-reactive stabilization
 	var res_wet: Array[Node2D] = []
 	var res_alarm := _rect(root, Vector2(14600, 480), Vector2(180, 8), Color("d95b5b"), -2)
-	var water_sheet := "res://Concept art/GandalfHardcore FREE Platformer Assets/Animated Sprites/GandalfHardcore Water Tiles sheet.png"
+	var water_sheet := "res://art/packs/platformer/Animated Sprites/GandalfHardcore Water Tiles sheet.png"
 	if ResourceLoader.exists(water_sheet):
 		var wtex: Texture2D = load(water_sheet)
 		for wx in range(14540, 14960, 32):
-			var ws := Sprite2D.new()
-			ws.texture = wtex
-			ws.region_enabled = true
-			ws.region_rect = Rect2(0, 0, 32, 16)
-			ws.position = Vector2(float(wx), 556.0)
-			ws.z_index = -2
-			ws.visible = false
-			root.add_child(ws)
-			res_wet.append(ws)
+			var anim := AnimatedSprite2D.new()
+			var sf := SpriteFrames.new()
+			sf.add_animation("flow")
+			sf.set_animation_speed("flow", 5.5)
+			for c in range(4):
+				var at := AtlasTexture.new()
+				at.atlas = wtex
+				at.region = Rect2(c * 32, 0, 32, 16)
+				sf.add_frame("flow", at)
+			anim.sprite_frames = sf
+			anim.position = Vector2(float(wx), 556.0)
+			anim.z_index = -2
+			anim.visible = false
+			anim.play("flow")
+			root.add_child(anim)
+			res_wet.append(anim)
+	# Animated Spatial Fold portals (GandalfHardcore Portal sheet 64x64 x 10 frames)
+	var portal_path := "res://art/packs/platformer/Animated Sprites/GandalfHardcore Portal sheet.png"
+	if ResourceLoader.exists(portal_path):
+		var ptex: Texture2D = load(portal_path)
+		var psf := SpriteFrames.new()
+		psf.add_animation("spin")
+		psf.set_animation_speed("spin", 10.0)
+		for pf in range(10):
+			var pat := AtlasTexture.new()
+			pat.atlas = ptex
+			pat.region = Rect2(pf * 64, 0, 64, 64)
+			psf.add_frame("spin", pat)
+		for pspec: Array in [
+			[Vector2(12640, 240), Color("b46dd4")],
+			[Vector2(12780, 240), Color("b46dd4")],
+			[Vector2(12540, 114), Color("70d8c8")],
+			[Vector2(13000, 240), Color("70d8c8")],
+			[Vector2(13340, 144), Color("f0e8ff")],
+			[Vector2(13500, 268), Color("f0e8ff")],
+			[Vector2(12780, 400), Color("c47aff")],
+		]:
+			var pspr := AnimatedSprite2D.new()
+			pspr.sprite_frames = psf
+			pspr.position = pspec[0]
+			pspr.scale = Vector2(0.75, 0.75)
+			pspr.modulate = pspec[1]
+			pspr.z_index = -1
+			pspr.play("spin")
+			root.add_child(pspr)
 	res_wet.append(_rect(root, Vector2(14600, 504), Vector2(260, 6), Color("56cdc4"), -2))
 	res_wet[res_wet.size() - 1].visible = false
 

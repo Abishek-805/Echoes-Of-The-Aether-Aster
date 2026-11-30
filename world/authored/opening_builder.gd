@@ -44,11 +44,13 @@ static func build(world: Node2D) -> Dictionary:
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2112, 304, 288, 144), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2464, 272, 192, 176), 0, false)
 	TilePainter.paint_solid_rect(visual_tiles, Rect2(2736, 304, 464, 144), 0, false)
-	# Outer Wilds Cache Terrace (OUT-CACHE, y=176) & West Shard Perch (SHD01, y=192)
+	# Outer Wilds Cache Terrace (OUT-CACHE, y=176), West Shard Perch (SHD01, y=192), & West Return Drop Ledge (PATH-010)
 	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2400, 192), 80, 0, true)
+	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2288, 240), 96, 0, true)
 	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2480, 224), 64, 0, true)
 	TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(2528, 176), 144, 0, true)
 	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2400, 192), 80, 0, true)
+	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2288, 240), 96, 0, true)
 	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2480, 224), 64, 0, true)
 	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(2528, 176), 144, 0, true)
 
@@ -63,7 +65,7 @@ static func build(world: Node2D) -> Dictionary:
 	}
 
 static func _decorate_bridge(bridge: StaticBody2D) -> void:
-	var tex_path := "res://Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles2.png"
+	var tex_path := "res://art/packs/platformer/Floor Tiles2.png"
 	if ResourceLoader.exists(tex_path):
 		var tex: Texture2D = load(tex_path)
 		for i in range(20):
@@ -75,8 +77,8 @@ static func _decorate_bridge(bridge: StaticBody2D) -> void:
 			bridge.add_child(seg)
 
 static func _add_opening_visuals(parent: Node2D) -> void:
-	var gh := "res://Concept art/GandalfHardcore FREE Platformer Assets/"
-	var lf := "res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/"
+	var gh := "res://art/packs/platformer/"
+	var lf := "res://art/packs/high_forest/"
 
 	# Guild Town architecture (Release Square statue, backed Guild Hall, backed Artificer House & Forge)
 	_sprite(parent, gh + "Angel Statue.png", Vector2(120, 272), -3)
@@ -87,29 +89,25 @@ static func _add_opening_visuals(parent: Node2D) -> void:
 	_sprite_region(parent, gh + "Furnace and Sawmill.png", Rect2(10, 6, 44, 58), Vector2(885, 275), -2)
 	_sprite_region(parent, lf + "Buildings.png", Rect2(272, 208, 128, 160), Vector2(1260, 224), -3)
 
-	# Street torches along Guild Town & Service Passage
+	# Guild Town craft benches & alchemical workshop props
+	_sprite_region(parent, gh + "Alchemy Decor.png", Rect2(0, 0, 64, 64), Vector2(745, 272), -2)
+	_sprite_region(parent, gh + "Decor.png", Rect2(0, 0, 64, 64), Vector2(490, 272), -2)
+
+	# Street torches along Guild Town & Service Passage (animated flickering flame)
 	for tx: float in [60.0, 200.0, 340.0, 560.0, 670.0, 930.0, 1160.0, 1380.0]:
-		_sprite_region(parent, gh + "Torch.png", Rect2(0, 32, 32, 32), Vector2(tx, 288), -2)
+		_spawn_animated_strip(parent, gh + "Torch.png", 32, 32, 1, 6, 8.0, Vector2(tx, 288), -2)
 	for stx: float in [1040.0, 1260.0]:
-		_sprite_region(parent, gh + "Torch.png", Rect2(0, 32, 32, 32), Vector2(stx, 416), -2)
+		_spawn_animated_strip(parent, gh + "Torch.png", 32, 32, 1, 6, 8.0, Vector2(stx, 416), -2)
 
 	# Grounded Town Residents (Guild Archivist & Artificer, 80x64 frames = 10x7)
 	_spawn_npc(parent, "Male", Vector2(405, 272))
 	_spawn_npc(parent, "Female", Vector2(825, 272))
 
-	# Brook Crossing flowing water strip (visual basin inside BrookRecovery)
+	# Brook Crossing flowing water strip (animated 4-frame strip inside BrookRecovery)
 	var water_tex := gh + "Animated Sprites/GandalfHardcore Water Tiles sheet.png"
 	if ResourceLoader.exists(water_tex):
-		var wtex: Texture2D = load(water_tex)
 		for wx in range(1776, 2080, 32):
-			var ws := Sprite2D.new()
-			ws.texture = wtex
-			ws.region_enabled = true
-			ws.region_rect = Rect2(0, 0, 32, 16)
-			ws.position = Vector2(float(wx), 392.0)
-			ws.modulate = Color(0.85, 0.96, 1.0, 0.88)
-			ws.z_index = -1
-			parent.add_child(ws)
+			_spawn_animated_strip(parent, water_tex, 32, 16, 0, 4, 5.5, Vector2(float(wx), 392.0), -1, Color(0.85, 0.96, 1.0, 0.88))
 
 	# Outer Wilds trees, boulders, aqueduct ruins, and foreground tall grass
 	_sprite(parent, gh + "Tree1.png", Vector2(1650, 200), -3)
@@ -151,6 +149,27 @@ static func _house_backing(parent: Node2D, base_center: Vector2, width: float, h
 	back.z_index = -4
 	parent.add_child(back)
 
+static func _spawn_animated_strip(parent: Node2D, path: String, fw: int, fh: int, row: int, cols: int, fps: float, pos: Vector2, z: int, tint: Color = Color.WHITE) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var tex: Texture2D = load(path)
+	var anim := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.add_animation("loop")
+	sf.set_animation_speed("loop", fps)
+	sf.set_animation_loop("loop", true)
+	for c in range(cols):
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(c * fw, row * fh, fw, fh)
+		sf.add_frame("loop", at)
+	anim.sprite_frames = sf
+	anim.position = pos
+	anim.z_index = z
+	anim.modulate = tint
+	anim.play("loop")
+	parent.add_child(anim)
+
 static func _sprite(parent: Node2D, path: String, pos: Vector2, z: int) -> void:
 	if not ResourceLoader.exists(path):
 		return
@@ -172,7 +191,7 @@ static func _sprite_region(parent: Node2D, path: String, region: Rect2, pos: Vec
 	parent.add_child(spr)
 
 static func _spawn_npc(parent: Node2D, gender: String, pos: Vector2) -> void:
-	var base := "res://Concept art/GandalfHardcore Character Asset Pack/"
+	var base := "res://art/packs/characters/"
 	var layers: Array[String] = [base + "Character skin colors/" + gender + " Skin1.png"]
 	if gender == "Male":
 		layers.append_array([

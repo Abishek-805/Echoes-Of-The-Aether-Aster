@@ -1,8 +1,8 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/Tiles.png" id="1_qvr2c"]
-[ext_resource type="Texture2D" path="res://Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles1.png" id="2_qgmas"]
-[ext_resource type="Texture2D" path="res://Concept art/GandalfHardcore FREE Platformer Assets/Floor Tiles2.png" id="3_8l68e"]
+[ext_resource type="Texture2D" path="res://art/packs/high_forest/Tiles.png" id="1_qvr2c"]
+[ext_resource type="Texture2D" path="res://art/packs/platformer/Floor Tiles1.png" id="2_qgmas"]
+[ext_resource type="Texture2D" path="res://art/packs/platformer/Floor Tiles2.png" id="3_8l68e"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lshrx"]
 texture = ExtResource("1_qvr2c")

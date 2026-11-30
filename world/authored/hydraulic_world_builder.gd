@@ -44,8 +44,10 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(6840, 600), 64, 0, true)
 	var sluice_bridge: StaticBody2D = world._make_gate(Rect2(6560, 560, 360, 16), Color("5dc6b4"))
 
-	# Warden Rest (7340) & Warden Court (7420..8160, y=560; ceiling support at y=360 leaving open arena)
+	# Warden Rest (7340) & Warden Court (7420..8160, y=560) with tactical elevated arena platforms
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(6920, 560, 1240, 112), 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(7520, 448), 88, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(7920, 448), 88, 0, true)
 	var warden_gate: StaticBody2D = world._make_gate(Rect2(7960, 464, 20, 96), Color("70d8c8"))
 
 	# =========================================================================
@@ -55,6 +57,8 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(6352, 672, 16, 96), 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(6400, 688), 96, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(6448, 624), 96, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(7160, 704), 112, 0, true)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(7840, 704), 112, 0, true)
 	var underroot_gate: StaticBody2D = world._make_gate(Rect2(8640, 624, 18, 128), Color("67d18c"))
 
 	# =========================================================================
@@ -73,7 +77,7 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(8256, 304, 96, 64), 0, false)
 	TilePainter.paint_solid_rect(solid_tiles, Rect2(8640, 304, 880, 64), 0, false)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 256), 240, 0, false)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9088, 208), 256, 0, false)
+	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9008, 208), 336, 0, false)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(8864, 144), 176, 0, false)  # Crown Fork overlook
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9328, 240), 256, 0, false)  # High trunk bypass over Hollow
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(9552, 240), 400, 0, false)  # Upper Canopy bridge above Titan
@@ -127,8 +131,8 @@ static func build(world: Node2D, solid_tiles: TileMapLayer, oneway_tiles: TileMa
 	return refs
 
 static func _build_visuals_and_lifts(world: Node2D, root: Node2D, decor_tiles: TileMapLayer, pogo_crystals: Array[Dictionary]) -> Dictionary:
-	var gh := "res://Concept art/GandalfHardcore FREE Platformer Assets/"
-	var lf := "res://Concept art/Legacy-Fantasy - High Forest 2.3/Assets/"
+	var gh := "res://art/packs/platformer/"
+	var lf := "res://art/packs/high_forest/"
 
 	# --- Hydraulic Waterwheel (x=6220, y=420) & Machinery Framing ---
 	var wheel := Sprite2D.new()
@@ -139,42 +143,44 @@ static func _build_visuals_and_lifts(world: Node2D, root: Node2D, decor_tiles: T
 	wheel.z_index = -2
 	root.add_child(wheel)
 
-	# Background aqueduct arches & stone piers across Echo Sluice
+	# Background aqueduct arches & stone piers across Echo Sluice & Underroot Culvert
 	for ax: float in [5900.0, 6220.0, 6520.0, 7520.0, 7880.0]:
 		_sprite_region(root, lf + "Props-Rocks.png", Rect2(4, 166, 55, 105), Vector2(ax, 508), -3)
+	for ux: float in [6680.0, 7180.0, 7680.0, 8180.0]:
+		_rect_poly(root, Vector2(ux, 672), Vector2(16, 160), Color("28343d"), -4)
+		_sprite_region(root, gh + "Ores.png", Rect2(0, 0, 32, 32), Vector2(ux + 24.0, 736.0), -2)
 	for tx: float in [5760.0, 6020.0, 6460.0, 7340.0, 7720.0]:
-		_sprite_region(root, gh + "Torch.png", Rect2(0, 32, 32, 32), Vector2(tx, 544), -2)
+		_spawn_anim_sheet(root, gh + "Torch.png", 32, 32, 1, 6, 8.0, Vector2(tx, 544), -2)
 
-	# Flow-reactive water channels & waterfalls (hidden until SLUICE_OPEN)
+	# Flow-reactive water channels & animated waterfalls (hidden until SLUICE_OPEN)
 	var sluice_wet: Array[Node2D] = []
 	var sluice_dry: Array[Node2D] = []
 	for wf_x: float in [6020.0, 6220.0, 6460.0]:
 		var dry_col := _rect_poly(root, Vector2(wf_x, 450), Vector2(28, 220), Color(0.24, 0.28, 0.30, 0.35), -4)
 		sluice_dry.append(dry_col)
-		var wet_col := _rect_poly(root, Vector2(wf_x, 450), Vector2(32, 220), Color(0.22, 0.72, 0.85, 0.60), -3)
-		wet_col.visible = false
-		sluice_wet.append(wet_col)
+		var wet_holder := Node2D.new()
+		wet_holder.visible = false
+		wet_holder.z_index = -3
+		root.add_child(wet_holder)
+		_rect_poly(wet_holder, Vector2(wf_x, 450), Vector2(32, 220), Color(0.18, 0.64, 0.78, 0.55), 0)
+		_rect_poly(wet_holder, Vector2(wf_x - 5.0, 450), Vector2(6, 220), Color(0.68, 0.96, 1.0, 0.45), 1)
+		_rect_poly(wet_holder, Vector2(wf_x, 558), Vector2(44, 10), Color(0.84, 0.98, 1.0, 0.65), 1)
+		sluice_wet.append(wet_holder)
 
 	var water_sheet := gh + "Animated Sprites/GandalfHardcore Water Tiles sheet.png"
 	if ResourceLoader.exists(water_sheet):
-		var wtex: Texture2D = load(water_sheet)
 		for wx in range(5720, 7920, 64):
-			var ws := Sprite2D.new()
-			ws.texture = wtex
-			ws.region_enabled = true
-			ws.region_rect = Rect2(0, 0, 64, 16)
-			ws.position = Vector2(float(wx), 556.0)
-			ws.modulate = Color(0.75, 0.96, 1.0, 0.75)
-			ws.z_index = -1
-			ws.visible = false
-			root.add_child(ws)
-			sluice_wet.append(ws)
+			var ws := _spawn_anim_sheet(root, water_sheet, 32, 16, 0, 4, 6.0, Vector2(float(wx), 556.0), -1, Color(0.75, 0.96, 1.0, 0.78))
+			if ws != null:
+				ws.scale = Vector2(2.0, 1.0)
+				ws.visible = false
+				sluice_wet.append(ws)
 		for fx: float in [6120.0, 6400.0, 7100.0]:
 			var fish := _animated_fish(root, Vector2(fx, 576.0))
 			fish.visible = false
 			sluice_wet.append(fish)
 
-	# --- Rootspan Massive Living Tree Backdrop, Canopies & Foreground Leaves ---
+	# --- Rootspan Massive Living Tree Backdrop, Canopies & Foliage Clusters ---
 	# Towering trunk pillars anchored into terrain bedrock (extend down to y=600 so no gap floats above floors)
 	for trunk_x: float in [8480.0, 8820.0, 9120.0, 9380.0, 9760.0, 10180.0]:
 		_rect_poly(root, Vector2(trunk_x, 220), Vector2(76, 760), Color("36281c"), -5)
@@ -187,17 +193,9 @@ static func _build_visuals_and_lifts(world: Node2D, root: Node2D, decor_tiles: T
 	_sprite(root, gh + "Tree3.png", Vector2(9180, 456), -3)
 	_sprite(root, gh + "Small Tent.png", Vector2(8260, 464), -3)
 
-	# Canopy foliage strips along Great Root branches (z_index = -1..2)
-	var leaves_tex := "res://Concept art/Garden's Forest/frontleaves.png"
-	if ResourceLoader.exists(leaves_tex):
-		var ltex: Texture2D = load(leaves_tex)
-		for lx in range(8400, 10400, 320):
-			var ls := Sprite2D.new()
-			ls.texture = ltex
-			ls.position = Vector2(float(lx), 90.0)
-			ls.modulate = Color(0.85, 0.96, 0.85, 0.62)
-			ls.z_index = 2
-			root.add_child(ls)
+	# Canopy foliage clusters along Great Root branches using Legacy-Fantasy Tree-Assets
+	for lx in range(8440, 10360, 280):
+		_sprite_region(root, lf + "Tree-Assets.png", Rect2(0, 0, 160, 96), Vector2(float(lx), 96.0), -2)
 
 	# Forgotten Water Garden restoration layers (M06 -> GARDEN_RESTORED)
 	var garden_wet: Array[Node2D] = []
@@ -205,23 +203,22 @@ static func _build_visuals_and_lifts(world: Node2D, root: Node2D, decor_tiles: T
 	var dry_basin := _rect_poly(root, Vector2(9020, 562), Vector2(360, 16), Color("524d42"), -2)
 	garden_dry.append(dry_basin)
 	if ResourceLoader.exists(water_sheet):
-		var wtex2: Texture2D = load(water_sheet)
 		for gx in range(8860, 9220, 32):
-			var gws := Sprite2D.new()
-			gws.texture = wtex2
-			gws.region_enabled = true
-			gws.region_rect = Rect2(0, 0, 32, 16)
-			gws.position = Vector2(float(gx), 560.0)
-			gws.z_index = -1
-			gws.visible = false
-			root.add_child(gws)
-			garden_wet.append(gws)
+			var gws := _spawn_anim_sheet(root, water_sheet, 32, 16, 0, 4, 5.5, Vector2(float(gx), 560.0), -1)
+			if gws != null:
+				gws.visible = false
+				garden_wet.append(gws)
 		for fpos: Vector2 in [Vector2(8940, 564), Vector2(9080, 566)]:
 			var gf := _animated_fish(root, fpos)
 			gf.visible = false
 			garden_wet.append(gf)
-	var garden_fall := _rect_poly(root, Vector2(9020, 440), Vector2(28, 220), Color(0.32, 0.84, 0.90, 0.65), -3)
+	var garden_fall := Node2D.new()
 	garden_fall.visible = false
+	garden_fall.z_index = -3
+	root.add_child(garden_fall)
+	_rect_poly(garden_fall, Vector2(9020, 440), Vector2(28, 220), Color(0.28, 0.80, 0.88, 0.60), 0)
+	_rect_poly(garden_fall, Vector2(9016, 440), Vector2(6, 220), Color(0.76, 0.98, 1.0, 0.50), 1)
+	_rect_poly(garden_fall, Vector2(9020, 554), Vector2(40, 10), Color(0.84, 0.98, 1.0, 0.70), 1)
 	garden_wet.append(garden_fall)
 	for fl_x: float in [8840.0, 8920.0, 9160.0, 9240.0]:
 		var fl := _sprite_ret(root, gh + "Tall Grass.png", Vector2(fl_x, 544), 2)
@@ -328,6 +325,28 @@ static func _sprite_region(parent: Node2D, path: String, region: Rect2, pos: Vec
 	spr.z_index = z
 	parent.add_child(spr)
 
+static func _spawn_anim_sheet(parent: Node2D, path: String, fw: int, fh: int, row: int, cols: int, fps: float, pos: Vector2, z: int, tint: Color = Color.WHITE) -> AnimatedSprite2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path)
+	var anim := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.add_animation("loop")
+	sf.set_animation_speed("loop", fps)
+	sf.set_animation_loop("loop", true)
+	for c in range(cols):
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(c * fw, row * fh, fw, fh)
+		sf.add_frame("loop", at)
+	anim.sprite_frames = sf
+	anim.position = pos
+	anim.z_index = z
+	anim.modulate = tint
+	anim.play("loop")
+	parent.add_child(anim)
+	return anim
+
 static func _animated_fish(parent: Node2D, pos: Vector2) -> AnimatedSprite2D:
 	var spr := AnimatedSprite2D.new()
 	spr.position = pos
@@ -346,4 +365,9 @@ static func _animated_fish(parent: Node2D, pos: Vector2) -> AnimatedSprite2D:
 		spr.sprite_frames = sf
 		spr.play("swim")
 	parent.add_child(spr)
+	var tw := spr.create_tween().set_loops()
+	tw.tween_property(spr, "position:x", pos.x + 44.0, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void: spr.flip_h = true)
+	tw.tween_property(spr, "position:x", pos.x - 44.0, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void: spr.flip_h = false)
 	return spr

@@ -166,6 +166,15 @@ func _cell_explored_near(pos: Vector2) -> bool:
 				return true
 	return false
 
+func _route_surveyed(a: Vector2, b: Vector2) -> bool:
+	var steps := maxi(1,int(ceil(a.distance_to(b)/24.0)))
+	for index in range(steps+1):
+		var at := a.lerp(b,float(index)/steps)
+		var key := "%d,%d" % [int(floor(at.x/MAP_CELL.x)),int(floor(at.y/MAP_CELL.y))]
+		if not bool(explored_cells.get(key,false)):
+			return false
+	return true
+
 func _rect_explored(r: Rect2) -> bool:
 	if explored_cells.is_empty():
 		return false
@@ -298,6 +307,8 @@ func _draw() -> void:
 		if not discovered_landmarks.has(a) or not discovered_landmarks.has(b):
 			continue
 		if not landmarks.has(a) or not landmarks.has(b):
+			continue
+		if not _route_surveyed(landmarks[a]["pos"],landmarks[b]["pos"]):
 			continue
 		var pa: Vector2 = origin + landmarks[a]["pos"] * s
 		var pb: Vector2 = origin + landmarks[b]["pos"] * s

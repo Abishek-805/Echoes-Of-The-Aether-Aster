@@ -103,6 +103,9 @@ func run_checks() -> void:
 	if not check(not world.player.released.is_empty(), "Must release at least one Echo before Sluice"): return finish()
 	if not await walk_to(4260): return finish() # Triggers ECHO_WARP
 	if not await walk_to(4820): return finish()
+	if not await Helper.drop_through_to_y(get_tree(), world, 260.0):
+		check(false, "Must descend from PATH-035 viaduct to Survey Camp")
+		return finish()
 	await press("interact") # SURVEY_CAMP story -> CAMP_RECORD_SEEN
 	await press("interact") # Rest at CAM-SHELTER bench -> Checkpoint 1 Reload (After Warp)
 	if not await _reload_and_verify("AFTER_WARP", "CAM-SHELTER", ["INTRO_DONE", "BRIEFED", "TUTORIAL_DONE", "WARP", "WARP_SCENE_SEEN", "CAMP_RECORD_SEEN"]): return finish()

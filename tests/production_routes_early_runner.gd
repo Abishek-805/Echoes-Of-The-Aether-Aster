@@ -9,6 +9,27 @@ const EARLY_26 := [
 	"PATH-047", "PATH-048",
 ]
 
+func _tower_landing(x: float, surface_y: float) -> void:
+	for tick in range(500):
+		if absf(world.player.position.x - x) < 4.0:
+			break
+		var direction := "right" if world.player.position.x < x else "left"
+		Input.action_release("left" if direction == "right" else "right")
+		Input.action_press(direction)
+		if world.player.is_on_floor() and tick % 25 == 0:
+			Input.action_press("jump")
+		if tick % 25 == 15:
+			Input.action_release("jump")
+		await get_tree().physics_frame
+	get_node("/root/PlatformInput").release_actions()
+	for _stop in range(90):
+		if world.player.is_on_floor():
+			break
+		await get_tree().physics_frame
+	check(absf(world.player.position.x - x) < 16.0, "Skyhunt route did not reach stair landing x=" + str(x))
+	check(world.player.is_on_floor(), "Skyhunt route did not land on stair flight at x=" + str(x))
+	check(world.player.position.y + 18.0 <= surface_y + 16.0, "Skyhunt route did not climb to stair landing y=" + str(surface_y))
+
 func _ready() -> void:
 	save_file = "user://test_production_routes_early.json"
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -74,17 +95,10 @@ func run_checks() -> void:
 	if not await walk_to(4040, 48.0, 224.0): return finish()
 	if not await _reach("HUN-SPLIT", 48.0): return finish()
 	_verify_landmark_edge("PATH-013")
-	await climb(192.0, [4040.0])
-	await walk_to(4065)
-	Input.action_press("right")
-	Input.action_press("jump")
-	for _jt in range(36):
-		await get_tree().physics_frame
-		if world.player.position.x >= 4120.0 and world.player.is_on_floor() and world.player.position.y <= 134.0:
-			break
-	Input.action_release("jump")
-	Input.action_release("right")
-	await climb(96.0, [4120.0])
+	await _tower_landing(4144.0, 208.0)
+	await _tower_landing(3936.0, 112.0)
+	await _tower_landing(4144.0, 16.0)
+	await _tower_landing(3936.0, -80.0)
 	if not await _reach("HUN-TOWER", 48.0): return finish()
 	if not await walk_to(3830): return finish()
 	await Helper.drop_through_to_y(get_tree(), world, 200.0)
@@ -94,6 +108,7 @@ func run_checks() -> void:
 	check(_gate_locked(world._rootspan_crown_seal), "PATH-020 Rootspan crown seal must start locked before B01")
 	if not await walk_to(4320): return finish()
 	check(world.flags.get("WARP", false), "Crossing Warp Fracture must set WARP")
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 260.0), "Drop from Hunter viaduct to Camp Descent"): return finish()
 	if not await _reach("HUN-DESC"): return finish()
 	if not await _reach("CAM-SHELTER"): return finish()
 	_verify_landmark_edge("PATH-019")
@@ -115,6 +130,10 @@ func run_checks() -> void:
 	if not await _reach("CAM-CROSS"): return finish()
 	if not await _reach("CAM-RIDGE"): return finish()
 	_verify_landmark_edge("PATH-025")
+	if "--opening-only" in OS.get_cmdline_user_args():
+		print("PRODUCTION_ROUTES_OPENING failures=", failures, " verified_routes=", verified_routes.size())
+		get_tree().quit(1 if failures else 0)
+		return
 
 	phase = "Chapter B: Sluice/Rootspan/Reliquary + E04"
 	print("ROUTES_EARLY_PHASE:", phase)
@@ -194,19 +213,10 @@ func run_checks() -> void:
 	if not await walk_to(4184, 48.0, 224.0): return finish()
 	_verify_landmark_edge("PATH-020")
 	# Verify return ascent from HUN-SPLIT back onto eastbound PATH-020 canopy deck
-	await climb(192.0, [4040.0])
-	await walk_to(4065)
-	Input.action_press("right")
-	Input.action_press("jump")
-	for _jt2 in range(36):
-		await get_tree().physics_frame
-		if world.player.position.x >= 4120.0 and world.player.is_on_floor() and world.player.position.y <= 134.0:
-			break
-	Input.action_release("jump")
-	Input.action_release("right")
-	await climb(96.0, [4120.0])
-	await climb(32.0, [4050.0])
-	await climb(-32.0, [4050.0, 4170.0])
+	await _tower_landing(4144.0, 208.0)
+	await _tower_landing(3936.0, 112.0)
+	await _tower_landing(4144.0, 16.0)
+	await _tower_landing(3936.0, -80.0)
 	if not await walk_to(4320, 48.0, -50.0): return finish()
 	print("ROUTES_EARLY_PHASE:PATH-020 verified")
 	await _mount(false, true, Vector2(9050, 192), {"MAP_ALIGNED": true, "SLUICE_OPEN": true, "WARDEN_DOWN": true, "B01_DEFEATED": true})

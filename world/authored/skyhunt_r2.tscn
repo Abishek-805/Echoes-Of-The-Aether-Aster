@@ -104,3 +104,30 @@ collision_layer = 8
 polygon = PackedVector2Array(3500,128, 3830,112, 3830,124, 3500,142)
 
 one_way_collision = true
+
+[node name="BlindStairLower" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="BlindStairLower"]
+
+polygon = PackedVector2Array(3520,256, 3584,256, 3584,272, 3520,272)
+
+one_way_collision = true
+
+[node name="BlindStairMiddle" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="BlindStairMiddle"]
+
+polygon = PackedVector2Array(3584,224, 3648,224, 3648,240, 3584,240)
+
+one_way_collision = true
+
+[node name="BlindStairUpper" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="BlindStairUpper"]
+
+polygon = PackedVector2Array(3648,176, 3712,176, 3712,192, 3648,192)
+
+one_way_collision = true

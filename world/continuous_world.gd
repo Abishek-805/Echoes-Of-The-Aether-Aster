@@ -34,12 +34,12 @@ const DECOR_TILESET := preload("res://art/tiles/decor_tileset.tres")
 
 const LANDMARKS := {
 	"TOW-MEM":      {"pos": Vector2(120, 282),   "name": "Release Square",         "region": "Guild Town"},
-	"TOW-ORP":      {"pos": Vector2(280, 282),   "name": "Guild Orphanage",        "region": "Guild Town"},
+	"TOW-ORP":      {"pos": Vector2(800, 46),    "name": "Guild Orphanage",        "region": "Guild Town"},
 	"TOW-GUILD":    {"pos": Vector2(440, 282),   "name": "Guild Hall",             "region": "Guild Town"},
 	"TOW-YARD":     {"pos": Vector2(780, 282),   "name": "Artificer Terrace",      "region": "Guild Town"},
 	"TOW-EXIT":     {"pos": Vector2(1420, 282),  "name": "Town East Gate",         "region": "Guild Town"},
 	"OUT-TRAIL":    {"pos": Vector2(1260, 282),  "name": "Trailhead Shelter",      "region": "Outer Wilds"},
-	"OUT-BROOK":    {"pos": Vector2(1900, 282),  "name": "Brook Crossing",         "region": "Outer Wilds"},
+	"OUT-BROOK":    {"pos": Vector2(1900, 382),  "name": "Brook Crossing",         "region": "Outer Wilds"},
 	"OUT-BELL":     {"pos": Vector2(2420, 282),  "name": "Bell Overlook",          "region": "Outer Wilds"},
 	"OUT-CACHE":    {"pos": Vector2(2590, 158),  "name": "Outer Wilds Cache",      "region": "Outer Wilds"},
 	"OUT-AQUA":     {"pos": Vector2(2920, 282),  "name": "Broken Aqueduct",        "region": "Outer Wilds"},
@@ -47,7 +47,7 @@ const LANDMARKS := {
 	"HUN-TRAIL":    {"pos": Vector2(3380, 282),  "name": "Hunter Trail",           "region": "Hunter's Reach"},
 	"HUN-BLIND":    {"pos": Vector2(3760, 110),  "name": "Hunter Blind",           "region": "Hunter's Reach"},
 	"HUN-SPLIT":    {"pos": Vector2(4160, 224),  "name": "Split Walk",             "region": "Hunter's Reach"},
-	"HUN-TOWER":    {"pos": Vector2(4080, 68),   "name": "Skyhunt Tower",          "region": "Hunter's Reach"},
+	"HUN-TOWER":    {"pos": Vector2(4060, -98),  "name": "Skyhunt Tower",          "region": "Hunter's Reach"},
 	"HUN-DESC":     {"pos": Vector2(4520, 282),  "name": "Camp Descent Slope",     "region": "Hunter's Reach"},
 	"CAM-TENT":     {"pos": Vector2(4760, 282),  "name": "Expedition Tent",        "region": "Survey Camp"},
 	"CAM-SHELTER":  {"pos": Vector2(4820, 282),  "name": "Camp Shelter",           "region": "Survey Camp"},
@@ -271,25 +271,8 @@ func _build_world_geometry() -> void:
 	_maintenance_gate = opening.maintenance_gate
 	_brook_bridge = opening.brook_bridge
 
-	# 3. Hunter's Reach & Skyhunt Tower (3200..4640) + Survey Camp (4640..5664) — seamless earth strip
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3200, 304, 2464, 512), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3520, 272, 320, 32), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3840, 240, 288, 64), 0)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(4128, 272, 240, 32), 0)
-	# Hunter Blind canopy climb (M03, y=128) & PATH-015 span to Skyhunt Tower
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3552, 224), 80, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3616, 176), 80, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3696, 128), 128, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(3856, 128), 112, 0, true)
-	# Vertical Skyhunt Tower walls (48px archway above y=240 floor) + warm timber catwalks
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(3952, 48, 32, 144), 0, true)
-	TilePainter.paint_solid_rect(solid_tiles, Rect2(4192, 48, 32, 144), 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 192), 80, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4096, 144), 80, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4000, 96), 176, 0, true)
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, 32), 112, 0, true) # Tower roof exit to High Canopy SHD02 & PATH-020
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4016, -16), 112, 0, true) # <=48px step from y=32 to y=-32 canopy
-	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4144, -24), 96, 0, true) # Bridge step from Skyhunt roof to PATH-020 canopy
+	preload("res://world/authored/skyhunt_r2.gd").build(self)
+	TilePainter.paint_solid_rect(solid_tiles, Rect2(4640,304,1024,512),0)
 	# Survey Camp ruin terrace foundations (break up long flat dirt span)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(4760, 256), 128, 0, true)
 	TilePainter.paint_oneway_ledge(oneway_tiles, Vector2(5160, 256), 96, 0, true)
@@ -456,7 +439,7 @@ func _spawn_world_pickups() -> void:
 	_add_pickup("AR22",  Vector2(16700, 282), "lore", "Archive Record AR22: Anchor Network")
 	_add_pickup("AR23",  Vector2(17350, 282), "lore", "Archive Record AR23: Isolation Directive")
 	_add_pickup("AR24",  Vector2(17980, 282), "lore", "Archive Record AR24: Custodian Final Directive")
-	_add_pickup("WPN01", Vector2(4080, 76), "weapon", "Scatter Repeater (2)")
+	_add_pickup("WPN01", Vector2(4060, -98), "weapon", "Scatter Repeater (2)")
 	_add_pickup("REWIND_PEDESTAL", Vector2(15440, 282), "rewind", "Echo Rewind Pedestal")
 
 func _add_pickup(id: String, pos: Vector2, kind: String, label: String) -> void:
@@ -1593,23 +1576,19 @@ func _merge_tile_rects(layer: TileMapLayer) -> Array[Rect2]:
 func _get_map_terrain() -> Dictionary:
 	if _map_terrain_cache.is_empty():
 		var solids: Array[Rect2] = _merge_tile_rects(solid_tiles)
-		var opening_node := get_node_or_null("OpeningTerrain")
-		if opening_node != null:
-			for child in opening_node.get_children():
-				if child is StaticBody2D:
-					var cpoly := child.get_node_or_null("Collision") as CollisionPolygon2D
-					if cpoly != null and cpoly.polygon.size() >= 3:
-						var min_p: Vector2 = cpoly.polygon[0]
-						var max_p: Vector2 = cpoly.polygon[0]
-						for pt: Vector2 in cpoly.polygon:
-							min_p = min_p.min(pt)
-							max_p = max_p.max(pt)
-						solids.append(Rect2(min_p, max_p - min_p))
+		var authored: Array[PackedVector2Array] = []
+		for node: Node in find_children("*", "CollisionPolygon2D", true, false):
+			var collision := node as CollisionPolygon2D
+			if collision.disabled or collision.polygon.size() < 3: continue
+			var polygon := PackedVector2Array()
+			for point: Vector2 in collision.polygon:
+				polygon.append(collision.to_global(point))
+			authored.append(polygon)
 		var oneways: Array[Rect2] = _merge_tile_rects(oneway_tiles)
 		var tracks: Array[Array] = []
 		for lf: Dictionary in lifts:
 			tracks.append([lf["a"], lf["b"]])
-		_map_terrain_cache = {"solid_rects": solids, "oneway_rects": oneways, "lift_tracks": tracks}
+		_map_terrain_cache = {"solid_rects": solids, "authored_polygons": authored, "oneway_rects": oneways, "lift_tracks": tracks}
 	var g_rects: Array[Dictionary] = []
 	for gref: Dictionary in _gate_records:
 		var body: Variant = gref.get("body")

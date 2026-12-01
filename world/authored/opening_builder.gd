@@ -95,50 +95,15 @@ static func build(world: Node2D) -> Dictionary:
 		visual_tiles.tile_set = load(TILE_SET_PATH)
 	terrain.add_child(visual_tiles)
 
-	# 1. Guild Town continuous cut-stone paving + deep stone/earth bedrock (x = -128..1600)
-	TilePainter.paint_bedrock_fill(visual_tiles, Rect2(-128, 304, 128, 656), 1)
-	TilePainter.paint_town_paving(visual_tiles, Rect2(0, 304, 960, 656), true, true)
-	TilePainter.paint_town_paving(visual_tiles, Rect2(960, 304, 48, 48), false, true)
-	# Workshop street bridge slab with sturdy stone piers descending cleanly into Service Passage floor
-	TilePainter.paint_town_paving(visual_tiles, Rect2(1120, 304, 336, 48), true, true)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1136, 352, 32, 80), 0, true)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1408, 352, 48, 80), 0, true)
-	# Underground Service Passage (Guild Storage & Old Tunnels) floor & bedrock to y=960
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(960, 432, 496, 48), 0, true)
-	TilePainter.paint_bedrock_fill(visual_tiles, Rect2(960, 480, 656, 480), 1)
-	# Service Passage east stone staircase leading cleanly up to Wilds Bank (y=304)
-	for step_i in range(6):
-		var sx := 1424.0 + float(step_i) * 32.0
-		var sy := 416.0 - float(step_i) * 16.0
-		TilePainter.paint_solid_rect(visual_tiles, Rect2(sx, sy, 32, 960.0 - sy), 0, true)
-
-	# 2. Guild Town Orphanage Hill / Roof balcony masonry retaining walls & stepped stone stairs
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(210, 256), 80, 0, true)
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(330, 208), 80, 0, true)
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(430, 160), 100, 0, true)
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(550, 112), 100, 0, true)
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(670, 64), 290, 0, true)
-	TilePainter.paint_oneway_ledge(visual_tiles, Vector2(960, 176), 500, 0, true)
-
-	# 3. Outer Wilds grassy valley, waterfalls, brook gorge & solid earth bedrock to y=960
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1600, 304, 176, 656), 1)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1776, 336, 32, 624), 1)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1808, 368, 48, 592), 1)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(1760, 400, 320, 560), 1, true)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(2048, 368, 64, 592), 1)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(2112, 336, 48, 624), 1)
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(2144, 304, 1088, 656), 1)
-	# Stone retaining wall backing Orphanage Hill terrace cleanly down to street level
-	TilePainter.paint_solid_rect(visual_tiles, Rect2(448, 184, 192, 120), 0, true)
-
-	# Outer Wilds Cache Terrace (OUT-CACHE, y=176), West Shard Perch (SHD01, y=192) & Aqueduct Climb Steps
-	for ledge: Array in [[2448.0, 240.0, 112.0], [2288.0, 240.0, 96.0], [2400.0, 192.0, 80.0], [2528.0, 176.0, 144.0]]:
-		TilePainter.paint_oneway_ledge(world.oneway_tiles, Vector2(ledge[0], ledge[1]), float(ledge[2]), 0, true)
-		TilePainter.paint_oneway_ledge(visual_tiles, Vector2(ledge[0], ledge[1]), float(ledge[2]), 0, true)
+	preload("res://world/authored/opening_landscape_r2.gd").build(terrain)
 
 	_add_opening_visuals(terrain)
 
 	var brook_bridge: StaticBody2D = world._make_gate(Rect2(1760, 304, 320, 16), Color("5e4b3c"))
+	brook_bridge.collision_layer = 8
+	for bridge_shape: Node in brook_bridge.get_children():
+		if bridge_shape is CollisionShape2D:
+			bridge_shape.one_way_collision = true
 	var maintenance_gate: StaticBody2D = world._make_gate(Rect2(1180, 112, 16, 64), Color("706253"))
 	_reskin_gate(brook_bridge, "res://art/runtime/opening_brook_bridge.png", Vector2(1920, 312))
 	_reskin_gate(maintenance_gate, "res://art/runtime/opening_portcullis.png", Vector2(1188, 144))
@@ -161,35 +126,6 @@ static func _schedule_post_build(world: Node2D, terrain: Node2D) -> void:
 static func _finalize_benchmark_dressing(world: Node2D, terrain: Node2D) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(terrain):
 		return
-	# Fill Hunter's Reach bedrock all the way down to y=960 and seal the x=3200 meadow seam cleanly
-	if is_instance_valid(world.solid_tiles):
-		TilePainter.paint_solid_rect(world.solid_tiles, Rect2(3168, 304, 1472, 656), 1)
-		for cx: int in range(195, 290):
-			world.solid_tiles.set_cell(Vector2i(cx, 19), 1, Vector2i(1 + posmod(cx * 7, 4), 0))
-			for cy: int in range(20, 60):
-				world.solid_tiles.set_cell(Vector2i(cx, cy), 1, Vector2i(1 + posmod(cx * 7 + cy * 13, 4), 1 + posmod(cx + cy, 4)))
-	var vt := terrain.get_node_or_null("OpeningVisualTiles") as TileMapLayer
-	if is_instance_valid(vt):
-		for cx: int in range(194, 208):
-			vt.set_cell(Vector2i(cx, 19), 1, Vector2i(1 + posmod(cx * 7, 4), 0))
-			for cy: int in range(20, 60):
-				vt.set_cell(Vector2i(cx, cy), 1, Vector2i(1 + posmod(cx * 7 + cy * 13, 4), 1 + posmod(cx + cy, 4)))
-	# Replace orphaned Phase V Angel Statue atop Skyhunt Tower & ground vertical columns cleanly to y=304
-	for ch in world.get_children():
-		if ch is Sprite2D:
-			var sp := ch as Sprite2D
-			if sp.texture != null and sp.texture.resource_path.ends_with("Angel Statue.png") and sp.position.x > 3950.0 and sp.position.x < 4200.0:
-				sp.visible = false
-	if is_instance_valid(vt):
-		for pier_x: float in [4032.0, 4176.0]:
-			TilePainter.paint_solid_rect(vt, Rect2(pier_x, 128, 32, 176), 0, true)
-	for col_x: float in [4040.0, 4120.0]:
-		var pier := Polygon2D.new()
-		pier.polygon = PackedVector2Array([Vector2(-10, 0), Vector2(10, 0), Vector2(10, 260), Vector2(-10, 260)])
-		pier.position = Vector2(col_x, 48.0)
-		pier.color = Color("3c2f28")
-		pier.z_index = -5
-		terrain.add_child(pier)
 	# Replace warp fracture gate Polygon2D with carved crystalline fracture sprite
 	if is_instance_valid(world.get("_warp_fracture_wall")):
 		var gate: StaticBody2D = world.get("_warp_fracture_wall")
@@ -236,7 +172,7 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(180, 28, 52, 84), Vector2(615, 260), -8)
 
 	# Guild Hall (West Hub Plaza)
-	_sprite(terrain, "res://art/runtime/opening_guild_hall.png", Vector2(150, 222), -4)
+	_sprite_region(terrain, gh + "House Tiles.png", Rect2(0,0,224,224), Vector2(150,192), -4)
 	_glow(terrain, Vector2(150, 262), Vector2(1.3, 1.1), Color(1.0, 0.72, 0.34, 0.34), -3)
 
 	# Release Fountain Plaza (TOW-MEM iconic centerpiece)
@@ -247,8 +183,8 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	for px: float in [250.0, 370.0, 480.0]:
 		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 276), -7, Color(0.84, 0.88, 0.94))
 	# Orphanage Hill cozy house (Mira's Orphanage) perched solidly on upper terrace
-	_sprite(terrain, "res://art/runtime/opening_orphanage.png", Vector2(540, 128), -5)
-	_glow(terrain, Vector2(540, 152), Vector2(1.1, 1.0), Color(1.0, 0.74, 0.36, 0.28), -4)
+	_sprite_region(terrain, gh + "House Tiles.png", Rect2(224,0,224,224), Vector2(800,-48), -5)
+	_glow(terrain, Vector2(800, 32), Vector2(1.1, 1.0), Color(1.0, 0.74, 0.36, 0.28), -4)
 
 	# Timber scaffold braces supporting GuildRoof & WorkshopMaintenanceDeck so nothing hovers
 	for beam_pos: Vector2 in [Vector2(620, 128), Vector2(760, 128), Vector2(1152, 240), Vector2(1372, 240)]:
@@ -284,7 +220,7 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 
 	# Friendly Guild Town NPCs (Captain Bram & Caretaker Mira) + plaza torches
 	_spawn_npc(terrain, "Male", Vector2(405, 272))
-	_spawn_npc(terrain, "Female", Vector2(560, 144))
+	_spawn_npc(terrain, "Female", Vector2(752, 46))
 	_spawn_npc(terrain, "Female", Vector2(812, 272))
 	for tx: float in [245.0, 375.0, 680.0, 1180.0, 1380.0]:
 		_spawn_animated_strip(terrain, gh + "Torch.png", 16, 32, 0, 4, 8.0, Vector2(tx, 288), -2)
@@ -320,7 +256,7 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 static func _add_hunters_reach_and_canopy_visuals(terrain: Node2D) -> void:
 	var gh := "res://art/packs/platformer/"
 	# Grounded Giant Forest Trunks rising all the way up to support High Canopy Loop (y=-80..304)
-	for tx: float in [2480.0, 2880.0, 3120.0, 3440.0, 3860.0, 4050.0]:
+	for tx: float in [2480.0, 2880.0, 3120.0, 3440.0]:
 		for seg_y: float in [240.0, 112.0, -16.0]:
 			_sprite_region(terrain, gh + "Pine forest sheet.png", Rect2(0, 0, 48, 128), Vector2(tx, seg_y), -7)
 
@@ -333,22 +269,16 @@ static func _add_hunters_reach_and_canopy_visuals(terrain: Node2D) -> void:
 	for px: float in [3560.0, 3720.0, 3880.0]:
 		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 264), -5)
 
-	# Skyhunt Tower Landmark Spire (x=4080, grounded pier reaching 304)
-	_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(4080, 268), -5)
-	_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(4080, 198), -5)
-	_sprite(terrain, "res://art/runtime/opening_skyhunt_tower.png", Vector2(4080, 118), -4)
-	_glow(terrain, Vector2(4080, 46), Vector2(1.0, 1.0), Color(0.42, 0.94, 0.92, 0.34), -3)
 
 	# Fractured Echo Warp Monument Ring (HUN-FRACT x=4240)
 	_sprite(terrain, "res://art/runtime/opening_warp_ring.png", Vector2(4240, 244), -4)
 	_glow(terrain, Vector2(4240, 240), Vector2(1.3, 1.3), Color(0.64, 0.42, 0.98, 0.40), -3)
 
 	# Grounded Hunter's Reach pine grove & tall grass
-	for px: float in [3260.0, 3500.0, 3920.0, 4390.0, 4560.0]:
+	for px: float in [3260.0, 3500.0, 4390.0, 4560.0]:
 		_sprite(terrain, gh + "Large Pine Tree.png", Vector2(px, 212), -6)
-	for gx: float in [3280.0, 3480.0, 3680.0, 3940.0, 4340.0, 4520.0]:
+	for gx: float in [3280.0, 3480.0, 3680.0, 4340.0, 4520.0]:
 		_sprite_region(terrain, gh + "Tall Grass.png", Rect2(0, 0, 48, 32), Vector2(gx, 288), 2)
-	_sprite(terrain, "res://art/runtime/opening_foreground_leaves.png", Vector2(3960, 18), 18, Color(0.92, 0.96, 1.0, 0.85))
 
 static func _attach_world_object_sprites(world: Node2D, terrain: Node2D) -> void:
 	var sync := OpeningOverlaySync.new()

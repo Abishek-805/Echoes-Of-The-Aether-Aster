@@ -264,6 +264,19 @@ func _draw() -> void:
 			draw_rect(dcell, Color(0.08, 0.14, 0.21, 0.72))
 
 	# 2. Explored solid silhouettes, ledges, lifts & gates
+	for polygon: PackedVector2Array in terrain_info.get("authored_polygons",[]):
+		for raw_key in explored_cells:
+			if not bool(explored_cells[raw_key]): continue
+			var parts := str(raw_key).split(",")
+			if parts.size() != 2: continue
+			var cell := Rect2(Vector2(int(parts[0]),int(parts[1]))*MAP_CELL,MAP_CELL)
+			if not cell.intersects(view_world): continue
+			cell = cell.intersection(view_world)
+			var clip := PackedVector2Array([cell.position,Vector2(cell.end.x,cell.position.y),cell.end,Vector2(cell.position.x,cell.end.y)])
+			for visible_piece: PackedVector2Array in Geometry2D.intersect_polygons(polygon,clip):
+				var mapped := PackedVector2Array()
+				for point: Vector2 in visible_piece: mapped.append(origin+point*s)
+				if mapped.size() >= 3: draw_colored_polygon(mapped,Color("34505a"))
 	for sr: Rect2 in terrain_info.get("solid_rects", []):
 		if not view_world.intersects(sr) or not _rect_explored(sr):
 			continue

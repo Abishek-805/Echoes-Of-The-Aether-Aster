@@ -382,7 +382,9 @@ func begin_heal() -> bool:
 func begin_drop_through() -> void:
 	if not is_on_floor():
 		return
-	drop_timer = 0.25
+	# Some authored routes stack one-way decks a little more than 96 px apart;
+	# keep the bypass active long enough to clear the next deck as well.
+	drop_timer = 0.4
 	set_collision_mask_value(4, false)
 	velocity.y = 60.0
 	_last_press_tick = NEVER_TICK

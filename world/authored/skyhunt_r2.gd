@@ -53,8 +53,12 @@ func _draw() -> void:
 	# Load-bearing timber trusses under both projecting balconies.
 	for beam in [[Vector2(3824,124),Vector2(3936,208)],[Vector2(4304,220),Vector2(4168,296)],[Vector2(3890,-64),Vector2(3920,0)],[Vector2(4220,-64),Vector2(4168,0)]]:
 		draw_line(beam[0],beam[1],Color("72543b"),9)
-	for x in [3890,4220]:
-		draw_line(Vector2(x,-80),Vector2(x,-106),Color("b19b70"),4)
+	# The Blind's ascending wooden stair is braced into the Hunter Road retaining wall.
+	for brace in [[Vector2(3520,304),Vector2(3520,256)],[Vector2(3584,304),Vector2(3584,224)],[Vector2(3648,304),Vector2(3648,176)],[Vector2(3712,304),Vector2(3712,160)]]:
+		draw_line(brace[0],brace[1],Color("72543b"),7)
+	for x in [3520,3584,3648,3712,3890,4220]:
+		if x >= 3890:
+			draw_line(Vector2(x,-80),Vector2(x,-106),Color("b19b70"),4)
 	draw_line(Vector2(3890,-106),Vector2(4220,-106),Color("b19b70"),3)
 	# The blind's walkway is carried by living trunks, not rock columns.
 	for x in [3520,3660,3790]:

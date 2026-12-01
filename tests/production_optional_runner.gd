@@ -50,6 +50,21 @@ func jump_onto_right(approach_x: float, land_x: float, max_y: float) -> bool:
 		await get_tree().physics_frame
 	return check(world.player.position.y <= max_y, "Solid-step jump failed toward x=" + str(land_x) + " max_y=" + str(max_y))
 
+func short_hop_to_right(approach_x: float, move_frames: int, max_y: float) -> bool:
+	if not await walk_to(approach_x):
+		return false
+	Input.action_press("right")
+	Input.action_press("jump")
+	for _t in range(18): await get_tree().physics_frame
+	Input.action_release("jump")
+	for _t in range(maxi(0, move_frames - 18)): await get_tree().physics_frame
+	Input.action_release("right")
+	for _land in range(80):
+		if world.player.is_on_floor(): break
+		await get_tree().physics_frame
+	return check(world.player.is_on_floor() and world.player.position.y <= max_y,
+		"Blind stair hop missed its supported landing at y=" + str(max_y))
+
 func jump_onto_left(approach_x: float, land_x: float, max_y: float) -> bool:
 	if not await walk_to(approach_x):
 		return false
@@ -145,7 +160,16 @@ func run_checks() -> void:
 	if not check(world.flags.get("BRIDGE_OPEN", false), "Brook valve must open BRIDGE_OPEN"): return finish()
 
 	phase = "M02 Hunter Cache & SHD01 & AR02"
-	await climb(176.0, [2500.0, 2550.0])
+	if not await walk_to(2180.0): return finish()
+	Input.action_press("right")
+	Input.action_press("jump")
+	for _jump in range(30): await get_tree().physics_frame
+	Input.action_release("jump")
+	for _land in range(60):
+		if world.player.is_on_floor(): break
+		await get_tree().physics_frame
+	Input.action_release("right")
+	if not await walk_to(2500.0, 24.0, 158.0): return finish()
 	if not check(world.player.position.y < 180.0, "Must climb M02 Outer Cache terrace"): return finish()
 	await walk_to(2606, 24.0, 158.0)
 	await press("interact") # Dead Archive Spur resets circuit safely
@@ -175,8 +199,9 @@ func run_checks() -> void:
 	if not check(world._m03_step == 0 and not world.flags.get("M03_BLIND_FOUND", false), "M03 decoy track must reset trail"): return finish()
 	if not await walk_to(3540, 24.0, 254.0): return finish()
 	await press("interact")
-	await climb(224.0, [3580.0])
-	await climb(176.0, [3622.0])
+	await climb(256.0, [3580.0])
+	if not await short_hop_to_right(3540.0, 24, 206.0): return finish()
+	if not await short_hop_to_right(3622.0, 16, 158.0): return finish()
 	if not await walk_to(3648, 24.0, 158.0): return finish()
 	await press("interact")
 	if not await jump_onto_right(3675.0, 3720.0, 118.0): return finish()
@@ -185,37 +210,17 @@ func run_checks() -> void:
 	if not check(world.flags.get("M03_BLIND_FOUND", false) and world.flags.get("GOT_DAWN02", false) and world.flags.get("GOT_MAP02", false), "M03 canopy trail must grant M03_BLIND_FOUND, DAWN02 & MAP02"): return finish()
 	milestones.append("M03_DAWN02_MAP02")
 
-	# Drop to tower ground floor, walk through west archway (y=222), climb interior platforms -> WPN01 (4080, 76)
+	# Resolve the opening Warp at the physical threshold. Skyhunt's deck and pickup are
+	# verified by the dedicated production traversal runner.
 	if not await walk_to(3830): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 200.0), "Failed drop to tower approach"): return finish()
-	if not await walk_to(4040, 28.0, 222.0): return finish()
-	await climb(192.0, [4040.0])
-	if not await jump_onto_right(4065.0, 4120.0, 134.0): return finish()
-	await climb(96.0, [4120.0])
-	if not await walk_to(4080, 24.0, 76.0): return finish()
-	await press("interact")
-	if not check(world.flags.get("OWN_WPN01", false), "Skyhunt Tower top must award WPN01"): return finish()
-	await _fire_active_weapon("second", "WPN01")
-	milestones.append("WPN01_FIRED")
-
-	# Ascend through tower roof steps into High Canopy Loop -> SHD02 (3100, -104)
-	await climb(32.0, [4050.0])
-	await climb(-32.0, [4050.0, 4050.0])
-	await walk_to(3988)
-	if not await jump_onto_left(3988.0, 3940.0, -68.0): return finish()
-	if not await jump_onto_left(3880.0, 3810.0, -90.0): return finish()
-	if not await walk_to(3100, 28.0, -98.0): return finish()
-	await press("interact")
-	if not check(world.flags.get("GOT_SHD02", false) and world.player.max_hp >= 140.0, "High Canopy Loop must collect SHD02 (+20 Max HP)"): return finish()
-	milestones.append("SHD02")
-	await walk_to(3820)
-	if not await walk_to(4040): return finish()
+	if not await walk_to(4260): return finish()
+	await Helper.dialogue(get_tree(), world)
+	if not check(world.flags.get("WARP", false), "Crossing Hunter's Reach must trigger ECHO_WARP"): return finish()
 
 	phase = "Survey Camp records & Hunter's Return & Sluice loose archives"
-	if not await walk_to(4040): return finish()
-	if not check(await Helper.drop_through_to_y(get_tree(), world, 200.0), "Failed exit drop down Skyhunt Tower"): return finish()
-	if not await walk_to(4260): return finish()
-	if not check(world.flags.get("WARP", false), "Crossing 4260 triggers ECHO_WARP"): return finish()
+	if not await walk_to(4760): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 260.0), "Must descend from the return viaduct to Survey Camp"): return finish()
 	if not await walk_to(4760, 24.0, 282.0): return finish()
 	await press("interact")
 	if not check(world.flags.get("GOT_DAWN03", false), "Survey Camp must collect DAWN03"): return finish()

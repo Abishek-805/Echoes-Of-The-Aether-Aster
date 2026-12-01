@@ -4,6 +4,7 @@ var world: Node2D
 var failures := 0
 var phase := "intro"
 var milestones: Array[String] = []
+const Helper = preload("res://tests/input_runner_helper.gd")
 const SAVE_PATH := "user://test_production_opening_only.json"
 
 func _ready() -> void:
@@ -116,6 +117,7 @@ func run_checks() -> void:
 	milestones.append("WARP")
 	phase="Survey Camp"
 	if not await walk_to(4820): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 260.0), "Must descend from PATH-035 viaduct to investigate Survey Camp"): return finish()
 	await press("interact")
 	await dialogue()
 	if not check(world.flags.get("CAMP_RECORD_SEEN",false),"Camp investigation must be reachable"): return finish()
@@ -139,6 +141,7 @@ func run_checks() -> void:
 	# Plot Bell Sightline & Split Rock / Lost Pack (M04), then commit Survey Alignment Board
 	phase="Survey reconstruction"
 	if not await walk_to(5040): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 260.0), "Must descend from the Hunter return viaduct to the Survey Camp records"): return finish()
 	await press("interact")
 	if not check(world.flags.get("SIGHT_BELL",false),"Bell sightline must plot cleanly"): return finish()
 	if not await walk_to(5380): return finish()

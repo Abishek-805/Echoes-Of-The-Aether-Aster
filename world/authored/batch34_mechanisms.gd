@@ -296,6 +296,7 @@ static func try_interact(world: Node2D) -> bool:
 				world._burst(M02_NODES[m02_hit], Color("56cdc4"), 8)
 				if world._m02_step >= 3:
 					flags["M02_CACHE_OPEN"] = true
+					flags["CACHE_OPEN"] = true
 					flags["GOT_MAP01"] = true
 					flags["BP01"] = true
 					p.capacity = minf(160.0, p.capacity + 10.0)

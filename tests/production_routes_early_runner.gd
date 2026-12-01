@@ -44,41 +44,36 @@ func run_checks() -> void:
 	if not await walk_to(1560): return finish()
 	await press("interact") # BRIDGE_OPEN
 	if not await _reach("OUT-BROOK"): return finish()
-	_verify_edge("PATH-007", 1260, 282, 1900, 282)
+	_verify_landmark_edge("PATH-007")
 
 	if not await _reach("OUT-BELL"): return finish()
-	await climb(176.0, [2500.0, 2550.0])
+	_begin_route("PATH-009","jump")
+	if not await walk_to(2220): return finish()
+	Input.action_press("jump")
+	if not await walk_to(2300): return finish()
+	Input.action_release("jump")
 	if not await _reach("OUT-CACHE", 48.0): return finish()
-	_verify_edge("PATH-009", 2420, 282, 2590, 158)
+	_verify_landmark_edge("PATH-009","jump")
 	for nx: float in [2538.0, 2568.0, 2644.0]:
 		if not await walk_to(nx, 36.0, 158.0): return finish()
 		await press("interact")
 	check(world.flags.get("M02_CACHE_OPEN", false), "M02 must open M02_CACHE_OPEN")
-	if not await walk_to(2292): return finish()
-	if not await walk_to(1606, 48.0, 282.0): return finish()
-	Input.action_press("left")
-	Input.action_press("jump")
-	for _jl1 in range(18):
-		await get_tree().physics_frame
-	Input.action_release("jump")
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	Input.action_press("jump")
-	for _jl2 in range(36):
-		await get_tree().physics_frame
-		if world.player.position.x <= 1435.0 and world.player.is_on_floor():
-			break
-	Input.action_release("jump")
-	Input.action_release("left")
-	if not await walk_to(1260, 48.0, 282.0): return finish()
-	_verify_edge("PATH-010", 2590, 158, 1260, 282)
+	if not await walk_to(2150): return finish()
+	if not await walk_to(2050): return finish()
+	Input.action_press("down")
+	await Helper.press(get_tree(),"jump")
+	Input.action_release("down")
+	if not await walk_to(1900): return finish()
+	if not await walk_to(1630): return finish()
+	if not await _reach("OUT-TRAIL",48.0): return finish()
+	_verify_landmark_edge("PATH-010")
 
 	if not await _reach("OUT-AQUA"): return finish()
 	if not await _reach("HUN-TRAIL", 64.0): return finish()
-	_verify_edge("PATH-012", 2920, 282, 3380, 282)
+	_verify_landmark_edge("PATH-012")
 	if not await walk_to(4040, 48.0, 224.0): return finish()
 	if not await _reach("HUN-SPLIT", 48.0): return finish()
-	_verify_edge("PATH-013", 3380, 282, 4160, 224)
+	_verify_landmark_edge("PATH-013")
 	await climb(192.0, [4040.0])
 	await walk_to(4065)
 	Input.action_press("right")
@@ -94,20 +89,20 @@ func run_checks() -> void:
 	if not await walk_to(3830): return finish()
 	await Helper.drop_through_to_y(get_tree(), world, 200.0)
 	if not await _reach("HUN-FRACT", 48.0): return finish()
-	_verify_edge("PATH-016", 4080, 68, 3220, 282)
+	_verify_landmark_edge("PATH-016")
 
 	check(_gate_locked(world._rootspan_crown_seal), "PATH-020 Rootspan crown seal must start locked before B01")
 	if not await walk_to(4320): return finish()
 	check(world.flags.get("WARP", false), "Crossing Warp Fracture must set WARP")
 	if not await _reach("HUN-DESC"): return finish()
 	if not await _reach("CAM-SHELTER"): return finish()
-	_verify_edge("PATH-019", 4520, 282, 4820, 282)
+	_verify_landmark_edge("PATH-019")
 	if not await _reach("CAM-TENT"): return finish()
 	if not await _reach("CAM-CROSS"): return finish()
-	_verify_edge("PATH-022", 4760, 282, 5040, 282)
+	_verify_landmark_edge("PATH-022")
 	if not await _reach("CAM-PACK"): return finish()
 	if not await _reach("CAM-TENT"): return finish()
-	_verify_edge("PATH-024", 5380, 282, 4760, 282)
+	_verify_landmark_edge("PATH-024")
 
 	check(_gate_locked(world._camp_ridge_gate), "PATH-025 camp ridge gate must lock before MAP_ALIGNED")
 	await walk_to(5040, 30.0, 282.0)
@@ -119,7 +114,7 @@ func run_checks() -> void:
 	check(_gate_open(world._camp_ridge_gate), "Camp ridge gate must open on MAP_ALIGNED")
 	if not await _reach("CAM-CROSS"): return finish()
 	if not await _reach("CAM-RIDGE"): return finish()
-	_verify_edge("PATH-025", 5040, 282, 5580, 282)
+	_verify_landmark_edge("PATH-025")
 
 	phase = "Chapter B: Sluice/Rootspan/Reliquary + E04"
 	print("ROUTES_EARLY_PHASE:", phase)
@@ -132,25 +127,38 @@ func run_checks() -> void:
 		if world.player.position.y <= 195.0:
 			break
 	if not await _reach("SLU-SPILL", 48.0): return finish()
-	_verify_edge("PATH-034", 5760, 352, 5740, 192)
+	_verify_landmark_edge("PATH-034")
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 330.0), "Drop through High Spillway to SLU-ENTRY"): return finish()
 	if not await walk_to(5760, 64.0, 352.0): return finish()
 
 	if not await _reach("SLU-ROOT", 48.0): return finish()
-	_verify_edge("PATH-027", 5760, 352, 5980, 414)
+	_verify_landmark_edge("PATH-027")
 	await press("interact")
+	if not await walk_to(5820,48.0,414.0): return finish()
+	await climb(368.0,[5820.0])
+	if not await _reach("SLU-ENTRY",48.0): return finish()
+	_begin_route("PATH-028")
 	if not await _reach("SLU-BELL", 48.0): return finish()
+	_verify_landmark_edge("PATH-028")
 	if not await walk_to(5820, 48.0, 414.0): return finish()
 	await climb(368.0, [5820.0])
 	if not await _reach("SLU-ENTRY", 48.0): return finish()
-	_verify_edge("PATH-028", 5760, 352, 6480, 414)
 	if not await _reach("SLU-ROOT", 48.0): return finish()
+	_begin_route("PATH-029")
 	if not await walk_to(6480, 30.0, 414.0): return finish()
 	await press("interact")
 	if not await walk_to(6590): return finish()
 	if not await _reach("SLU-SPLIT", 48.0): return finish()
-	_verify_edge("PATH-029", 5980, 414, 6220, 542)
-	_verify_edge("PATH-030", 6480, 414, 6220, 542)
+	_verify_landmark_edge("PATH-029")
+	# PATH-030 is a separate Bell-to-Split descent, not evidence reused from Root.
+	if not await walk_to(5820,48.0,414.0): return finish()
+	await climb(368.0,[5820.0])
+	if not await _reach("SLU-ENTRY",48.0): return finish()
+	if not await _reach("SLU-BELL",48.0): return finish()
+	_begin_route("PATH-030")
+	if not await walk_to(6590): return finish()
+	if not await _reach("SLU-SPLIT",48.0): return finish()
+	_verify_landmark_edge("PATH-030")
 	await press("interact")
 	check(world.flags.get("SLUICE_OPEN", false), "P01 Sluice valves must unlock Sluice Bridge")
 
@@ -161,9 +169,9 @@ func run_checks() -> void:
 	check(_gate_open(world._warden_gate) and _gate_open(world._rootspan_crown_seal), "B01 defeat must open Warden Gate & Crown Seal")
 	if not await _reach("SLU-WARD", 48.0): return finish()
 	if not await _reach("SLU-OUTLET", 48.0): return finish()
-	_verify_edge("PATH-032", 7680, 542, 8080, 542)
+	_verify_landmark_edge("PATH-032")
 	if not await _reach("ROT-BRIDGE", 56.0): return finish()
-	_verify_edge("PATH-033", 8080, 542, 8260, 542)
+	_verify_landmark_edge("PATH-033")
 
 	if not await walk_to(8760): return finish()
 	for _w2 in range(280):
@@ -176,7 +184,7 @@ func run_checks() -> void:
 	if not await _reach("ROT-CANOPY", 48.0): return finish()
 	await climb(144.0, [9016.0, 8960.0])
 	if not await _reach("ROT-FORK", 48.0): return finish()
-	_verify_edge("PATH-037", 9050, 192, 8940, 128)
+	_verify_landmark_edge("PATH-037")
 	# Cross PATH-020 high canopy walkway (-32) west -> HUN-SPLIT (x=4248 clear of 4224 tower wall)
 	await climb(88.0, [8920.0])
 	await climb(32.0, [8920.0])
@@ -184,7 +192,7 @@ func run_checks() -> void:
 	if not await walk_to(4248, 48.0, -50.0, 2400): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 210.0), "Drop from PATH-020 canopy to HUN-SPLIT"): return finish()
 	if not await walk_to(4184, 48.0, 224.0): return finish()
-	_verify_edge("PATH-020", 8940, 128, 4160, 224)
+	_verify_landmark_edge("PATH-020")
 	# Verify return ascent from HUN-SPLIT back onto eastbound PATH-020 canopy deck
 	await climb(192.0, [4040.0])
 	await walk_to(4065)
@@ -207,9 +215,9 @@ func run_checks() -> void:
 	if not await walk_to(9600): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 400.0), "Failed drop to Moss Hollow"): return finish()
 	if not await _reach("ROT-HOLLOW", 48.0): return finish()
-	_verify_edge("PATH-041", 9050, 192, 9860, 412)
+	_verify_landmark_edge("PATH-041")
 	if not await walk_to(8860, 48.0, 542.0): return finish()
-	_verify_edge("PATH-042", 9860, 412, 8860, 542)
+	_verify_landmark_edge("PATH-042")
 
 	await walk_to(9120)
 	await press("interact") # GARDEN_RESTORED
@@ -219,7 +227,7 @@ func run_checks() -> void:
 		if world.player.position.y >= 720.0:
 			break
 	if not await _reach("ROT-TUNNEL", 48.0): return finish()
-	_verify_edge("PATH-039", 8860, 542, 7400, 734)
+	_verify_landmark_edge("PATH-039")
 	if not await walk_to(8760): return finish()
 	for _w4 in range(320):
 		await get_tree().physics_frame
@@ -229,9 +237,9 @@ func run_checks() -> void:
 	await walk_to(8880)
 	await climb(208.0, [8900.0, 9096.0])
 	if not await walk_to(10380, 48.0, 282.0): return finish()
-	_verify_edge("PATH-044", 8860, 542, 10380, 282)
+	_verify_landmark_edge("PATH-044")
 	if not await _reach("REL-WORK", 48.0): return finish()
-	_verify_edge("PATH-045", 10380, 282, 10640, 282)
+	_verify_landmark_edge("PATH-045")
 
 	check(_gate_locked(world._works_door), "Reliquary works door must stay sealed before WORKS_POWER")
 	await climb(192.0, [10640.0, 10668.0, 10690.0])
@@ -240,14 +248,14 @@ func run_checks() -> void:
 		await press("interact")
 	check(world.flags.get("WORKS_POWER", false), "P03 must unlock WORKS_POWER")
 	if not await _reach("REL-GOLEM", 48.0): return finish()
-	_verify_edge("PATH-047", 10745, 176, 10960, 282)
+	_verify_landmark_edge("PATH-047")
 	if not await walk_to(11120): return finish()
 	for _w5 in range(600):
 		await get_tree().physics_frame
 		if world.player.position.y <= 82.0:
 			break
 	if not await _reach("REL-LOFT", 48.0): return finish()
-	_verify_edge("PATH-048", 10960, 282, 10780, 80)
+	_verify_landmark_edge("PATH-048")
 	await _exercise_enemy_states("REL-TUR-01", "E04")
 
 	check(verified_routes.size() == 26, "Expected all 26 early secondary routes, got %d" % verified_routes.size())

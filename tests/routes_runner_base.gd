@@ -10,13 +10,28 @@ var verified_routes: Dictionary = {}
 var verified_checkpoints: Array[String] = []
 var combat_checks: Dictionary = {}
 var save_file: String = "user://test_production_routes.json"
-var _visited_points: Array[Vector2] = []
+var _route_samples: Array[Dictionary] = []
+var _route_cursor: int = 0
+var _motion_epoch: int = 0
+var _last_sample_at := Vector2.INF
+var _active_route: Dictionary = {}
 
-func _physics_process(_dt: float) -> void:
-	if is_instance_valid(world) and is_instance_valid(world.player):
-		var pos: Vector2 = world.player.global_position
-		if _visited_points.is_empty() or _visited_points[-1].distance_to(pos) >= 16.0:
-			_visited_points.append(pos)
+func _physics_process(dt: float) -> void:
+	if not is_instance_valid(world) or not is_instance_valid(world.player):
+		return
+	var player: CharacterBody2D = world.player
+	var at: Vector2 = player.global_position
+	var rewinding: bool = player.rewind.playing
+	# A normal physics tick cannot travel farther than the measured speed bound.
+	# Discontinuous fixture moves and checkpoint resets invalidate a route interval.
+	if _last_sample_at != Vector2.INF and at.distance_to(_last_sample_at) > maxf(64.0, player.velocity.length() * dt + 24.0):
+		if not rewinding:
+			_motion_epoch += 1
+	_last_sample_at = at
+	_route_samples.append({"at":at,"frame":Engine.get_physics_frames(),"epoch":_motion_epoch,
+		"jump":Input.is_action_pressed("jump") and not player.is_on_floor(),"rewind":rewinding,
+		"flags":world.flags.duplicate()})
+
 
 func check(ok: bool, msg: String) -> bool:
 	if not ok:
@@ -64,46 +79,89 @@ func _mount(stories: bool = false, fresh: bool = true, spawn_at: Variant = null,
 	if spawn_at is Vector2:
 		world.player.position = spawn_at
 		world.player.spawn = spawn_at
-	_visited_points.clear()
-	if is_instance_valid(world) and is_instance_valid(world.player):
-		_visited_points.append(world.player.global_position)
+	_route_samples.clear()
+	_route_cursor = 0
+	_motion_epoch = 0
+	_last_sample_at = world.player.global_position
+	_active_route.clear()
+	if world.player.has_signal("died"):
+		world.player.died.connect(func() -> void: _motion_epoch += 1)
 	await get_tree().physics_frame
 	await dialogue()
 
-func _verify_edge(path_id: String, ax: float, ay: float, bx: float, by: float, required_flag: String = "", tol: float = 200.0) -> void:
-	var a := Vector2(ax, ay)
-	var b := Vector2(bx, by)
-	check(a.distance_to(b) >= 16.0, "Edge " + path_id + " endpoints collapsed")
-	if required_flag != "":
-		check(world.flags.get(required_flag, false), "Edge " + path_id + " missing prerequisite flag " + required_flag)
-	var live_pos: Vector2 = world.player.global_position if is_instance_valid(world) and is_instance_valid(world.player) else Vector2.INF
-	if _visited_points.is_empty() and live_pos != Vector2.INF:
-		_visited_points.append(live_pos)
-	var first_a := -1
-	var best_a_dist := INF
-	var last_b := -1
-	var best_b_dist := INF
-	for i: int in range(_visited_points.size()):
-		var pt := _visited_points[i]
-		var da := pt.distance_to(a)
-		if da < best_a_dist:
-			best_a_dist = da
-		if first_a == -1 and da <= tol:
-			first_a = i
-		var db := pt.distance_to(b)
-		if db < best_b_dist:
-			best_b_dist = db
-		if db <= tol:
-			last_b = i
-	if live_pos != Vector2.INF:
-		var live_db := live_pos.distance_to(b)
-		if live_db < best_b_dist:
-			best_b_dist = live_db
-		if live_db <= tol:
-			last_b = maxi(last_b, _visited_points.size())
-	check(first_a != -1 and last_b != -1 and last_b >= first_a,
-		"Edge %s not physically traversed a=%s (idx=%d, min_d=%.1f) -> b=%s (idx=%d, min_d=%.1f)" % [path_id, str(a), first_a, best_a_dist, str(b), last_b, best_b_dist])
-	verified_routes[path_id] = {"a": a, "b": b, "min_a_dist": best_a_dist, "min_b_dist": best_b_dist, "samples": _visited_points.size()}
+func _begin_route(path_id: String, method: String = "traverse", waypoints: Array[Vector2] = []) -> void:
+	_active_route = {"id":path_id,"cursor":_route_samples.size(),"method":method,"waypoints":waypoints}
+
+static func assess_route(samples: Array[Dictionary], a: Vector2, b: Vector2, required: Array, method: String = "traverse", waypoints: Array = [], tolerance: float = 64.0) -> Dictionary:
+	var result := {"ok":false,"reason":"missing endpoints","start":-1,"end":-1}
+	if samples.size() < 2 or a.distance_to(b) < 16.0 or tolerance > 96.0:
+		return result
+	# The live end of this interval must be the destination, not an earlier visit.
+	if samples[-1].at.distance_to(b) > tolerance:
+		result.reason = "current route interval does not end at destination"
+		return result
+	var start := -1
+	for i in range(samples.size()-1):
+		if samples[i].at.distance_to(a) <= tolerance and samples[i].at.distance_to(b) > tolerance:
+			start = i
+	if start < 0:
+		return result
+	var epoch: int = samples[start].epoch
+	var saw_jump := false
+	var saw_rewind := false
+	var next_waypoint := 0
+	for flag: String in required:
+		if not samples[start].flags.get(flag,false):
+			result.reason = "prerequisite missing at route start: " + flag
+			return result
+	for i in range(start,samples.size()):
+		var sample: Dictionary = samples[i]
+		if int(sample.epoch) != epoch:
+			result.reason = "teleport or respawn crossed route interval"
+			return result
+		if i > start and int(sample.frame) <= int(samples[i-1].frame):
+			result.reason = "route frames are not strictly increasing"
+			return result
+		saw_jump = saw_jump or bool(sample.get("jump",false))
+		saw_rewind = saw_rewind or bool(sample.get("rewind",false))
+		if next_waypoint < waypoints.size() and sample.at.distance_to(waypoints[next_waypoint]) <= tolerance:
+			next_waypoint += 1
+	if next_waypoint != waypoints.size() or (method == "jump" and not saw_jump) or (method == "rewind" and not saw_rewind):
+		result.reason = "required waypoint or traversal method missing"
+		return result
+	result.merge({"ok":true,"reason":"","start":start,"end":samples.size()-1},true)
+	return result
+
+func _verify_landmark_edge(path_id: String, method: String = "traverse", waypoints: Array[Vector2] = []) -> void:
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/continuous_world_v4.json"))
+	for edge: Dictionary in atlas.edges:
+		if str(edge.id) == path_id:
+			var a: Vector2 = world._landmark_pos(str(edge.a))
+			var b: Vector2 = world._landmark_pos(str(edge.b))
+			_verify_route_interval(path_id,a,b,edge.get("requires",[]),method,waypoints,64.0)
+			return
+	check(false,"Unknown route ID " + path_id)
+
+func _verify_edge(path_id: String, ax: float, ay: float, bx: float, by: float, required_flag: String = "", tol: float = 64.0) -> void:
+	_verify_route_interval(path_id,Vector2(ax,ay),Vector2(bx,by),[] if required_flag.is_empty() else [required_flag],"traverse",[],tol)
+
+func _verify_route_interval(path_id: String, a: Vector2, b: Vector2, prerequisites: Array, method: String, waypoints: Array, tolerance: float) -> void:
+	var cursor := _route_cursor
+	if not _active_route.is_empty():
+		if not check(_active_route.id == path_id,"Route interval ID mismatch"): return
+		cursor = int(_active_route.cursor)
+		method = str(_active_route.method)
+		waypoints = _active_route.waypoints
+	var interval: Array[Dictionary] = _route_samples.slice(cursor)
+	var evidence := assess_route(interval,a,b,prerequisites,method,waypoints,tolerance)
+	if check(evidence.ok,"Route %s failed: %s a=%s b=%s interval=%d..%d" % [path_id,evidence.reason,a,b,cursor,_route_samples.size()]):
+		verified_routes[path_id] = {"a":a,"b":b,"start_frame":interval[evidence.start].frame,
+			"end_frame":interval[evidence.end].frame,"method":method,"waypoints":waypoints,"tolerance":tolerance}
+	# Retain the shared endpoint only. Earlier movement is no longer eligible
+	# evidence, and long route runners do not retain every flag snapshot forever.
+	_route_samples = _route_samples.slice(maxi(0,_route_samples.size()-1))
+	_route_cursor = 0
+	_active_route.clear()
 
 func _reach(lm_id: String, y_tol: float = 48.0, max_ticks: int = 1800) -> bool:
 	var target: Vector2 = world._landmark_pos(lm_id)

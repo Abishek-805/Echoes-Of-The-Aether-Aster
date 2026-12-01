@@ -1,0 +1,106 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/authored/skyhunt_r2.gd" id="1"]
+
+[node name="SkyhuntArchitectureR2" type="Node2D"]
+
+script = ExtResource("1")
+
+[node name="HunterRoad" type="StaticBody2D" parent="."]
+
+[node name="Collision" type="CollisionPolygon2D" parent="HunterRoad"]
+
+polygon = PackedVector2Array(3200,304, 3430,304, 3540,288, 3670,304, 3900,304, 3900,420, 3200,420)
+
+[node name="TowerFoundation" type="StaticBody2D" parent="."]
+
+[node name="Collision" type="CollisionPolygon2D" parent="TowerFoundation"]
+
+polygon = PackedVector2Array(3900,304, 4260,304, 4260,432, 3900,432)
+
+[node name="WarpGardenBank" type="StaticBody2D" parent="."]
+
+[node name="Collision" type="CollisionPolygon2D" parent="WarpGardenBank"]
+
+polygon = PackedVector2Array(4260,304, 4380,288, 4480,304, 4640,304, 4640,420, 4260,432)
+
+[node name="EntryStair" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="EntryStair"]
+
+polygon = PackedVector2Array(3936,304, 4144,208, 4144,224, 3936,320)
+
+one_way_collision = true
+
+[node name="ArchiveStair" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="ArchiveStair"]
+
+polygon = PackedVector2Array(4144,208, 3936,112, 3936,128, 4144,224)
+
+one_way_collision = true
+
+[node name="WatchStair" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="WatchStair"]
+
+polygon = PackedVector2Array(3936,112, 4144,16, 4144,32, 3936,128)
+
+one_way_collision = true
+
+[node name="ObservatoryStair" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="ObservatoryStair"]
+
+polygon = PackedVector2Array(4144,16, 3936,-80, 3936,-64, 4144,32)
+
+one_way_collision = true
+
+[node name="ObservationDeck" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="ObservationDeck"]
+
+polygon = PackedVector2Array(3890,-80, 4220,-80, 4220,-64, 3890,-64)
+
+one_way_collision = true
+
+[node name="WestBalcony" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="WestBalcony"]
+
+polygon = PackedVector2Array(3824,112, 3944,112, 3944,124, 3824,124)
+
+one_way_collision = true
+
+[node name="EastBalcony" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="EastBalcony"]
+
+polygon = PackedVector2Array(4140,208, 4304,208, 4304,220, 4140,220)
+
+one_way_collision = true
+
+[node name="CanopyJoin" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="CanopyJoin"]
+
+polygon = PackedVector2Array(4220,-80, 4300,-32, 4300,-20, 4220,-68)
+
+one_way_collision = true
+
+[node name="BlindBranch" type="StaticBody2D" parent="."]
+collision_layer = 8
+
+[node name="Collision" type="CollisionPolygon2D" parent="BlindBranch"]
+
+polygon = PackedVector2Array(3500,128, 3830,112, 3830,124, 3500,142)
+
+one_way_collision = true

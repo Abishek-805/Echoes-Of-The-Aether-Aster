@@ -184,7 +184,7 @@ func run_checks() -> void:
 	if not await walk_to(4248, 48.0, -50.0, 2400): return finish()
 	if not check(await Helper.drop_through_to_y(get_tree(), world, 210.0), "Drop from PATH-020 canopy to HUN-SPLIT"): return finish()
 	if not await walk_to(4184, 48.0, 224.0): return finish()
-	_verify_edge("PATH-020", 4160, 224, 8940, 128)
+	_verify_edge("PATH-020", 8940, 128, 4160, 224)
 	# Verify return ascent from HUN-SPLIT back onto eastbound PATH-020 canopy deck
 	await climb(192.0, [4040.0])
 	await walk_to(4065)
@@ -209,7 +209,7 @@ func run_checks() -> void:
 	if not await _reach("ROT-HOLLOW", 48.0): return finish()
 	_verify_edge("PATH-041", 9050, 192, 9860, 412)
 	if not await walk_to(8860, 48.0, 542.0): return finish()
-	_verify_edge("PATH-042", 8860, 542, 9860, 412)
+	_verify_edge("PATH-042", 9860, 412, 8860, 542)
 
 	await walk_to(9120)
 	await press("interact") # GARDEN_RESTORED

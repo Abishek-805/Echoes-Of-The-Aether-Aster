@@ -34,6 +34,7 @@ func _save_set(out_path: String, mode: String) -> Error:
 		[0, "res://art/packs/high_forest/Tiles.png"],
 		[1, "res://art/packs/platformer/Floor Tiles1.png"],
 		[2, "res://art/packs/platformer/Floor Tiles2.png"],
+		[3, "res://art/packs/platformer/Other Tiles1.png"],
 	]
 	for spec: Array in sources:
 		var sid: int = spec[0]

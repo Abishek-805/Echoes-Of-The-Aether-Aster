@@ -10,6 +10,13 @@ var verified_routes: Dictionary = {}
 var verified_checkpoints: Array[String] = []
 var combat_checks: Dictionary = {}
 var save_file: String = "user://test_production_routes.json"
+var _visited_points: Array[Vector2] = []
+
+func _physics_process(_dt: float) -> void:
+	if is_instance_valid(world) and is_instance_valid(world.player):
+		var pos: Vector2 = world.player.global_position
+		if _visited_points.is_empty() or _visited_points[-1].distance_to(pos) >= 16.0:
+			_visited_points.append(pos)
 
 func check(ok: bool, msg: String) -> bool:
 	if not ok:
@@ -57,11 +64,46 @@ func _mount(stories: bool = false, fresh: bool = true, spawn_at: Variant = null,
 	if spawn_at is Vector2:
 		world.player.position = spawn_at
 		world.player.spawn = spawn_at
+	_visited_points.clear()
+	if is_instance_valid(world) and is_instance_valid(world.player):
+		_visited_points.append(world.player.global_position)
 	await get_tree().physics_frame
 	await dialogue()
 
-func _verify_edge(path_id: String, ax: float, ay: float, bx: float, by: float) -> void:
-	verified_routes[path_id] = {"a": Vector2(ax, ay), "b": Vector2(bx, by)}
+func _verify_edge(path_id: String, ax: float, ay: float, bx: float, by: float, required_flag: String = "", tol: float = 200.0) -> void:
+	var a := Vector2(ax, ay)
+	var b := Vector2(bx, by)
+	check(a.distance_to(b) >= 16.0, "Edge " + path_id + " endpoints collapsed")
+	if required_flag != "":
+		check(world.flags.get(required_flag, false), "Edge " + path_id + " missing prerequisite flag " + required_flag)
+	var live_pos: Vector2 = world.player.global_position if is_instance_valid(world) and is_instance_valid(world.player) else Vector2.INF
+	if _visited_points.is_empty() and live_pos != Vector2.INF:
+		_visited_points.append(live_pos)
+	var first_a := -1
+	var best_a_dist := INF
+	var last_b := -1
+	var best_b_dist := INF
+	for i: int in range(_visited_points.size()):
+		var pt := _visited_points[i]
+		var da := pt.distance_to(a)
+		if da < best_a_dist:
+			best_a_dist = da
+		if first_a == -1 and da <= tol:
+			first_a = i
+		var db := pt.distance_to(b)
+		if db < best_b_dist:
+			best_b_dist = db
+		if db <= tol:
+			last_b = i
+	if live_pos != Vector2.INF:
+		var live_db := live_pos.distance_to(b)
+		if live_db < best_b_dist:
+			best_b_dist = live_db
+		if live_db <= tol:
+			last_b = maxi(last_b, _visited_points.size())
+	check(first_a != -1 and last_b != -1 and last_b >= first_a,
+		"Edge %s not physically traversed a=%s (idx=%d, min_d=%.1f) -> b=%s (idx=%d, min_d=%.1f)" % [path_id, str(a), first_a, best_a_dist, str(b), last_b, best_b_dist])
+	verified_routes[path_id] = {"a": a, "b": b, "min_a_dist": best_a_dist, "min_b_dist": best_b_dist, "samples": _visited_points.size()}
 
 func _reach(lm_id: String, y_tol: float = 48.0, max_ticks: int = 1800) -> bool:
 	var target: Vector2 = world._landmark_pos(lm_id)

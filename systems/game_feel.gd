@@ -124,23 +124,35 @@ func update_region_audio(region_name: String, world_y: float) -> void:
 func _build_loop_pad(token: String, is_ambience: bool) -> AudioStreamWAV:
 	if _sfx_cache.has(token):
 		return _sfx_cache[token]
-	var dur := 3.0
+	var dur := 6.0 if not is_ambience else 4.0
 	var count := int(SAMPLE_RATE * dur)
 	var data := PackedByteArray()
 	data.resize(count * 2)
 	var base_freqs := {
-		"town": 146.83, "wilds": 164.81, "sluice": 110.0, "rootspan": 130.81,
-		"works": 98.0, "vault": 123.47, "veraya": 185.0, "gallery": 196.0,
-		"depths": 82.41, "gate": 103.83,
+		"town": 196.0, "wilds": 220.0, "sluice": 146.83, "rootspan": 164.81,
+		"works": 130.81, "vault": 174.61, "veraya": 246.94, "gallery": 261.63,
+		"depths": 110.0, "gate": 138.59,
 	}
-	var root_hz: float = float(base_freqs.get(token.split("_")[0], 146.83))
+	var root_hz: float = float(base_freqs.get(token.split("_")[0], 196.0))
+	var arp_ratios: Array[float] = [1.0, 1.25, 1.5, 1.875, 1.5, 1.125]
+	var lp := 0.0
 	for i in range(count):
 		var t := float(i) / float(SAMPLE_RATE)
 		var sample := 0.0
 		if is_ambience:
-			sample = 0.08 * sin(TAU * (root_hz * 0.5) * t) + (randf() * 2.0 - 1.0) * 0.03 * (0.6 + 0.4 * sin(TAU * t / dur))
+			var white := randf() * 2.0 - 1.0
+			lp = lerpf(lp, white, 0.06)
+			var swell := 0.55 + 0.45 * sin(TAU * t / dur)
+			sample = 0.055 * sin(TAU * (root_hz * 0.5) * t) + lp * 0.06 * swell
 		else:
-			sample = 0.09 * (sin(TAU * root_hz * t) + 0.5 * sin(TAU * (root_hz * 1.5) * t)) * (0.65 + 0.35 * sin(TAU * 2.0 * t / dur))
+			var step_dur := dur / float(arp_ratios.size())
+			var step_idx := clampi(int(t / step_dur), 0, arp_ratios.size() - 1)
+			var step_t := fmod(t, step_dur) / step_dur
+			var bell_env := exp(-step_t * 3.8)
+			var arp_hz: float = root_hz * arp_ratios[step_idx]
+			var pad := 0.45 * sin(TAU * (root_hz * 0.5) * t) + 0.25 * sin(TAU * (root_hz * 0.75) * t)
+			var chime := 0.42 * bell_env * (sin(TAU * arp_hz * t) + 0.3 * sin(TAU * arp_hz * 2.0 * t))
+			sample = 0.08 * (pad * (0.75 + 0.25 * sin(TAU * t / dur)) + chime)
 		var pcm := clampi(int(sample * 32767.0), -32768, 32767)
 		data[i * 2] = pcm & 0xFF
 		data[i * 2 + 1] = (pcm >> 8) & 0xFF

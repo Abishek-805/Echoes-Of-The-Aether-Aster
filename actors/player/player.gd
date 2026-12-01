@@ -234,7 +234,9 @@ func _physics_process(dt: float) -> void:
 			velocity.x = 0.0
 		else:
 			var target_vx := direction * RUN_SPEED + knockback_vel.x
-			var accel := (GROUND_ACCEL if grounded else AIR_ACCEL) if absf(direction) > 0.01 else (GROUND_DECEL if grounded else AIR_DECEL)
+			var reversing := absf(direction) > 0.01 and absf(velocity.x) > 25.0 and signf(direction) != signf(velocity.x)
+			var base_accel := (GROUND_ACCEL if grounded else AIR_ACCEL) * (1.45 if reversing else 1.0)
+			var accel := base_accel if absf(direction) > 0.01 else (GROUND_DECEL if grounded else AIR_DECEL)
 			velocity.x = move_toward(velocity.x, target_vx, accel * dt)
 
 	# Asymmetric Hollow Knight / Silksong gravity with apex hang
@@ -282,6 +284,10 @@ func _physics_process(dt: float) -> void:
 	if velocity.y < 0.0:
 		_try_corner_correction(dt)
 	move_and_slide()
+	if not _was_on_floor and is_on_floor() and _prev_vy > 140.0:
+		var gf_land := _feel()
+		if gf_land != null:
+			gf_land.call("spawn_burst", get_parent(), global_position + Vector2(0, 16), Color("c5ccb8"), 5, 55.0, 2.0)
 
 	if rewind_unlocked:
 		rewind.record(self, dt)
@@ -460,12 +466,17 @@ func defeat() -> void:
 	died.emit()
 
 func _draw() -> void:
+	if dodge_timer > 0.0:
+		var ghost_col := Color(0.35, 0.92, 0.88, clampf(dodge_timer * 2.2, 0.08, 0.36))
+		draw_rect(Rect2(-facing * 12.0 - 5.0, -14.0, 10.0, 28.0), ghost_col)
+		draw_rect(Rect2(-facing * 20.0 - 4.0, -10.0, 8.0, 20.0), Color(ghost_col.r, ghost_col.g, ghost_col.b, ghost_col.a * 0.5))
 	if blade_timer > 0.22:
 		var arc_center := blade_dir * 16.0
 		var base_angle := blade_dir.angle()
 		var t_fade: float = clampf((blade_timer - 0.22) / 0.23, 0.2, 1.0)
+		draw_arc(arc_center, 27.0, base_angle - 1.25, base_angle + 1.25, 18, Color(0.28, 0.88, 0.85, t_fade * 0.45), 7.0 * t_fade)
 		draw_arc(arc_center, 25.0, base_angle - 1.15, base_angle + 1.15, 16, Color(0.71, 0.96, 0.90, t_fade), 4.5 * t_fade)
-		draw_arc(arc_center, 21.0, base_angle - 0.85, base_angle + 0.85, 12, Color(1.0, 1.0, 1.0, t_fade * 0.9), 2.0)
+		draw_arc(arc_center, 21.0, base_angle - 0.85, base_angle + 0.85, 12, Color(1.0, 1.0, 1.0, t_fade * 0.95), 2.2)
 	if is_instance_valid(art):
 		return
 	var coat := Color("34495c") if hurt_flash <= 0.0 else Color.WHITE

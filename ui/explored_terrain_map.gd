@@ -1,287 +1,303 @@
 extends Control
 
-## Production Metroidvania geographical exploration map (`M`).
-## Renders real explored terrain/wall silhouettes, one-way decks, lift shafts,
-## discovered landmarks, open shortcuts, Spatial Fold arcs, and remembered gates
-## strictly inside discovered cells without spoiling unexplored chambers.
+## Phase VI Sanctuary Atlas (Explored-Terrain Metroidvania Map).
+## Opens zoomed and centered around Aster's currently explored region rather than
+## showing the entire world as a cramped horizontal strip. Supports Regional vs
+## World Atlas toggle ([Tab] or button), pan/zoom, collision-free labels,
+## clean chamber silhouettes, and zero unexplained lines into unexplored fog.
 
 signal close_requested
 
-const CELL_W := 160.0
-const CELL_H := 120.0
-const WORLD_RECT := Rect2(0.0, -480.0, 18400.0, 1960.0)
-const REGION_SPANS := [
-	{"id": "TOW", "name": "Guild Town",        "x0": 0.0,     "x1": 1456.0,  "y0": 40.0,   "y1": 480.0, "col": Color("3b4d5e")},
-	{"id": "OUT", "name": "Outer Wilds",       "x0": 1456.0,  "x1": 3184.0,  "y0": 120.0,  "y1": 460.0, "col": Color("2f5d50")},
-	{"id": "HUN", "name": "Hunter's Reach",    "x0": 3184.0,  "x1": 4640.0,  "y0": -120.0, "y1": 360.0, "col": Color("375c48")},
-	{"id": "CAM", "name": "Survey Camp",       "x0": 4640.0,  "x1": 5664.0,  "y0": 180.0,  "y1": 380.0, "col": Color("54503e")},
-	{"id": "SLU", "name": "Echo Sluice",       "x0": 5664.0,  "x1": 8160.0,  "y0": -80.0,  "y1": 760.0, "col": Color("264c60")},
-	{"id": "ROT", "name": "Rootspan",          "x0": 8160.0,  "x1": 10560.0, "y0": -120.0, "y1": 760.0, "col": Color("2d5a4a")},
-	{"id": "REL", "name": "Reliquary Works",   "x0": 10560.0, "x1": 11200.0, "y0": 40.0,   "y1": 560.0, "col": Color("584538")},
-	{"id": "SUR", "name": "Survey Vault",      "x0": 11200.0, "x1": 12000.0, "y0": -80.0,  "y1": 480.0, "col": Color("5a513c")},
-	{"id": "WAR", "name": "Warped Verge",      "x0": 12000.0, "x1": 12700.0, "y0": -80.0,  "y1": 740.0, "col": Color("47365e")},
-	{"id": "VER", "name": "Veraya Fold",       "x0": 12700.0, "x1": 13440.0, "y0": -80.0,  "y1": 620.0, "col": Color("253754")},
-	{"id": "SIL", "name": "Silent Gallery",    "x0": 13440.0, "x1": 14240.0, "y0": -80.0,  "y1": 380.0, "col": Color("4b5c64")},
-	{"id": "RES", "name": "Echo Reservoir",    "x0": 14240.0, "x1": 15040.0, "y0": -80.0,  "y1": 760.0, "col": Color("234d5b")},
-	{"id": "REW", "name": "Rewind Sanctuary",  "x0": 15040.0, "x1": 15680.0, "y0": 140.0,  "y1": 520.0, "col": Color("2a5256")},
-	{"id": "FOL", "name": "Folded Depths",     "x0": 15680.0, "x1": 16640.0, "y0": -80.0,  "y1": 980.0, "col": Color("392a54")},
-	{"id": "FIN", "name": "Final Approach",    "x0": 16640.0, "x1": 17560.0, "y0": 60.0,   "y1": 500.0, "col": Color("31485c")},
-	{"id": "GAT", "name": "Warp-Broken Gate",  "x0": 17560.0, "x1": 18400.0, "y0": 100.0,  "y1": 380.0, "col": Color("412b52")},
-]
+const MAP_CELL := Vector2(180.0, 120.0)
+const REGIONAL_SPAN := Vector2(2200.0, 1240.0)
 
 var explored_cells: Dictionary = {}
 var landmarks: Dictionary = {}
 var benches: Array = []
 var discovered_landmarks: Dictionary = {}
+var player_pos: Vector2 = Vector2.ZERO
+var checkpoint_id: String = ""
 var atlas_data: Dictionary = {}
 var flags: Dictionary = {}
 var terrain_info: Dictionary = {}
-var player_pos: Vector2 = Vector2.ZERO
-var checkpoint_id: String = ""
-var zoom: float = 1.6
-var pan: Vector2 = Vector2.ZERO
+
+var view_mode: String = "region" # "region" | "world"
+var zoom: float = 1.0
+var pan_offset: Vector2 = Vector2.ZERO
 var _dragging: bool = false
-var _touches: Dictionary = {}
-var _pinch_dist: float = 0.0
-var _revealed_world_bounds: Rect2 = Rect2()
+var _drag_last: Vector2 = Vector2.ZERO
+var _mode_btn: Button
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_build_controls()
 
+func configure_map(
+	p_cells: Dictionary,
+	p_landmarks: Dictionary,
+	p_benches: Array,
+	p_discovered: Dictionary,
+	p_player: Vector2,
+	p_checkpoint: String,
+	p_atlas: Dictionary,
+	p_flags: Dictionary,
+	p_terrain: Dictionary
+) -> void:
+	explored_cells = p_cells.duplicate(true)
+	landmarks = p_landmarks.duplicate(true)
+	benches = p_benches.duplicate()
+	discovered_landmarks = p_discovered.duplicate(true)
+	player_pos = p_player
+	checkpoint_id = p_checkpoint
+	atlas_data = p_atlas
+	flags = p_flags.duplicate(true)
+	terrain_info = p_terrain
+	view_mode = "region"
+	zoom = 1.0
+	pan_offset = Vector2.ZERO
+	_sync_mode_button()
+	queue_redraw()
+
+func _build_controls() -> void:
 	var bar := HBoxContainer.new()
-	bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	bar.position = Vector2(444, 333)
-	bar.add_theme_constant_override("separation", 3)
-	for spec: Array in [["+", "zin"], ["-", "zout"], ["Center", "center"], ["Close", "close"]]:
+	bar.position = Vector2(314, 326)
+	bar.add_theme_constant_override("separation", 5)
+	add_child(bar)
+
+	_mode_btn = Button.new()
+	_mode_btn.text = "World [Tab]"
+	_mode_btn.custom_minimum_size = Vector2(84, 24)
+	_mode_btn.add_theme_font_size_override("font_size", 10)
+	_mode_btn.pressed.connect(_toggle_view_mode)
+	bar.add_child(_mode_btn)
+
+	for spec: Array in [["+", "zin", 28], ["-", "zout", 28], ["Center", "center", 56], ["Close", "close", 52]]:
 		var b := Button.new()
 		b.text = spec[0]
+		b.custom_minimum_size = Vector2(int(spec[2]), 24)
 		b.add_theme_font_size_override("font_size", 10)
-		b.focus_mode = Control.FOCUS_NONE
 		var act: String = spec[1]
 		b.pressed.connect(func() -> void:
 			if act == "zin":
-				zoom = clampf(zoom * 1.25, 0.75, 6.0)
-				queue_redraw()
+				_set_zoom(zoom * 1.35)
 			elif act == "zout":
-				zoom = clampf(zoom / 1.25, 0.75, 6.0)
-				queue_redraw()
+				_set_zoom(zoom / 1.35)
 			elif act == "center":
-				_recenter_on_player()
+				pan_offset = Vector2.ZERO
+				zoom = 1.0
 				queue_redraw()
 			else:
 				close_requested.emit())
 		bar.add_child(b)
-	add_child(bar)
 
-func configure_map(cells: Dictionary, all_landmarks: Dictionary, bench_ids: Array, found: Dictionary, at_pos: Vector2, cp: String, v4: Dictionary = {}, game_flags: Dictionary = {}, terrain: Dictionary = {}) -> void:
-	explored_cells = cells
-	landmarks = all_landmarks
-	benches = bench_ids
-	discovered_landmarks = found
-	player_pos = at_pos
-	checkpoint_id = cp
-	atlas_data = v4
-	flags = game_flags
-	terrain_info = terrain
-	_recenter_on_player()
+func _sync_mode_button() -> void:
+	if is_instance_valid(_mode_btn):
+		_mode_btn.text = "World [Tab]" if view_mode == "region" else "Local [Tab]"
+
+func _toggle_view_mode() -> void:
+	view_mode = "world" if view_mode == "region" else "region"
+	zoom = 1.0
+	pan_offset = Vector2.ZERO
+	_sync_mode_button()
 	queue_redraw()
 
-func _recenter_on_player() -> void:
-	if size.x <= 0.0 or size.y <= 0.0:
-		pan = Vector2.ZERO
-		return
-	var view := Rect2(14, 38, size.x - 28, size.y - 68)
-	var s := minf(view.size.x / WORLD_RECT.size.x, view.size.y / WORLD_RECT.size.y) * zoom
-	pan = view.size * 0.5 - (Vector2(8.0, view.size.y * 0.5 - (WORLD_RECT.position.y + WORLD_RECT.size.y * 0.5) * s) - view.position) - player_pos * s
-
-func _process(dt: float) -> void:
-	if not visible:
-		return
-	var move_v := Vector2.ZERO
-	if Input.is_action_pressed("left") or Input.is_action_pressed("ui_left"): move_v.x += 1.0
-	if Input.is_action_pressed("right") or Input.is_action_pressed("ui_right"): move_v.x -= 1.0
-	if Input.is_action_pressed("up") or Input.is_action_pressed("ui_up"): move_v.y += 1.0
-	if Input.is_action_pressed("down") or Input.is_action_pressed("ui_down"): move_v.y -= 1.0
-	if move_v != Vector2.ZERO:
-		pan += move_v.normalized() * 260.0 * dt
-		queue_redraw()
+func _set_zoom(next_zoom: float) -> void:
+	zoom = clampf(next_zoom, 0.55, 4.5)
+	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = event.pressed
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom = clampf(zoom * 1.25, 0.75, 6.0)
-			queue_redraw()
-		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom = clampf(zoom / 1.25, 0.75, 6.0)
-			queue_redraw()
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_set_zoom(zoom * 1.18)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_set_zoom(zoom / 1.18)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+			_drag_last = mb.position
+			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
-		pan += event.relative
+		var mm := event as InputEventMouseMotion
+		pan_offset += mm.position - _drag_last
+		_drag_last = mm.position
 		queue_redraw()
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			_touches[event.index] = event.position
-		else:
-			_touches.erase(event.index)
-		_pinch_dist = _touches[0].distance_to(_touches[1]) if _touches.has(0) and _touches.has(1) else 0.0
-	elif event is InputEventScreenDrag:
-		_touches[event.index] = event.position
-		if _touches.has(0) and _touches.has(1) and _pinch_dist > 0.0:
-			var dist: float = _touches[0].distance_to(_touches[1])
-			zoom = clampf(zoom * (dist / _pinch_dist), 0.75, 6.0)
-			_pinch_dist = dist
+	elif event is InputEventKey and event.pressed:
+		var k := event as InputEventKey
+		if k.keycode == KEY_TAB:
+			_toggle_view_mode()
+			accept_event()
+		elif k.keycode in [KEY_EQUAL, KEY_KP_ADD]:
+			_set_zoom(zoom * 1.25)
+			accept_event()
+		elif k.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+			_set_zoom(zoom / 1.25)
+			accept_event()
+		elif k.keycode == KEY_C:
+			pan_offset = Vector2.ZERO
+			zoom = 1.0
 			queue_redraw()
-		elif not _touches.has(1):
-			pan += event.relative
+			accept_event()
+		elif k.keycode == KEY_LEFT:
+			pan_offset.x += 48.0
 			queue_redraw()
-	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_EQUAL, KEY_KP_ADD]:
-			zoom = clampf(zoom * 1.25, 0.75, 6.0)
+			accept_event()
+		elif k.keycode == KEY_RIGHT:
+			pan_offset.x -= 48.0
 			queue_redraw()
-		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
-			zoom = clampf(zoom / 1.25, 0.75, 6.0)
+			accept_event()
+		elif k.keycode == KEY_UP:
+			pan_offset.y += 48.0
 			queue_redraw()
-		elif event.keycode in [KEY_C, KEY_HOME]:
-			_recenter_on_player()
+			accept_event()
+		elif k.keycode == KEY_DOWN:
+			pan_offset.y -= 48.0
 			queue_redraw()
-		elif event.keycode == KEY_ESCAPE:
-			get_viewport().set_input_as_handled()
-			close_requested.emit()
+			accept_event()
 
-func _cell_explored_near(pt: Vector2, margin_cells: int = 1) -> bool:
-	var gx := int(floor(pt.x / CELL_W))
-	var gy := int(floor(pt.y / CELL_H))
-	for dx in range(-margin_cells, margin_cells + 1):
-		for dy in range(-margin_cells, margin_cells + 1):
-			if explored_cells.has("%d,%d" % [gx + dx, gy + dy]):
+func _cell_explored_near(pos: Vector2) -> bool:
+	var cx := int(floor(pos.x / MAP_CELL.x))
+	var cy := int(floor(pos.y / MAP_CELL.y))
+	for ox in range(-1, 2):
+		for oy in range(-1, 2):
+			if explored_cells.has("%d,%d" % [cx + ox, cy + oy]):
 				return true
 	return false
 
 func _rect_explored(r: Rect2) -> bool:
 	if explored_cells.is_empty():
 		return false
-	var gx0 := int(floor(r.position.x / CELL_W))
-	var gx1 := int(floor(r.end.x / CELL_W))
-	var gy0 := int(floor(r.position.y / CELL_H))
-	var gy1 := int(floor(r.end.y / CELL_H))
-	for gx in range(gx0, gx1 + 1):
-		for gy in range(gy0, gy1 + 1):
-			if explored_cells.has("%d,%d" % [gx, gy]):
+	var x0 := int(floor(r.position.x / MAP_CELL.x))
+	var x1 := int(floor(r.end.x / MAP_CELL.x))
+	var y0 := int(floor(r.position.y / MAP_CELL.y))
+	var y1 := int(floor(r.end.y / MAP_CELL.y))
+	for cy in range(y0 - 1, y1 + 2):
+		for cx in range(x0 - 1, x1 + 2):
+			if explored_cells.has("%d,%d" % [cx, cy]):
 				return true
 	return false
 
-func _region_revealed(span: Dictionary) -> bool:
-	var x0: float = float(span["x0"])
-	var x1: float = float(span["x1"])
-	for lid: String in discovered_landmarks:
-		if landmarks.has(lid):
-			var lx: float = float(landmarks[lid]["pos"].x)
-			if lx >= x0 and lx <= x1:
-				return true
-	for key: String in explored_cells:
-		var parts := key.split(",")
-		if parts.size() == 2:
-			var cx := float(int(parts[0])) * CELL_W + CELL_W * 0.5
-			if cx >= x0 and cx <= x1:
-				return true
-	return player_pos.x >= x0 and player_pos.x <= x1
-
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("09101a"))
-	draw_rect(Rect2(0, 0, size.x, 30), Color("132030"))
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(12, 20), "SANCTUARY GEOGRAPHICAL ATLAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("e3cf9c"))
-	draw_string(font, Vector2(12, 20), "M/Esc close · Drag/Arrows pan · Wheel/+/- zoom · C center · %d cells" % explored_cells.size(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 24.0, 9, Color("9ab0bd"))
-
-	var view := Rect2(14, 38, size.x - 28, size.y - 68)
-	draw_rect(view, Color("070c14"))
-	draw_rect(view, Color("1f3246"), false, 1.0)
-	var scale_x := view.size.x / WORLD_RECT.size.x
-	var scale_y := view.size.y / WORLD_RECT.size.y
-	var s := minf(scale_x, scale_y) * zoom
-	var origin := view.position + Vector2(8.0, view.size.y * 0.5 - (WORLD_RECT.position.y + WORLD_RECT.size.y * 0.5) * s) + pan
-
-	# 1. Revealed region silhouettes & atmosphere labels (unvisited regions stay fogged)
-	var rev_idx := 0
-	for span: Dictionary in REGION_SPANS:
-		if not _region_revealed(span):
-			continue
-		var rrect := Rect2(
-			origin + Vector2(span["x0"], span["y0"]) * s,
-			Vector2(span["x1"] - span["x0"], span["y1"] - span["y0"]) * s
-		).intersection(view)
-		if not rrect.has_area():
-			continue
-		var bg_col: Color = span["col"]
-		draw_rect(rrect, Color(bg_col.r, bg_col.g, bg_col.b, 0.20))
-		draw_rect(rrect, Color(bg_col.r, bg_col.g, bg_col.b, 0.55), false, 1.0)
-		var lbl_y := rrect.position.y - 4.0 if (rev_idx % 2 == 0) else rrect.end.y + 11.0
-		if lbl_y < view.position.y + 12.0:
-			lbl_y = rrect.position.y + 12.0
-		elif lbl_y > view.end.y - 4.0:
-			lbl_y = rrect.end.y - 4.0
-		draw_string(font, Vector2(rrect.position.x + 2.0, lbl_y), str(span["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.84, 0.90, 0.94, 0.88))
-		rev_idx += 1
-
-	# 2. Explored multi-elevation chamber geometry (cells + clipped real terrain silhouettes)
-	for key: String in explored_cells:
-		var parts := key.split(",")
+func _explored_world_bounds() -> Rect2:
+	var have := false
+	var min_p := player_pos
+	var max_p := player_pos
+	for raw_key in explored_cells:
+		var parts := str(raw_key).split(",")
 		if parts.size() != 2:
 			continue
-		var cx := float(int(parts[0])) * CELL_W
-		var cy := float(int(parts[1])) * CELL_H
-		var cell_rect := Rect2(origin + Vector2(cx, cy) * s, Vector2(CELL_W * s + 1.0, CELL_H * s + 1.0))
-		if not view.intersects(cell_rect):
-			continue
-		var cr := cell_rect.intersection(view)
-		var col := Color("234f4a") if cy < 120.0 else (Color("1a394e") if cy < 480.0 else Color("33264d"))
-		draw_rect(cr, Color(col.r, col.g, col.b, 0.62))
-		draw_rect(cr, Color(0.42, 0.72, 0.78, 0.26), false, 1.0)
+		var r := Rect2(Vector2(float(parts[0]) * MAP_CELL.x, float(parts[1]) * MAP_CELL.y), MAP_CELL)
+		if not have:
+			min_p = r.position
+			max_p = r.end
+			have = true
+		else:
+			min_p = Vector2(minf(min_p.x, r.position.x), minf(min_p.y, r.position.y))
+			max_p = Vector2(maxf(max_p.x, r.end.x), maxf(max_p.y, r.end.y))
+	for lid: String in discovered_landmarks:
+		if landmarks.has(lid):
+			var lp: Vector2 = landmarks[lid]["pos"]
+			min_p = Vector2(minf(min_p.x, lp.x), minf(min_p.y, lp.y))
+			max_p = Vector2(maxf(max_p.x, lp.x), maxf(max_p.y, lp.y))
+			have = true
+	if not have:
+		return Rect2(player_pos - REGIONAL_SPAN * 0.5, REGIONAL_SPAN)
+	var span := (max_p - min_p).max(Vector2(1400.0, 760.0))
+	return Rect2(min_p - Vector2(220.0, 180.0), span + Vector2(440.0, 360.0))
 
-	# 2b. Real authored solid terrain, one-way decks, lift shafts, and gates inside explored cells
+func _current_region_title() -> String:
+	var best_name := "Sanctuary"
+	var best_dist := INF
+	for lid: String in landmarks:
+		var lm: Dictionary = landmarks[lid]
+		var d: float = (lm.get("pos", Vector2.ZERO) as Vector2).distance_to(player_pos)
+		if d < best_dist:
+			best_dist = d
+			best_name = str(lm.get("region", best_name))
+	return best_name
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.05, 0.09, 0.96))
+
+	var view := Rect2(Vector2(16, 36), Vector2(size.x - 32.0, size.y - 80.0))
+	draw_rect(view, Color("070c14"))
+	draw_rect(view, Color("294757"), false, 1.5)
+
+	var active_region := _current_region_title()
+	var mode_tag := "REGIONAL MAP · " + active_region.to_upper() if view_mode == "region" else "SANCTUARY WORLD ATLAS"
+	draw_string(font, Vector2(16, 22), mode_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("f0dc96"))
+	draw_string(font, Vector2(236, 22), "M/Esc close · Tab Local/World · Drag/Arrows pan · Wheel zoom", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("99b5c4"))
+
+	# Compute camera frame in world coordinates
+	var target_rect: Rect2
+	if view_mode == "region":
+		target_rect = Rect2(player_pos - REGIONAL_SPAN * 0.5, REGIONAL_SPAN)
+	else:
+		target_rect = _explored_world_bounds()
+	var s := minf(view.size.x / maxf(1.0, target_rect.size.x), view.size.y / maxf(1.0, target_rect.size.y)) * zoom
+	var center_world := target_rect.position + target_rect.size * 0.5
+	var origin := view.position + view.size * 0.5 - center_world * s + pan_offset
 	var view_world := Rect2((view.position - origin) / s, view.size / s)
+
+	# 1. Explored chamber volumes
+	for raw_key in explored_cells:
+		var parts := str(raw_key).split(",")
+		if parts.size() != 2:
+			continue
+		var cpos := Vector2(float(parts[0]) * MAP_CELL.x, float(parts[1]) * MAP_CELL.y)
+		var crect := Rect2(cpos, MAP_CELL)
+		if not view_world.intersects(crect):
+			continue
+		var dcell := Rect2(origin + crect.position * s, crect.size * s).intersection(view)
+		if dcell.has_area():
+			draw_rect(dcell, Color(0.08, 0.14, 0.21, 0.72))
+
+	# 2. Explored solid silhouettes, ledges, lifts & gates
 	for sr: Rect2 in terrain_info.get("solid_rects", []):
 		if not view_world.intersects(sr) or not _rect_explored(sr):
 			continue
-		var clipped_w := sr.intersection(view_world)
-		var drect := Rect2(origin + clipped_w.position * s, clipped_w.size * s).intersection(view)
+		# Render deep bedrock blocks as crisp surface crusts so subterranean chambers stand out cleanly
+		var crust := sr if sr.size.y <= 96.0 else Rect2(sr.position, Vector2(sr.size.x, 36.0))
+		var drect := Rect2(origin + crust.position * s, crust.size * s).intersection(view)
 		if drect.has_area():
-			drect.size.x = maxf(drect.size.x, 1.5)
-			drect.size.y = maxf(drect.size.y, 1.5)
-			draw_rect(drect, Color("4d6b7a"))
+			drect.size.x = maxf(drect.size.x, 2.0)
+			drect.size.y = maxf(drect.size.y, 2.0)
+			draw_rect(drect, Color("243b4a"))
+			draw_rect(Rect2(drect.position, Vector2(drect.size.x, minf(2.0, drect.size.y))), Color("6fc8ba"))
 	for ow: Rect2 in terrain_info.get("oneway_rects", []):
 		if not view_world.intersects(ow) or not _rect_explored(ow):
 			continue
 		var p1 := (origin + ow.position * s).clamp(view.position, view.end)
 		var p2 := (origin + Vector2(ow.end.x, ow.position.y) * s).clamp(view.position, view.end)
-		if p1.distance_to(p2) >= 1.0:
-			draw_line(p1, p2, Color("7ccfb8"), maxf(1.5, minf(3.0, ow.size.y * s)))
+		if p1.distance_to(p2) >= 2.0:
+			draw_line(p1, p2, Color("8ad9c5"), maxf(1.5, minf(3.0, ow.size.y * s)))
 	for lt: Array in terrain_info.get("lift_tracks", []):
 		if lt.size() >= 2 and (_cell_explored_near(lt[0]) or _cell_explored_near(lt[1])):
 			var la: Vector2 = (origin + lt[0] * s).clamp(view.position, view.end)
 			var lb: Vector2 = (origin + lt[1] * s).clamp(view.position, view.end)
-			draw_line(la, lb, Color("56cdc4"), 1.6)
-			draw_circle(la, 2.0, Color("aef9eb"))
-			draw_circle(lb, 2.0, Color("aef9eb"))
+			draw_line(la, lb, Color("56cdc4"), 2.0)
+			draw_circle(la, 2.5, Color("aef9eb"))
+			draw_circle(lb, 2.5, Color("aef9eb"))
 	for gspec: Dictionary in terrain_info.get("gate_rects", []):
 		var gr: Rect2 = gspec.get("rect", Rect2())
+		if gr.size.y > 200.0:
+			gr = Rect2(Vector2(gr.position.x, gr.end.y - 144.0), Vector2(gr.size.x, 144.0))
 		if gr.has_area() and view_world.intersects(gr) and _rect_explored(gr):
 			var gdr := Rect2(origin + gr.position * s, gr.size * s).intersection(view)
 			if gdr.has_area():
-				gdr.size.x = maxf(gdr.size.x, 2.5)
-				gdr.size.y = maxf(gdr.size.y, 2.5)
-				draw_rect(gdr, Color(0.35, 0.85, 0.78, 0.45) if bool(gspec.get("open", false)) else Color("e87848"))
+				gdr.size.x = maxf(gdr.size.x, 3.0)
+				gdr.size.y = maxf(gdr.size.y, 3.0)
+				draw_rect(gdr, Color(0.35, 0.85, 0.78, 0.50) if bool(gspec.get("open", false)) else Color("e87848"))
 
-	# 3. Discovered connections, unlocked shortcuts, Spatial Folds & remembered sealed gates
+	# 3. Discovered connections ONLY (both endpoints must be discovered — never lines into fog)
 	for edge: Dictionary in atlas_data.get("edges", []):
 		var a := str(edge.get("a", ""))
 		var b := str(edge.get("b", ""))
-		if not landmarks.has(a) or not landmarks.has(b):
+		if not discovered_landmarks.has(a) or not discovered_landmarks.has(b):
 			continue
-		if not discovered_landmarks.has(a) and not discovered_landmarks.has(b):
+		if not landmarks.has(a) or not landmarks.has(b):
 			continue
 		var pa: Vector2 = origin + landmarks[a]["pos"] * s
 		var pb: Vector2 = origin + landmarks[b]["pos"] * s
@@ -300,12 +316,35 @@ func _draw() -> void:
 		elif str(edge.get("kind", "")) == "shortcut" or mode == "lift":
 			draw_line(pa, pb, Color("56cdc4") if unlocked else Color("d97854"), 1.8)
 		else:
-			draw_line(pa, pb, Color(0.55, 0.76, 0.88, 0.55) if unlocked else Color(0.85, 0.52, 0.36, 0.65), 1.0)
+			draw_line(pa, pb, Color(0.55, 0.78, 0.90, 0.55) if unlocked else Color(0.85, 0.52, 0.36, 0.65), 1.2)
 		if not unlocked:
 			var mid := (pa + pb) * 0.5
 			draw_rect(Rect2(mid - Vector2(2.5, 2.5), Vector2(5, 5)), Color("e89a48"))
 
-	# 4. Discovered Landmarks, Sanctuary Benches & Mechanism pins
+	# 4. Collision-free Labels (Region headers + Sanctuary Benches + Landmarks)
+	var placed_boxes: Array[Rect2] = []
+	var region_centroids: Dictionary = {}
+	var region_counts: Dictionary = {}
+	for lid: String in discovered_landmarks:
+		if not landmarks.has(lid):
+			continue
+		var reg: String = str(landmarks[lid].get("region", ""))
+		if reg == "":
+			continue
+		var lpos: Vector2 = landmarks[lid]["pos"]
+		region_centroids[reg] = region_centroids.get(reg, Vector2.ZERO) + lpos
+		region_counts[reg] = int(region_counts.get(reg, 0)) + 1
+
+	for reg_name: String in region_centroids:
+		var rworld: Vector2 = region_centroids[reg_name] / float(region_counts[reg_name])
+		var rp := origin + rworld * s + Vector2(-36, -24)
+		if not view.has_point(rp):
+			continue
+		var rbox := Rect2(rp - Vector2(2, 10), Vector2(maxf(56.0, reg_name.length() * 6.0), 13.0))
+		if not _overlaps_any(rbox, placed_boxes):
+			placed_boxes.append(rbox)
+			draw_string(font, rp.clamp(view.position + Vector2(6, 14), view.end - Vector2(64, 6)), reg_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("f0dc96") if reg_name == active_region else Color("8ec0cf"))
+
 	for lid: String in discovered_landmarks:
 		if not landmarks.has(lid):
 			continue
@@ -314,26 +353,36 @@ func _draw() -> void:
 			continue
 		var is_bench := benches.has(lid)
 		if is_bench:
-			draw_circle(lp, 4.0, Color("aef9eb") if lid == checkpoint_id else Color("56cdc4"))
+			draw_circle(lp, 4.2, Color("aef9eb") if lid == checkpoint_id else Color("56cdc4"))
 		else:
-			draw_circle(lp, 2.2, Color("d4c496"))
-		if zoom >= 2.6 or lid == checkpoint_id:
-			draw_string(font, lp + Vector2(5, 3), str(landmarks[lid].get("name", lid)), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("aef9eb") if lid == checkpoint_id else Color(0.82, 0.88, 0.90, 0.85))
+			draw_circle(lp, 2.4, Color("d4c496"))
+		var show_lbl := (view_mode == "region" and (is_bench or zoom >= 0.9)) or lid == checkpoint_id
+		if show_lbl:
+			var lname := str(landmarks[lid].get("name", lid))
+			var lpt := lp + Vector2(6, 3)
+			var lbox := Rect2(lpt - Vector2(1, 9), Vector2(lname.length() * 5.2, 11.0))
+			if view.encloses(lbox) and not _overlaps_any(lbox, placed_boxes):
+				placed_boxes.append(lbox)
+				draw_string(font, lpt, lname, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("aef9eb") if lid == checkpoint_id else Color(0.84, 0.90, 0.92, 0.90))
 
 	# 5. Live Aster Beacon
 	var pp := (origin + player_pos * s).clamp(view.position, view.end)
 	draw_circle(pp, 4.5, Color("ffdd73"))
 	draw_circle(pp, 7.5, Color(1.0, 0.9, 0.45, 0.48), false, 1.5)
 
-	# 6. Legend footer (no unvisited spoilers)
-	var fy := size.y - 11.0
+	# 6. Legend Footer
+	var fy := size.y - 12.0
 	draw_circle(Vector2(20, fy - 3), 3.5, Color("ffdd73"))
 	draw_string(font, Vector2(28, fy), "Aster", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
-	draw_circle(Vector2(76, fy - 3), 3.5, Color("56cdc4"))
-	draw_string(font, Vector2(84, fy), "Rest", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
-	draw_line(Vector2(124, fy - 3), Vector2(138, fy - 3), Color("56cdc4"), 2.0)
-	draw_string(font, Vector2(143, fy), "Shortcut/Lift", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
-	draw_line(Vector2(228, fy - 3), Vector2(242, fy - 3), Color("c47aff"), 2.0)
-	draw_string(font, Vector2(247, fy), "Spatial Fold", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
-	draw_rect(Rect2(326, fy - 5, 5, 5), Color("e89a48"))
-	draw_string(font, Vector2(336, fy), "Sealed Gate", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
+	draw_circle(Vector2(74, fy - 3), 3.5, Color("56cdc4"))
+	draw_string(font, Vector2(82, fy), "Rest", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
+	draw_line(Vector2(120, fy - 3), Vector2(134, fy - 3), Color("56cdc4"), 2.0)
+	draw_string(font, Vector2(139, fy), "Shortcut", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
+	draw_rect(Rect2(198, fy - 5, 5, 5), Color("e89a48"))
+	draw_string(font, Vector2(208, fy), "Locked Gate", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color("e8ecee"))
+
+static func _overlaps_any(candidate: Rect2, boxes: Array[Rect2]) -> bool:
+	for b: Rect2 in boxes:
+		if candidate.intersects(b):
+			return true
+	return false

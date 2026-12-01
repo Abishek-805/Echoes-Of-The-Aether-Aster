@@ -1,4 +1,15 @@
-# Playtest & Automated Verification Results (Phase V Alpha Prep)
+# Playtest & Automated Verification Results (Phase VI Opening Benchmark)
+
+## Phase VI Opening Benchmark Status (`codex/phase6-creative-polish`)
+- Rebuilt Opening Benchmark (`Guild Town`, `Outer Wilds`, `Hunter's Reach`, plus Title Screen, compact diegetic HUD, zoomed Regional Exploration Map, movement/combat feel, audio synthesis, and hardened chronological `_verify_edge()` in `tests/routes_runner_base.gd`).
+- Before/after PNG captures saved in `art/previews/` (`before_v5_*.png` vs updated `p4_title_screen.png`, `p4_guild_town_visual.png`, `p4_artificer_visual.png`, `p6_guild_undercroft.png`, `p4_outer_wilds_visual.png`, `p4_outer_cache_m02.png`, `p4_hunters_reach_visual.png`, `p4_hunters_blind_m03.png`, `p6_skyhunt_warp.png`, `p4_map_preview.png`).
+- Playable Windows Opening Benchmark checkpoint exported to `build/windows/aster.exe` (`109,178,368` bytes, `.pck` `66,579,688` bytes) and smoke-tested cleanly (`--quit-after 45`).
+- **`human_approved_entries` remains `0` pending human review of the Opening Benchmark before rebuilding Regions 04–16.**
+
+## Phase V Failed Alpha Quality Review (Human Playtest Record)
+- Although Phase V achieved `76/76` automated regression checks and `357/357` technical migration entries, direct visual and playtest review of the actual runtime screenshots scored ~`1/5` across visual presentation, ground/platform cohesion, building integration, UI/title/HUD/map usability, horizontal world layout, and combat/animation feel.
+- Major defects logged in `docs/OVERHAUL/PHASE6_BENCHMARK_PLAN.md` (floating thin ground slabs showing parallax mountains beneath solid streets, exposed black/brown collision polygons, unsupported mid-air stone columns and slices, half-cropped/unbacked houses, repetitive overwhelming sunset backdrop, oversized HUD buttons, generic scrolling title screen, zoomed-out overlapping map with diag lines, and overly forgiving `_verify_edge()` in `tests/routes_runner_base.gd`).
+- **`human_approved_entries` stays strictly `0` until human review approves rebuilt regions.**
 
 ## Runtime Screenshots & Visual Review (`tools/capture_continuous_views.gd`)
 - Inspected full regional continuous captures (`art/previews/cw_*.png`, `p4_*.png`), restored hydraulic scenes (`p4_water_garden_restored.png`, `p4_echo_reservoir_active.png`), upgraded terrain-silhouette exploration map (`p4_map_preview.png`), and dedicated closeups for `E04` (`p4_e04_turret.png`) and `E06` (`p4_e06_keeper.png`).

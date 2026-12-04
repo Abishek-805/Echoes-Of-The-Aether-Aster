@@ -26,7 +26,8 @@ static func build(terrain: Node2D) -> void:
 	var timber := _patch("res://art/packs/platformer/House Tiles.png",Rect2i(48,96,64,16))
 	var rock := _patch("res://art/packs/high_forest/Tiles.png",Rect2i(16,96,32,32))
 	var soil := _patch("res://art/packs/platformer/House Tiles.png",Rect2i(96,112,48,16))
-	var deep_soil := _patch("res://art/packs/high_forest/Tiles.png",Rect2i(0,176,48,32))
+	var deep_soil := load("res://art/runtime/opening_forest_earth.png") if ResourceLoader.exists("res://art/runtime/opening_forest_earth.png") else _patch("res://art/packs/high_forest/Tiles.png",Rect2i(16,96,32,32))
+	var interior_wall := load("res://art/runtime/opening_interior_wall.png") if ResourceLoader.exists("res://art/runtime/opening_interior_wall.png") else stone
 	var roof := _patch("res://art/packs/platformer/House Tiles.png",Rect2i(96,32,16,32))
 	var grass := _patch("res://art/packs/high_forest/Tiles.png",Rect2i(0,0,64,16))
 	for name: String in ["MemorialStreet","WorkshopStreet","ServicePassage","WildsBank","WestRecoveryStep","BrookRecovery","WildsRise"]:
@@ -34,7 +35,7 @@ static func build(terrain: Node2D) -> void:
 		var town := name in ["MemorialStreet","WorkshopStreet","ServicePassage"]
 		body_node.set_meta("surface_material", "stone" if town or name == "WestRecoveryStep" or name == "BrookRecovery" else "grass")
 		var shape := terrain.get_node(name+"/Collision") as CollisionPolygon2D
-		_face(terrain,shape.polygon,deep_soil if town else deep_soil,Color("262a30") if town else Color("5f655c"),-2)
+		_face(terrain,shape.polygon,deep_soil,Color("262a30") if town else Color.WHITE,-2)
 		if town:
 			var upper_strip := PackedVector2Array()
 			for pt: Vector2 in shape.polygon:
@@ -52,8 +53,8 @@ static func build(terrain: Node2D) -> void:
 	# the fountain and reads as part of the hall's east retaining structure.
 	var fountain_back := Sprite2D.new()
 	fountain_back.texture = load("res://art/packs/platformer/Angel Statue.png")
-	fountain_back.position = Vector2(305,225)
-	fountain_back.z_index = -7
+	fountain_back.position = Vector2(246,272)
+	fountain_back.z_index = -6
 	terrain.add_child(fountain_back)
 	# Plaza retaining ashlar wall band (y=304..352) + stepped stringcourse trim
 	_face(terrain,PackedVector2Array([Vector2(0,304),Vector2(960,304),Vector2(960,352),Vector2(0,352)]),pale_stone,Color("bac0bb"),-1)
@@ -97,15 +98,20 @@ static func build(terrain: Node2D) -> void:
 		_face(terrain,PackedVector2Array([Vector2(gx-10,294),Vector2(gx+10,294),Vector2(gx+12,304),Vector2(gx-12,304)]),pale_stone,Color("a8aeaa"),-5)
 		if gx < 1400.0:
 			_beam(terrain,Vector2(gx,222),Vector2(gx+28,192),8,timber,Color("644b35"),-6)
-	# Close House Tiles assembly openings cleanly without dark seams
+	# Close House Tiles assembly openings smoothly with warm wainscot interior siding & plank floorboards
 	for building: Array in [[150.0,304.0],[800.0,64.0]]:
 		var x: float = building[0]
 		var y: float = building[1]
-		_face(terrain,PackedVector2Array([Vector2(x-86,y-134),Vector2(x+86,y-134),Vector2(x+86,y),Vector2(x-86,y)]),stone,Color("7a6d62"),-6)
+		_face(terrain,PackedVector2Array([Vector2(x-86,y-134),Vector2(x+86,y-134),Vector2(x+86,y),Vector2(x-86,y)]),interior_wall,Color("b8a898"),-6)
+		_beam(terrain,Vector2(x-82,y-4),Vector2(x+82,y-4),8,timber,Color("a6835c"),-5)
 		_face(terrain,PackedVector2Array([Vector2(x-112,y-128),Vector2(x,y-224),Vector2(x+112,y-128)]),roof,Color("9a5f4f"),-6)
 	# Clean ashlar jambs framing the Service Passage trapdoor opening (x=960..1120)
 	_beam(terrain,Vector2(954,304),Vector2(954,352),12,pale_stone,Color("aeb5b2"),0)
 	_beam(terrain,Vector2(1126,304),Vector2(1126,352),12,pale_stone,Color("aeb5b2"),0)
+	# Framed ashlar culvert sill & mossy masonry retaining walls around the Brook Basin (x=1760..2080)
+	_beam(terrain,Vector2(1762,368),Vector2(1762,404),12,pale_stone,Color("8d9898"),-1)
+	_beam(terrain,Vector2(2078,368),Vector2(2078,404),12,pale_stone,Color("8d9898"),-1)
+	_beam(terrain,Vector2(1760,398),Vector2(2080,398),8,stone,Color("5c6870"),-2)
 	# A masonry service chamber under the street, with framed timber ceiling joists & pilasters (zero black void band)
 	_face(terrain,PackedVector2Array([Vector2(960,352),Vector2(1450,352),Vector2(1540,390),Vector2(1450,432),Vector2(960,432)]),stone,Color("7c888c"),-8)
 	_beam(terrain,Vector2(960,356),Vector2(1452,356),14,timber,Color("6c523c"),-3)
@@ -117,6 +123,8 @@ static func build(terrain: Node2D) -> void:
 	_face(terrain,bough.polygon,timber,Color("9d9b75"),-1)
 	for pair: Array in [[Vector2(2270,254),Vector2(2310,304)],[Vector2(2420,198),Vector2(2470,304)],[Vector2(2640,184),Vector2(2688,304)]]:
 		_beam(terrain,pair[0],pair[1],20,timber,Color("797c55"),-5)
+		var foot: Vector2 = pair[1]
+		_face(terrain,PackedVector2Array([Vector2(foot.x-12,foot.y-10),Vector2(foot.x+12,foot.y-10),Vector2(foot.x+14,foot.y),Vector2(foot.x-14,foot.y)]),pale_stone,Color("9ea49b"),-4)
 
 static func _build_guild_stairs(terrain: Node2D, timber: Texture2D, pale_stone: Texture2D) -> void:
 	# Angled timber stair stringers connect flights cohesively to landings without flat post strips.

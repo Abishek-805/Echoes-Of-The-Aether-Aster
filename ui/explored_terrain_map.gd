@@ -347,6 +347,14 @@ func _draw() -> void:
 
 	# 4. Collision-free Labels (Region headers + Sanctuary Benches + Landmarks)
 	var placed_boxes: Array[Rect2] = []
+	var pp := (origin + player_pos * s).clamp(view.position, view.end)
+	placed_boxes.append(Rect2(pp - Vector2(12, 12), Vector2(24, 24)))
+	for lid: String in discovered_landmarks:
+		if landmarks.has(lid):
+			var dlp: Vector2 = origin + landmarks[lid]["pos"] * s
+			if view.has_point(dlp):
+				placed_boxes.append(Rect2(dlp - Vector2(6, 6), Vector2(12, 12)))
+
 	var region_centroids: Dictionary = {}
 	var region_counts: Dictionary = {}
 	for lid: String in discovered_landmarks:
@@ -364,14 +372,21 @@ func _draw() -> void:
 		var rp := origin + rworld * s + Vector2(-36, -24)
 		if not view.has_point(rp):
 			continue
-		var rbox := Rect2(rp - Vector2(2, 10), Vector2(maxf(56.0, reg_name.length() * 6.0), 13.0))
+		var clamped_rp := rp.clamp(view.position + Vector2(6, 14), view.end - Vector2(64, 6))
+		var rbox := Rect2(clamped_rp - Vector2(2, 10), Vector2(maxf(56.0, reg_name.length() * 6.0), 13.0))
 		if not _overlaps_any(rbox, placed_boxes):
 			placed_boxes.append(rbox)
-			draw_string(font, rp.clamp(view.position + Vector2(6, 14), view.end - Vector2(64, 6)), reg_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("f0dc96") if reg_name == active_region else Color("8ec0cf"))
+			draw_string(font, clamped_rp, reg_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("f0dc96") if reg_name == active_region else Color("8ec0cf"))
 
+	var ordered_lids: Array[String] = []
 	for lid: String in discovered_landmarks:
-		if not landmarks.has(lid):
-			continue
+		if landmarks.has(lid) and (lid == checkpoint_id or benches.has(lid)):
+			ordered_lids.append(lid)
+	for lid: String in discovered_landmarks:
+		if landmarks.has(lid) and not ordered_lids.has(lid):
+			ordered_lids.append(lid)
+
+	for lid: String in ordered_lids:
 		var lp: Vector2 = origin + landmarks[lid]["pos"] * s
 		if not view.has_point(lp):
 			continue
@@ -383,14 +398,16 @@ func _draw() -> void:
 		var show_lbl := (view_mode == "region" and (is_bench or zoom >= 0.9)) or lid == checkpoint_id
 		if show_lbl:
 			var lname := str(landmarks[lid].get("name", lid))
-			var lpt := lp + Vector2(6, 3)
-			var lbox := Rect2(lpt - Vector2(1, 9), Vector2(lname.length() * 5.2, 11.0))
-			if view.encloses(lbox) and not _overlaps_any(lbox, placed_boxes):
-				placed_boxes.append(lbox)
-				draw_string(font, lpt, lname, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("aef9eb") if lid == checkpoint_id else Color(0.84, 0.90, 0.92, 0.90))
+			var lw := lname.length() * 5.2
+			for off: Vector2 in [Vector2(8, 3), Vector2(8, -10), Vector2(-lw - 8, 3), Vector2(8, 15)]:
+				var lpt := lp + off
+				var lbox := Rect2(lpt - Vector2(2, 10), Vector2(lw + 4.0, 12.0))
+				if view.encloses(lbox) and not _overlaps_any(lbox, placed_boxes):
+					placed_boxes.append(lbox)
+					draw_string(font, lpt, lname, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color("aef9eb") if lid == checkpoint_id else Color(0.84, 0.90, 0.92, 0.90))
+					break
 
 	# 5. Live Aster Beacon
-	var pp := (origin + player_pos * s).clamp(view.position, view.end)
 	draw_circle(pp, 4.5, Color("ffdd73"))
 	draw_circle(pp, 7.5, Color(1.0, 0.9, 0.45, 0.48), false, 1.5)
 

@@ -190,9 +190,12 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	_sprite(terrain, gh + "Flowering Tree.png", Vector2(310, 250), -8)
 	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(180, 28, 52, 84), Vector2(615, 260), -8)
 
-	# Guild Hall (West Hub Plaza)
+	# Guild Hall (West Hub Plaza) + warm interior hearth/table furnishings
 	_sprite_region(terrain, gh + "House Tiles.png", Rect2(0,0,224,224), Vector2(150,192), -4)
 	_glow(terrain, Vector2(150, 262), Vector2(1.3, 1.1), Color(1.0, 0.72, 0.34, 0.34), -3)
+	_sprite_region(terrain, gh + "Cooking area.png", Rect2(0, 0, 48, 32), Vector2(174, 286), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(0, 0, 40, 24), Vector2(106, 290), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(198, 28, 30, 26), Vector2(154, 224), -3)
 
 	# Release Fountain Plaza (TOW-MEM iconic centerpiece)
 	_sprite(terrain, "res://art/runtime/opening_release_fountain.png", Vector2(305, 256), -3)
@@ -201,9 +204,11 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	# Grounded stone retaining wall arches supporting Orphanage Hill & GuildRoof stairs
 	for px: float in [250.0, 370.0, 480.0]:
 		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 276), -7, Color(0.84, 0.88, 0.94))
-	# Orphanage Hill cozy house (Mira's Orphanage) perched solidly on upper terrace + potted flora
+	# Orphanage Hill cozy house (Mira's Orphanage) perched solidly on upper terrace + potted flora + interior furnishings
 	_sprite_region(terrain, gh + "House Tiles.png", Rect2(224,0,224,224), Vector2(800,-48), -5)
 	_glow(terrain, Vector2(800, 32), Vector2(1.1, 1.0), Color(1.0, 0.74, 0.36, 0.28), -4)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(0, 0, 40, 24), Vector2(822, 52), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(60, 8, 16, 24), Vector2(854, 52), -3)
 	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(2, 2, 34, 42), Vector2(704, 46), -3)
 	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(44, 2, 34, 42), Vector2(902, 46), -3)
 	_sprite_region(terrain, gh + "Decor.png", Rect2(60, 8, 16, 24), Vector2(726, 52), -3)
@@ -226,9 +231,17 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	for wx: int in range(1776, 2070, 32):
 		_spawn_animated_strip(terrain, gh + "Animated Sprites/GandalfHardcore Water Tiles sheet.png", 32, 32, 0, 5, 7.0, Vector2(wx, 384), -1)
 		_spawn_animated_strip(terrain, gh + "Animated Sprites/GandalfHardcore Water Tiles sheet.png", 32, 32, 1, 5, 7.0, Vector2(wx, 400), -2)
-	# Waterfall cascading down from West cliff pier
-	for wy: float in [318.0, 350.0, 382.0]:
-		_sprite_region(terrain, hf + "Tiles.png", Rect2(48, 272, 48, 32), Vector2(1778, wy), -2)
+	# Waterfall cascading down from West cliff pier (opaque flow backdrop + animated ripple sheet + mossy bank boulders)
+	var wf_back := Polygon2D.new()
+	wf_back.polygon = PackedVector2Array([Vector2(1762, 304), Vector2(1790, 304), Vector2(1790, 396), Vector2(1762, 396)])
+	wf_back.color = Color("2e80a8")
+	wf_back.z_index = -3
+	terrain.add_child(wf_back)
+	for wy: float in [318.0, 350.0, 378.0]:
+		_spawn_animated_strip(terrain, gh + "Animated Sprites/GandalfHardcore Water Tiles sheet.png", 32, 32, 0, 5, 8.0, Vector2(1776, wy), -2, Color(0.88, 0.98, 1.0, 0.96))
+	_sprite_region(terrain, gh + "Decor.png", Rect2(4, 204, 86, 36), Vector2(1722, 292), -2)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(92, 204, 86, 36), Vector2(1822, 390), -1)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(92, 204, 86, 36), Vector2(2044, 390), -1)
 	_glow(terrain, Vector2(1940, 378), Vector2(0.8, 0.8), Color(0.32, 0.90, 0.88, 0.28), -1)
 
 	# Friendly Guild Town NPCs (Captain Bram & Caretaker Mira) + plaza torches
@@ -240,22 +253,21 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 		_glow(terrain, Vector2(tx, 282), Vector2(0.7, 0.7), Color(1.0, 0.72, 0.36, 0.30), -1)
 
 	# --- OUTER WILDS FOREST GROVES, OVERGROWN AQUEDUCT PIERS & BELL LANDMARK ---
-	# Grounded stone aqueduct piers supporting OUT-CACHE (x=2288..2672, y=176)
+	# Grounded stone aqueduct piers BEHIND foliage, anchored with mossy bushes at meadow base
 	for ax: float in [2352.0, 2500.0, 2612.0]:
-		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(ax, 256), -4)
-	# Relay pylon & M02 conduit trim on aqueduct deck
-	_sprite_region(terrain, gh + "Decor.png", Rect2(312, 112, 28, 40), Vector2(2520, 156), -2)
+		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(ax, 256), -7, Color(0.88, 0.92, 0.90))
+		_sprite_region(terrain, gh + "Decor.png", Rect2(4, 290, 52, 22), Vector2(ax, 294), -3)
 	_glow(terrain, Vector2(2590, 158), Vector2(0.95, 0.95), Color(0.34, 0.92, 0.88, 0.32), -2)
 
-	# Trees & boulders anchored solidly into Outer Wilds meadow (bottom aligned cleanly to y=304)
+	# Trees & boulders anchored cleanly into Outer Wilds meadow (zero floating props!)
 	_sprite(terrain, gh + "Tree1.png", Vector2(1655, 240), -6)
 	_sprite(terrain, gh + "Large Pine Tree.png", Vector2(2180, 212), -6)
-	_sprite(terrain, gh + "Tree2.png", Vector2(2380, 240), -6)
+	_sprite(terrain, gh + "Tree2.png", Vector2(2380, 240), -5)
 	_sprite(terrain, gh + "Birch1.png", Vector2(2690, 240), -6)
 	_sprite(terrain, gh + "Tree3.png", Vector2(2840, 240), -6)
 	_sprite(terrain, gh + "Large Pine Tree.png", Vector2(3040, 212), -6)
-	_sprite_region(terrain, hf + "Props-Rocks.png", Rect2(0, 64, 64, 48), Vector2(1705, 282), -3)
-	_sprite_region(terrain, gh + "Decor.png", Rect2(0, 112, 80, 36), Vector2(2235, 288), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(4, 204, 86, 36), Vector2(1688, 292), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(4, 290, 52, 22), Vector2(2235, 294), -3)
 	_sprite_region(terrain, gh + "Angel Statue.png", Rect2(0, 0, 32, 64), Vector2(2760, 272), -4)
 
 	# Lush foreground grass tufts along Outer Wilds floor (no mid-air clumps!)
@@ -267,25 +279,36 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 		_sprite(terrain, "res://art/runtime/opening_foreground_leaves.png", Vector2(fx, 18), 18, Color(0.92, 0.96, 1.0, 0.88))
 
 static func _add_hunters_reach_and_canopy_visuals(terrain: Node2D) -> void:
+	var hf := "res://art/packs/high_forest/"
 	var gh := "res://art/packs/platformer/"
 	# Grounded Giant Forest Trunks rising all the way up to support High Canopy Loop (y=-80..304)
 	for tx: float in [2480.0, 2880.0, 3120.0, 3440.0]:
 		for seg_y: float in [240.0, 112.0, -16.0]:
 			_sprite_region(terrain, gh + "Pine forest sheet.png", Rect2(0, 0, 48, 128), Vector2(tx, seg_y), -7)
 
-	# Hunter's Reach Grounded Camp Outpost (x=3260..3480)
+	# Hunter's Reach Grounded Camp Outpost (x=3260..3480) + supply logs, barrels, lantern & survey spyglasses
 	_sprite(terrain, gh + "Large Tent.png", Vector2(3355, 260), -4)
 	_spawn_animated_strip(terrain, gh + "Campfire sheet.png", 32, 32, 0, 6, 8.0, Vector2(3422, 288), -2)
 	_glow(terrain, Vector2(3422, 280), Vector2(1.0, 1.0), Color(1.0, 0.68, 0.28, 0.36), -1)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(170, 44, 46, 22), Vector2(3302, 294), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(60, 8, 16, 24), Vector2(3452, 292), -3)
+	_sprite(terrain, "res://art/runtime/opening_survey_spyglass.png", Vector2(3764, 104), -2)
+	_sprite(terrain, "res://art/runtime/opening_survey_spyglass.png", Vector2(4092, -91), -2)
+	for tower_ty: float in [250.0, 160.0, 64.0, -32.0]:
+		_spawn_animated_strip(terrain, gh + "Torch.png", 16, 32, 0, 4, 8.0, Vector2(4008, tower_ty), -2)
+		_glow(terrain, Vector2(4008, tower_ty - 6.0), Vector2(0.85, 0.85), Color(1.0, 0.72, 0.34, 0.34), -2)
 
 	# Grounded Timber Scaffolding Towers under Hunter Blind (M03 x=3520..3840) & Skyhunt Approach
 	for px: float in [3560.0, 3720.0, 3880.0]:
-		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 264), -5)
+		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 264), -6, Color(0.86, 0.84, 0.80))
 
-
-	# Fractured Echo Warp Monument Ring (HUN-FRACT x=4240)
-	_sprite(terrain, "res://art/runtime/opening_warp_ring.png", Vector2(4240, 244), -4)
-	_glow(terrain, Vector2(4240, 240), Vector2(1.3, 1.3), Color(0.64, 0.42, 0.98, 0.40), -3)
+	# Fractured Echo Warp Monument Ring (HUN-FRACT x=4240) + flanking monolith stones
+	var warp_spr := _sprite(terrain, "res://art/runtime/opening_warp_ring.png", Vector2(4244, 260), -4)
+	if warp_spr != null:
+		warp_spr.scale = Vector2(0.90, 0.90)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(92, 204, 86, 36), Vector2(4190, 292), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(92, 204, 86, 36), Vector2(4298, 292), -3)
+	_glow(terrain, Vector2(4240, 240), Vector2(1.4, 1.4), Color(0.64, 0.42, 0.98, 0.44), -3)
 
 	# Grounded Hunter's Reach pine grove & tall grass
 	for px: float in [3260.0, 3500.0, 4390.0, 4560.0]:
@@ -393,8 +416,8 @@ static func _attach_world_object_sprites(world: Node2D, terrain: Node2D) -> void
 		var wtex: Texture2D = load("res://art/runtime/opening_wildlife.png")
 		for wspec: Array in [
 			["finch", 2, Vector2(310, 232), 26.0, 1.1, 0.0],
-			["hare",  1, Vector2(1690, 293), 18.0, 1.4, 0.8],
-			["deer",  0, Vector2(2360, 292), 34.0, 0.45, 1.5],
+			["hare",  1, Vector2(1636, 294), 18.0, 1.4, 0.8],
+			["deer",  0, Vector2(2262, 294), 24.0, 0.45, 1.5],
 			["hare",  1, Vector2(2960, 293), 22.0, 1.2, 2.2],
 			["deer",  0, Vector2(3460, 292), 28.0, 0.4, 0.4],
 			["finch", 2, Vector2(4090, 68),  30.0, 1.3, 1.1],
@@ -459,15 +482,16 @@ static func _spawn_animated_strip(parent: Node2D, path: String, fw: int, fh: int
 	anim.play("loop")
 	parent.add_child(anim)
 
-static func _sprite(parent: Node2D, path: String, pos: Vector2, z: int, tint: Color = Color.WHITE) -> void:
+static func _sprite(parent: Node2D, path: String, pos: Vector2, z: int, tint: Color = Color.WHITE) -> Sprite2D:
 	if not ResourceLoader.exists(path):
-		return
+		return null
 	var spr := Sprite2D.new()
 	spr.texture = load(path)
 	spr.position = pos
 	spr.z_index = z
 	spr.modulate = tint
 	parent.add_child(spr)
+	return spr
 
 static func _sprite_region(parent: Node2D, path: String, region: Rect2, pos: Vector2, z: int) -> void:
 	if not ResourceLoader.exists(path):

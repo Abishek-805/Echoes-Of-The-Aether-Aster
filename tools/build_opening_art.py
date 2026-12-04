@@ -897,6 +897,43 @@ def build_props_and_pickups() -> None:
                 px[x, y] = (255, 255, 255, a)
     glow.save(OUT / "light_glow.png")
 
+    # Seamless Dark Forest Earth Strata Tile (48x48, no grass tips!)
+    earth_im = Image.new("RGBA", (48, 48), (34, 30, 26, 255))
+    ed = ImageDraw.Draw(earth_im)
+    erng = random.Random(29)
+    for _ in range(44):
+        ex = erng.randint(0, 44)
+        ey = erng.randint(0, 44)
+        ew = erng.randint(4, 9)
+        eh = erng.randint(3, 6)
+        col = erng.choice(["#2a2621", "#312c26", "#3d372f", "#24211d"])
+        ed.rectangle((ex, ey, min(47, ex + ew), min(47, ey + eh)), fill=col)
+    for _ in range(14):
+        px_e = erng.randint(2, 43)
+        py_e = erng.randint(2, 43)
+        ed.ellipse((px_e, py_e, px_e + 3, py_e + 2), fill="#4a463d")
+    earth_im.save(OUT / "opening_forest_earth.png")
+
+    # Warm Guild Interior Wainscot & Plaster Wall Tile (48x48)
+    wall_im = Image.new("RGBA", (48, 48), (94, 79, 64, 255))
+    wd = ImageDraw.Draw(wall_im)
+    for wy in range(0, 48, 12):
+        wd.line([(0, wy), (47, wy)], fill="#4a3b2e")
+    for wx in range(0, 48, 16):
+        wd.line([(wx, 0), (wx, 47)], fill="#584738")
+    wd.rectangle((0, 0, 47, 5), fill="#735a44")
+    wall_im.save(OUT / "opening_interior_wall.png")
+
+    # Brass Survey Observation Spyglass on Tripod (24x24)
+    spy_im, sd = new_canvas(24, 24)
+    sd.line([(12, 11), (6, 23)], fill=hx("wood_dk"), width=2)
+    sd.line([(12, 11), (18, 23)], fill=hx("wood_dk"), width=2)
+    sd.line([(12, 11), (12, 23)], fill=hx("wood"), width=2)
+    sd.line([(5, 13), (20, 7)], fill=hx("ink"), width=5)
+    sd.line([(5, 13), (19, 7)], fill=hx("gold"), width=3)
+    sd.ellipse((18, 5, 22, 9), fill=hx("cyan_hi"), outline=hx("ink"))
+    spy_im.save(OUT / "opening_survey_spyglass.png")
+
     # Ambient Opening Wildlife Strip (3 slots x 32x24 -> 96x24): Meadow Deer, Bristle Hare, Copperwing Finch
     wild = Image.new("RGBA", (96, 24), (0, 0, 0, 0))
     im_d, dd = new_canvas(32, 24)

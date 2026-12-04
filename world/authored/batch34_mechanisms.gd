@@ -171,11 +171,11 @@ static func prompt_for(world: Node2D) -> String:
 		const M02_NAMES := ["Source Diverter", "Service Relay", "Cache Receiver"]
 		var m02_hit := _nearest_m02_target(at)
 		if m02_hit >= 0 and m02_hit < 3 and m02_hit >= world._m02_step:
-			return "[E] Align M02 %s (%d/3)" % [M02_NAMES[m02_hit], world._m02_step + 1]
+			return "[E] Align %s (%d/3)" % [M02_NAMES[m02_hit], world._m02_step + 1]
 		if m02_hit == 3:
-			return "[E] Inspect Dead Archive Spur (Reset Risk)"
+			return "[E] Examine Severed Conduit Spur"
 	if not flags.get("M03_BLIND_FOUND", false):
-		const M03_NAMES := ["Inspect Hunter Trail Tag (1/3)", "Follow Boot-Scuffed Tag (2/3)", "Open Covered Hunter Blind (3/3)"]
+		const M03_NAMES := ["Examine Hunter Trail Cairn (1/3)", "Follow Boot-Scuffed Cairn (2/3)", "Open Covered Hunter Blind (3/3)"]
 		for idx in range(M03_TAGS.size()):
 			if at.distance_to(M03_TAGS[idx]) < 36.0 and idx >= world._m03_step:
 				return "[E] " + M03_NAMES[idx]
@@ -737,22 +737,31 @@ static func journal_summary(world: Node2D) -> String:
 
 static func draw_overlays(world: Node2D) -> void:
 	var flags: Dictionary = world.flags
-	# M02 Outer Wilds Cache circuit (cyan Source->Relay->Receiver, red Dead Archive Spur)
+	# Outer Wilds Cache circuit: bronze & quartz conduit pylons linked along the aqueduct deck
 	for idx in range(M02_NODES.size()):
 		var mp: Vector2 = M02_NODES[idx]
 		var lit: bool = bool(flags.get("M02_CACHE_OPEN", false)) or idx < int(world._m02_step)
-		world.draw_rect(Rect2(mp + Vector2(-6, -10), Vector2(12, 20)), Color("263945"))
-		world.draw_circle(mp + Vector2(0, -6), 4.0, Color("56cdc4") if lit else Color("e09c5a"))
+		if idx < M02_NODES.size() - 1:
+			var next_mp: Vector2 = M02_NODES[idx + 1]
+			world.draw_line(mp + Vector2(0, 6), next_mp + Vector2(0, 6), Color("56cdc4") if lit else Color("5c686e"), 1.5)
+		world.draw_rect(Rect2(mp + Vector2(-7, 4), Vector2(14, 14)), Color("4a545e"))
+		world.draw_rect(Rect2(mp + Vector2(-4, -8), Vector2(8, 12)), Color("7d6342"))
+		var core_col := Color("5ef2d6") if lit else Color("e09c5a")
+		world.draw_colored_polygon(PackedVector2Array([mp + Vector2(0, -15), mp + Vector2(5, -8), mp + Vector2(0, -1), mp + Vector2(-5, -8)]), core_col)
 	if not flags.get("M02_CACHE_OPEN", false):
-		world.draw_circle(M02_SPUR_POS + Vector2(0, -6), 4.0, Color("d95b5b"))
-	# M03 Hunter's Reach Blind trail tags & decoy
+		world.draw_rect(Rect2(M02_SPUR_POS + Vector2(-5, 6), Vector2(10, 12)), Color("483c40"))
+		world.draw_rect(Rect2(M02_SPUR_POS + Vector2(-2, -4), Vector2(4, 10)), Color("6a5248"))
+		world.draw_circle(M02_SPUR_POS + Vector2(0, -6), 3.5, Color("d95b5b"))
+	# Hunter's Reach Trail Cairns & Covered Blind Lantern Posts
 	for idx in range(M03_TAGS.size()):
 		var tp: Vector2 = M03_TAGS[idx]
 		var lit_m03: bool = bool(flags.get("M03_BLIND_FOUND", false)) or idx < int(world._m03_step)
-		world.draw_rect(Rect2(tp + Vector2(-5, -14), Vector2(10, 16)), Color("6d533b"))
-		world.draw_circle(tp + Vector2(0, -10), 3.5, Color("cfa858") if lit_m03 else Color("8fa8b3"))
+		world.draw_rect(Rect2(tp + Vector2(-2, -16), Vector2(4, 34)), Color("5c432d"))
+		world.draw_rect(Rect2(tp + Vector2(-6, -16), Vector2(12, 3)), Color("7b5a3c"))
+		world.draw_rect(Rect2(tp + Vector2(-4, -13), Vector2(8, 9)), Color("f6d57a") if lit_m03 else Color("5c6c78"))
 	if not flags.get("M03_BLIND_FOUND", false):
-		world.draw_circle(M03_DECOY_POS + Vector2(0, -8), 3.5, Color("9e5454"))
+		world.draw_rect(Rect2(M03_DECOY_POS + Vector2(-2, -12), Vector2(4, 28)), Color("4f3b32"))
+		world.draw_circle(M03_DECOY_POS + Vector2(0, -12), 3.0, Color("9e5454"))
 	# P05 Anchors
 	for idx in range(WAR_P05_NODES.size()):
 		var ap: Vector2 = WAR_P05_NODES[idx]

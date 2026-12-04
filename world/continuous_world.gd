@@ -1246,9 +1246,11 @@ func _sfx(kind: String) -> void:
 		gf.call("play_sfx", kind)
 
 func _draw() -> void:
-	# Draw Sanctuary Benches & Canonical V4 Checkpoint Beacons
+	# Draw Sanctuary Benches & Canonical V4 Checkpoint Beacons (opening benches use opening_bench_lantern sprites)
 	for id: String in BENCHES:
 		var p: Vector2 = _landmark_pos(id)
+		if p.x < 4640.0:
+			continue
 		draw_rect(Rect2(p + Vector2(-14, 4), Vector2(28, 6)), Color("738f99"))
 		draw_rect(Rect2(p + Vector2(-10, -2), Vector2(20, 6)), Color("56cdc4") if checkpoint == id else Color("496670"))
 	for cp_id: String in V4_CHECKPOINTS:
@@ -1307,15 +1309,21 @@ func _draw() -> void:
 		var col := Color.WHITE if c["flash"] > 0.0 else Color("5ef2d6")
 		var p: Vector2 = c["pos"]
 		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -12), p + Vector2(9, 0), p + Vector2(0, 12), p + Vector2(-9, 0)]), col)
-	# Draw Pickups & Pending Echoes
+	# Draw Pickups & Pending Echoes (opening pickups render pixel icons via OpeningOverlaySync)
 	for pk: Dictionary in pickups:
 		var p: Vector2 = pk["pos"]
-		draw_circle(p, 8.0, Color("f6d57a") if pk["kind"] == "weapon" else Color("6ef2d6"))
+		if p.x < 4640.0:
+			var ring_col := Color(0.96, 0.84, 0.48, 0.38) if pk["kind"] == "weapon" else Color(0.43, 0.95, 0.84, 0.32)
+			draw_arc(p, 11.0, 0.0, TAU, 16, ring_col, 1.2)
+		else:
+			draw_circle(p, 8.0, Color("f6d57a") if pk["kind"] == "weapon" else Color("6ef2d6"))
 	for tok: String in pending_echoes:
 		draw_circle(pending_echoes[tok], 7.0, Color("9cf8e8"))
-	# Draw Destructible Aether Crates
+	# Draw Destructible Aether Crates (opening crates use Decor.png sprites via OpeningOverlaySync)
 	for cr: Dictionary in crates:
 		var p: Vector2 = cr["pos"]
+		if p.x < 4640.0:
+			continue
 		draw_rect(Rect2(p + Vector2(-10, -10), Vector2(20, 20)), Color("6d533b"))
 		draw_rect(Rect2(p + Vector2(-8, -8), Vector2(16, 16)), Color("8f6f4f"))
 		draw_line(p + Vector2(-7, -7), p + Vector2(7, 7), Color("56cdc4"), 1.5)

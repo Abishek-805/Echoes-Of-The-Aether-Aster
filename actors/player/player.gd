@@ -699,8 +699,8 @@ func begin_heal() -> bool:
 func begin_drop_through() -> bool:
 	if not _is_supported_by_oneway():
 		return false
-	# Some authored routes stack one-way decks a little more than 96 px apart;
-	# keep the bypass active long enough to clear the next deck as well.
+	# Some authored routes stack one-way decks ~128 px apart; keep the bypass
+	# active long enough to clear stacked grates into undercrofts cleanly.
 	drop_timer = 0.4
 	set_collision_mask_value(4, false)
 	velocity.y = 60.0
@@ -781,8 +781,7 @@ func defeat() -> void:
 	# Worlds may supply a global fall plane for geography below the legacy screen.
 	rewind.clear_history(self)
 	cancel_transient_actions(true)
-	set_collision_mask_value(4, true)
-	set_collision_mask_value(5, true)
+	collision_mask = 25
 	dodge_cooldown = 0.0
 	shot_timer = 0.0
 	air_jumps = 1

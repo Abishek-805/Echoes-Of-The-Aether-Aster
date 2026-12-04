@@ -9,6 +9,73 @@ const EARLY_26 := [
 	"PATH-047", "PATH-048",
 ]
 
+func _ride_sluice_lift_to_entry(start_top_y: float = 432.0) -> bool:
+	var expected_player_y: float = start_top_y - 18.0
+	if not await walk_to(5900.0, 24.0, expected_player_y):
+		return false
+	if not check(absf(world.player.position.y - expected_player_y) <= 20.0 and world.player.is_on_floor(), "Must begin Sluice lift sequence at expected feeder elevation y=" + str(expected_player_y)):
+		return false
+	var target_lift: Dictionary = {}
+	for lf: Dictionary in world.lifts:
+		if absf(lf["body"].position.x - 5860.0) < 16.0:
+			target_lift = lf
+			break
+	if not check(not target_lift.is_empty(), "Sluice 3-tier lift at x=5860 must exist"):
+		return false
+	var prev_top: float = float(target_lift["body"].position.y) - 7.0
+	var aligned := false
+	var wait_lift_y := prev_top
+	var align_min: float = start_top_y + 10.0 if start_top_y < 520.0 else 544.0
+	var align_max: float = start_top_y + 42.0 if start_top_y < 520.0 else 564.0
+	for _w in range(420):
+		await get_tree().physics_frame
+		var top_y: float = float(target_lift["body"].position.y) - 7.0
+		var rising: bool = top_y <= prev_top + 0.01
+		prev_top = top_y
+		if rising and top_y >= align_min and top_y <= align_max:
+			aligned = true
+			wait_lift_y = top_y
+			break
+	if not check(aligned, "Sluice lift did not align near boarding elevation y=" + str(start_top_y)):
+		return false
+	Input.action_press("left")
+	for _b in range(60):
+		await get_tree().physics_frame
+		if absf(world.player.position.x - 5860.0) < 10.0:
+			break
+	Input.action_release("left")
+	if not check(absf(world.player.position.x - 5860.0) < 28.0 and world.player.is_on_floor(), "Aster failed to board Sluice lift at x=5860"):
+		return false
+	var board_ref_y: float = minf(wait_lift_y - 18.0, world.player.position.y)
+	var reached_top := false
+	for _r in range(360):
+		if world.player.position.x > 5868.0:
+			Input.action_press("left")
+		elif world.player.position.x < 5852.0:
+			Input.action_press("right")
+		else:
+			Input.action_release("left")
+			Input.action_release("right")
+		await get_tree().physics_frame
+		if world.player.position.y <= 354.0:
+			reached_top = true
+			break
+	Helper.release_all()
+	if not check(reached_top and world.player.position.y < board_ref_y - 40.0, "Sluice lift did not carry Aster to upper deck elevation"):
+		return false
+	Input.action_press("left")
+	for _e in range(90):
+		await get_tree().physics_frame
+		if world.player.position.x <= 5800.0 and world.player.is_on_floor():
+			break
+	Helper.release_all()
+	for _s in range(12):
+		if world.player.is_on_floor():
+			break
+		await get_tree().physics_frame
+	return check(world.player.position.x <= 5816.0 and absf(world.player.position.y - 350.0) <= 14.0 and world.player.is_on_floor(),
+		"Aster failed to exit Sluice lift onto SLU-ENTRY landing y=350")
+
 func _tower_landing(x: float, surface_y: float) -> void:
 	for tick in range(500):
 		if absf(world.player.position.x - x) < 4.0:
@@ -33,7 +100,7 @@ func _tower_landing(x: float, surface_y: float) -> void:
 func _ready() -> void:
 	save_file = "user://test_production_routes_early.json"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().create_timer(300, true).timeout.connect(func() -> void:
+	get_tree().create_timer(400, true).timeout.connect(func() -> void:
 		push_error("Early routes runner timeout phase=" + phase)
 		get_tree().quit(1))
 	call_deferred("run_checks")
@@ -153,14 +220,12 @@ func run_checks() -> void:
 	if not await _reach("SLU-ROOT", 48.0): return finish()
 	_verify_landmark_edge("PATH-027")
 	await press("interact")
-	if not await walk_to(5820,48.0,414.0): return finish()
-	await climb(368.0,[5820.0])
+	if not await _ride_sluice_lift_to_entry(): return finish()
 	if not await _reach("SLU-ENTRY",48.0): return finish()
 	_begin_route("PATH-028")
 	if not await _reach("SLU-BELL", 48.0): return finish()
 	_verify_landmark_edge("PATH-028")
-	if not await walk_to(5820, 48.0, 414.0): return finish()
-	await climb(368.0, [5820.0])
+	if not await _ride_sluice_lift_to_entry(): return finish()
 	if not await _reach("SLU-ENTRY", 48.0): return finish()
 	if not await _reach("SLU-ROOT", 48.0): return finish()
 	_begin_route("PATH-029")
@@ -170,8 +235,7 @@ func run_checks() -> void:
 	if not await _reach("SLU-SPLIT", 48.0): return finish()
 	_verify_landmark_edge("PATH-029")
 	# PATH-030 is a separate Bell-to-Split descent, not evidence reused from Root.
-	if not await walk_to(5820,48.0,414.0): return finish()
-	await climb(368.0,[5820.0])
+	if not await _ride_sluice_lift_to_entry(560.0): return finish()
 	if not await _reach("SLU-ENTRY",48.0): return finish()
 	if not await _reach("SLU-BELL",48.0): return finish()
 	_begin_route("PATH-030")
@@ -209,15 +273,18 @@ func run_checks() -> void:
 	await climb(32.0, [8920.0])
 	await climb(-32.0, [8920.0])
 	if not await walk_to(4248, 48.0, -50.0, 2400): return finish()
-	if not check(await Helper.drop_through_to_y(get_tree(), world, 210.0), "Drop from PATH-020 canopy to HUN-SPLIT"): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 175.0), "Drop from PATH-020 canopy to Spillway deck"): return finish()
 	if not await walk_to(4184, 48.0, 224.0): return finish()
-	_verify_landmark_edge("PATH-020")
-	# Verify return ascent from HUN-SPLIT back onto eastbound PATH-020 canopy deck
+	# Traverse PATH-020 physically in canonical direction a=HUN-SPLIT -> b=ROT-FORK across the canopy deck
+	_begin_route("PATH-020")
 	await _tower_landing(4144.0, 208.0)
 	await _tower_landing(3936.0, 112.0)
 	await _tower_landing(4144.0, 16.0)
 	await _tower_landing(3936.0, -80.0)
-	if not await walk_to(4320, 48.0, -50.0): return finish()
+	if not await walk_to(8940.0, 64.0, -50.0, 3200): return finish()
+	if not check(await Helper.drop_through_to_y(get_tree(), world, 110.0), "Drop from PATH-020 canopy to ROT-FORK"): return finish()
+	if not await _reach("ROT-FORK", 48.0): return finish()
+	_verify_landmark_edge("PATH-020")
 	print("ROUTES_EARLY_PHASE:PATH-020 verified")
 	await _mount(false, true, Vector2(9050, 192), {"MAP_ALIGNED": true, "SLUICE_OPEN": true, "WARDEN_DOWN": true, "B01_DEFEATED": true})
 	if not await _reach("ROT-CANOPY", 48.0): return finish()
@@ -227,7 +294,13 @@ func run_checks() -> void:
 	if not await _reach("ROT-HOLLOW", 48.0): return finish()
 	_verify_landmark_edge("PATH-041")
 	if not await walk_to(8860, 48.0, 542.0): return finish()
+	# Traverse PATH-042 physically a=ROT-GATE -> b=ROT-HOLLOW before restoring garden
+	print("ROUTES_EARLY_PHASE:PATH-042 start")
+	_begin_route("PATH-042")
+	await climb(432.0, [9460.0, 9505.0, 9550.0])
+	if not await _reach("ROT-HOLLOW", 48.0): return finish()
 	_verify_landmark_edge("PATH-042")
+	print("ROUTES_EARLY_PHASE:PATH-042 verified")
 
 	await walk_to(9120)
 	await press("interact") # GARDEN_RESTORED
@@ -243,6 +316,9 @@ func run_checks() -> void:
 		await get_tree().physics_frame
 		if world.player.position.y <= 550.0:
 			break
+	if not await walk_to(8860, 30.0, 542.0): return finish()
+	print("ROUTES_EARLY_PHASE:PATH-044 start")
+	_begin_route("PATH-044")
 	await climb(304.0, [8350.0, 8400.0, 8456.0, 8520.0, 8568.0, 8600.0])
 	await walk_to(8880)
 	await climb(208.0, [8900.0, 9096.0])

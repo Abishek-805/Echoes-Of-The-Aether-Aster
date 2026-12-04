@@ -103,8 +103,63 @@ func run_checks() -> void:
 		await walk_to(rx6, 30.0, 542.0)
 		await press("interact")
 	check(world.flags.get("RESERVOIR_STABLE", false), "P06 must stabilize Reservoir")
+	# Physically climb from Reservoir Route (560) back onto Flow Deck (368) without falling past the cliff edge at x=14512
+	if not await walk_to(14526.0, 24.0, 542.0): return finish()
+	for hop: Array in [[14476.0, 500.0], [14424.0, 436.0]]:
+		await get_tree().physics_frame
+		Input.action_press("jump")
+		var used_double := false
+		for _h in range(125):
+			if world.player.position.x > float(hop[0]) + 4.0:
+				Input.action_press("left")
+				Input.action_release("right")
+			elif world.player.position.x < float(hop[0]) - 4.0:
+				Input.action_press("right")
+				Input.action_release("left")
+			else:
+				Input.action_release("left")
+				Input.action_release("right")
+			await get_tree().physics_frame
+			if _h == 26:
+				Input.action_release("jump")
+			elif _h == 28 and not used_double and world.player.position.y > float(hop[1]) - 8.0:
+				used_double = true
+				Input.action_press("jump")
+			elif _h == 52 and used_double:
+				Input.action_release("jump")
+			if _h >= 16 and world.player.is_on_floor() and world.player.position.y <= float(hop[1]):
+				break
+		Helper.release_all()
+		for _st in range(30):
+			await get_tree().physics_frame
+			if world.player.is_on_floor() and world.player.position.y <= float(hop[1]):
+				break
+		if not check(world.player.is_on_floor() and world.player.position.y <= float(hop[1]), "Reservoir step climb failed toward x=" + str(hop[0]) + " floor=" + str(world.player.is_on_floor()) + " vel=" + str(world.player.velocity)):
+			return finish()
+	if world.player.position.y > 362.0:
+		Input.action_press("left")
+		Input.action_press("jump")
+		for _j1 in range(22):
+			await get_tree().physics_frame
+		Input.action_release("jump")
+		await get_tree().physics_frame
+		Input.action_press("jump")
+		for _j2 in range(96):
+			await get_tree().physics_frame
+			if _j2 == 24:
+				Input.action_release("jump")
+			if world.player.position.x <= 14370.0:
+				Input.action_release("left")
+			if world.player.position.x <= 14405.0 and world.player.is_on_floor() and world.player.position.y <= 358.0:
+				break
+		Helper.release_all()
+	if not await _reach("RES-DECK", 48.0): return finish()
+	_begin_route("PATH-077")
+	await walk_to(14540.0)
 	if not await walk_to(14420, 30.0, 686.0): return finish()
 	_verify_landmark_edge("PATH-077")
+	await press("interact")
+	check(world.flags.get("OVERFLOW_ISOLATED", false) and world.flags.get("GOT_HP03", false) and world.flags.get("BP05", false), "M13 at RES-OVER must isolate overflow and grant HP03 & BP05")
 	await climb(560.0, [14480.0, 14500.0, 14540.0])
 	world.player.hp = world.player.max_hp
 	world.player.heal_charges = 3
@@ -196,9 +251,19 @@ func run_checks() -> void:
 	if not await _reach("FIN-CTRL", 48.0): return finish()
 	_verify_landmark_edge("PATH-098")
 	await press("interact")
+	# Physically return to FIN-B (Upper Stabilizer), then traverse PATH-100 across opened anchor gate to FIN-NICHE (M15)
+	await walk_to(16780.0, 36.0, 286.0)
+	await climb(224.0, [16780.0, 16840.0])
+	if not await _reach("FIN-A", 48.0): return finish()
+	await climb(112.0, [16904.0, 16952.0, 17014.0])
+	if not await _reach("FIN-B", 48.0): return finish()
+	_begin_route("PATH-100")
+	await walk_to(17335.0)
 	await climb(144.0, [17340.0, 17370.0, 17385.0, 17400.0])
 	if not await _reach("FIN-NICHE", 48.0): return finish()
 	_verify_landmark_edge("PATH-100")
+	await press("interact")
+	check(world.flags.get("M15_DONE", false) and world.flags.get("OWN_WPN03", false) and world.flags.get("BP06", false), "M15 at FIN-NICHE must align service niche and grant WPN03 & BP06")
 	await Helper.drop_through_to_y(get_tree(), world, 260.0)
 	if not await _reach("FIN-REST", 48.0): return finish()
 	if not await _reach("GAT-ARENA", 48.0): return finish()

@@ -65,6 +65,34 @@ func short_hop_to_right(approach_x: float, move_frames: int, max_y: float) -> bo
 	return check(world.player.is_on_floor() and world.player.position.y <= max_y,
 		"Blind stair hop missed its supported landing at y=" + str(max_y))
 
+func climb_switchback_to(x: float, max_y: float) -> bool:
+	var jump_ticks := 0
+	for _t in range(420):
+		if absf(world.player.position.x - x) < 8.0 and world.player.is_on_floor() and world.player.position.y <= max_y:
+			break
+		var dir := "right" if world.player.position.x < x else "left"
+		Input.action_release("left" if dir == "right" else "right")
+		if absf(world.player.position.x - x) >= 6.0:
+			Input.action_press(dir)
+		else:
+			Input.action_release("left")
+			Input.action_release("right")
+		if world.player.is_on_floor() and jump_ticks == 0 and world.player.position.y > max_y - 4.0:
+			Input.action_press("jump")
+			jump_ticks = 16
+		await get_tree().physics_frame
+		if jump_ticks > 0:
+			jump_ticks -= 1
+			if jump_ticks == 0:
+				Input.action_release("jump")
+	Helper.release_all()
+	for _s in range(18):
+		if world.player.is_on_floor():
+			break
+		await get_tree().physics_frame
+	return check(absf(world.player.position.x - x) < 28.0 and world.player.is_on_floor() and world.player.position.y <= max_y,
+		"Switchback step failed toward x=" + str(x) + " max_y=" + str(max_y))
+
 func jump_onto_left(approach_x: float, land_x: float, max_y: float) -> bool:
 	if not await walk_to(approach_x):
 		return false
@@ -130,11 +158,18 @@ func run_checks() -> void:
 	await walk_to(780)
 	await press("interact")
 	await Helper.dialogue(get_tree(), world)
-	if not await jump_onto_right(190.0, 235.0, 245.0): return finish()
-	if not await jump_onto_right(280.0, 355.0, 198.0): return finish()
-	if not await jump_onto_right(400.0, 455.0, 150.0): return finish()
-	if not await jump_onto_right(515.0, 575.0, 102.0): return finish()
-	if not await jump_onto_right(635.0, 700.0, 56.0): return finish()
+	# Traverse the east-side switchback staircase tread-by-tread (Flight 1 left -> Balcony Landing -> Flight 2 right -> Guild Roof)
+	await walk_to(685.0)
+	for step: Array in [[664.0, 274.0], [640.0, 258.0], [616.0, 242.0], [592.0, 226.0], [568.0, 210.0], [544.0, 194.0], [520.0, 178.0], [500.0, 146.0]]:
+		if not await climb_switchback_to(float(step[0]), float(step[1])):
+			return finish()
+	if not await walk_to(470.0, 24.0, 142.0):
+		return finish()
+	if not check(world.player.position.y <= 146.0 and absf(world.player.position.x - 470.0) < 48.0, "Switchback Flight 1 must reach intermediate landing"):
+		return finish()
+	for step2: Array in [[530.0, 130.0], [554.0, 114.0], [578.0, 98.0], [602.0, 82.0], [626.0, 66.0], [650.0, 50.0], [710.0, 50.0]]:
+		if not await climb_switchback_to(float(step2[0]), float(step2[1])):
+			return finish()
 	if not await walk_to(760, 24.0, 46.0): return finish()
 	await press("interact")
 	if not check(world.flags.get("GOT_AR01", false), "Roof walk must collect AR01"): return finish()

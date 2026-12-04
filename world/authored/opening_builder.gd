@@ -201,18 +201,12 @@ static func _add_opening_visuals(terrain: Node2D) -> void:
 	# Grounded stone retaining wall arches supporting Orphanage Hill & GuildRoof stairs
 	for px: float in [250.0, 370.0, 480.0]:
 		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(px, 276), -7, Color(0.84, 0.88, 0.94))
-	# Orphanage Hill cozy house (Mira's Orphanage) perched solidly on upper terrace
+	# Orphanage Hill cozy house (Mira's Orphanage) perched solidly on upper terrace + potted flora
 	_sprite_region(terrain, gh + "House Tiles.png", Rect2(224,0,224,224), Vector2(800,-48), -5)
 	_glow(terrain, Vector2(800, 32), Vector2(1.1, 1.0), Color(1.0, 0.74, 0.36, 0.28), -4)
-
-	# Timber scaffold braces supporting GuildRoof & WorkshopMaintenanceDeck so nothing hovers
-	for beam_pos: Vector2 in [Vector2(620, 128), Vector2(760, 128), Vector2(1152, 240), Vector2(1372, 240)]:
-		var post := Polygon2D.new()
-		post.polygon = PackedVector2Array([Vector2(-5, 0), Vector2(5, 0), Vector2(5, 176), Vector2(-5, 176)])
-		post.position = beam_pos
-		post.color = Color("4a3226")
-		post.z_index = -5
-		terrain.add_child(post)
+	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(2, 2, 34, 42), Vector2(704, 46), -3)
+	_sprite_region(terrain, gh + "Garden Decorations.png", Rect2(44, 2, 34, 42), Vector2(902, 46), -3)
+	_sprite_region(terrain, gh + "Decor.png", Rect2(60, 8, 16, 24), Vector2(726, 52), -3)
 
 	# Artificer Workshop Terrace + animated hearth furnace + crates/alchemy
 	_sprite(terrain, "res://art/runtime/opening_workshop.png", Vector2(822, 236), -4)

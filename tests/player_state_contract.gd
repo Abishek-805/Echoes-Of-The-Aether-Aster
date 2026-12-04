@@ -65,6 +65,7 @@ func _run() -> void:
 	p.air_jumps = 0
 	p.air_dodges = 0
 	p.defeat()
+	check(p.collision_mask == 25, "defeat() must restore canonical collision_mask=25 (layers 1, 4, 5), got " + str(p.collision_mask))
 	check(p.drop_timer == 0.0 and p.get_collision_mask_value(4), "Death during drop-through must reset drop_timer and restore Layer 4 mask")
 	check(p.wall_lock == 0.0 and p.hurt_flash == 0.0 and p.air_jumps == 1 and p.air_dodges == 1, "defeat() must clear wall_lock/hurt_flash and restore air_jumps/air_dodges")
 	check(p.immunity > 0.0, "defeat() must grant intentional post-respawn immunity")

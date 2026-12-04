@@ -201,7 +201,8 @@ func _tick_skitter(dt: float) -> void:
 		"leap":
 			velocity.x = committed * 245.0
 			if not hit_in_lunge and distance < 30.0 and sees_target():
-				target.damage(attack_damage)
+				var kb_x: float = (committed if not is_zero_approx(committed) else signf(delta_to_target.x)) * 185.0
+				target.damage(attack_damage, Vector2(kb_x, -135.0))
 				hit_in_lunge = true
 			if timer <= 0.0:
 				state = "retreat"
@@ -285,7 +286,8 @@ func _tick_sentinel(dt: float) -> void:
 		"lunge":
 			velocity.x = committed * 350.0
 			if not hit_in_lunge and distance < 32.0 and sees_target():
-				target.damage(attack_damage)
+				var kb_x2: float = (committed if not is_zero_approx(committed) else signf(delta_to_target.x)) * 220.0
+				target.damage(attack_damage, Vector2(kb_x2, -135.0))
 				hit_in_lunge = true
 			if timer <= 0.0:
 				state = "recover"
@@ -372,7 +374,8 @@ func _tick_fold_stalker(dt: float) -> void:
 		"lunge":
 			velocity.x = committed * 300.0
 			if not hit_in_lunge and absf(target.position.x - position.x) < 28.0 and absf(target.position.y - position.y) < 40.0:
-				target.damage(attack_damage)
+				var kb_x3: float = (committed if not is_zero_approx(committed) else signf(delta_to_target.x)) * 195.0
+				target.damage(attack_damage, Vector2(kb_x3, -130.0))
 				hit_in_lunge = true
 			if timer <= 0.0:
 				state = "recover"

@@ -72,7 +72,8 @@ func _physics_process(dt: float) -> void:
         "lunge":
             velocity.x = committed*210 if _has_ground_ahead(committed) else 0.0
             if distance < 28 and not hit_in_lunge and sees_target():
-                target.damage(contact_damage)
+                var push_x: float = (committed if not is_zero_approx(committed) else signf(target.global_position.x - global_position.x)) * 165.0
+                target.damage(contact_damage, Vector2(push_x, -120.0))
                 hit_in_lunge = true
             if timer <= 0:
                 if double_lunge and lunge_chain == 0:

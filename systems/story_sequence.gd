@@ -117,6 +117,9 @@ func play(scene_id: String) -> bool:
 	if active_lines.is_empty():
 		sequence_finished.emit(scene_id, scene_data.get("set_flags", {}))
 		return true
+	var pi := get_node_or_null("/root/PlatformInput")
+	if is_instance_valid(pi) and pi.has_method("release_actions"):
+		pi.call("release_actions")
 	line_index = 0
 	prior_paused = get_tree().paused
 	get_tree().paused = true
@@ -169,6 +172,9 @@ func finish_scene() -> void:
 	history_panel.hide()
 	active_scene_id = ""
 	hide()
+	var pi := get_node_or_null("/root/PlatformInput")
+	if is_instance_valid(pi) and pi.has_method("release_actions"):
+		pi.call("release_actions")
 	get_tree().paused = prior_paused
 	sequence_finished.emit(scene_id, flags)
 

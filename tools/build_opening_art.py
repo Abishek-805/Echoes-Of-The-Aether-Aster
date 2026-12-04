@@ -102,162 +102,340 @@ def draw_aster_frame(action: str, f: int, total: int) -> Image.Image:
     cape_wave = int(round(math.sin(phase * math.tau) * 2))
     leg_l = 0
     leg_r = 0
+    crouch = 0
+    knees_tuck = 0
+    air_spread = 0
+    wall_pose = False
+    is_hurt_flash = (action == "hurt" and f == 0)
+
     if action == "idle":
         bob = 1 if f in (1, 2) else 0
     elif action == "run":
         stride = math.sin(phase * math.tau)
         bob = -1 if abs(stride) > 0.6 else 0
         lean = 2
-        leg_l = int(round(stride * 5))
+        leg_l = int(round(stride * 6))
         leg_r = -leg_l
         cape_wave = -3 + (f % 3)
+    elif action == "turn":
+        crouch = 2
+        lean = -2 if f == 0 else 2
+        leg_l = 3 if f == 0 else -2
+        leg_r = -3 if f == 0 else 2
+        cape_wave = 5 if f == 0 else -4
     elif action == "jump":
-        bob = -2 if f < 2 else 1
-        lean = 1
-        leg_l = -2 if f < 2 else 1
-        leg_r = 3 if f < 2 else -1
-        cape_wave = 3 if f < 2 else -4
-    elif action == "dodge":
-        bob = 5
-        lean = 4
-        leg_l = -5
+        if f == 0:
+            crouch = 2
+            lean = 1
+            cape_wave = 3
+        elif f == 1:
+            bob = -3
+            lean = 2
+            leg_l = -4
+            leg_r = 3
+            knees_tuck = 4
+            cape_wave = 5
+        else:
+            bob = -2
+            lean = 1
+            leg_l = -3
+            leg_r = 2
+            knees_tuck = 3
+            cape_wave = 4
+    elif action == "fall":
+        bob = -1 if f % 2 == 0 else 0
+        lean = -1
+        air_spread = 3
+        leg_l = -4
         leg_r = 4
+        cape_wave = -6 - (f % 2) * 2
+    elif action == "double_jump":
+        bob = -4 if f < 2 else -2
+        lean = 2
+        knees_tuck = 5
+        leg_l = -3
+        leg_r = 4
+        cape_wave = 5
+    elif action == "land":
+        crouch = 4 if f < 2 else 1
+        lean = 2 if f < 2 else 0
+        air_spread = 3 if f < 2 else 1
+        leg_l = -3
+        leg_r = 3
+        cape_wave = -2
+    elif action == "wall_slide":
+        wall_pose = True
+        bob = f % 2
+        lean = -2
+        leg_l = -2
+        leg_r = 3
+        knees_tuck = 2
         cape_wave = -6
-    elif action == "blade":
-        lean = 2 if f in (2, 3) else (-1 if f == 0 else 1)
+    elif action == "wall_jump":
+        bob = -3
+        lean = 3
+        leg_l = -5
+        leg_r = 5
+        knees_tuck = 3
+        cape_wave = -5
+    elif action == "dodge":
+        crouch = 6
+        lean = 5
+        leg_l = -7
+        leg_r = 6
+        cape_wave = -7
+    elif action in ("blade", "blade_up", "blade_down"):
+        lean = 3 if f in (2, 3) else (-2 if f == 0 else 1)
         bob = 1 if f in (2, 3) else 0
-        cape_wave = -3 if f in (2, 3) else 1
-    elif action == "fire":
-        lean = -1 if f in (0, 1) else 0
+        leg_l = 3 if f in (2, 3) else -2
+        leg_r = -3 if f in (2, 3) else 2
+        cape_wave = -4 if f in (2, 3) else 2
+    elif action == "pogo":
+        bob = -4 if f < 2 else -2
+        lean = 1
+        knees_tuck = 5
+        leg_l = -2
+        leg_r = 2
+        cape_wave = 4
+    elif action in ("fire", "fire_up", "fire_down"):
+        lean = -2 if f in (0, 1) else 0
+        bob = 1 if f == 0 else 0
         cape_wave = -2
     elif action == "hurt":
-        lean = -2
-        bob = -1 if f == 0 else 1
-        cape_wave = 4
+        lean = -4 if f < 2 else -2
+        bob = -1 if f == 0 else 2
+        crouch = 1 if f > 0 else 0
+        leg_l = -3
+        leg_r = 2
+        cape_wave = 5
+    elif action == "heal":
+        crouch = 3 if f in (1, 2) else 2
+        lean = 0
+        cape_wave = -1 + (f % 2)
+    elif action == "echo_release":
+        bob = -1 if f in (1, 2) else 0
+        lean = 1
+        cape_wave = -3
+    elif action == "rewind":
+        lean = -3
+        bob = -1 if f % 2 == 0 else 1
+        leg_l = -3
+        leg_r = 2
+        cape_wave = 6
+    elif action == "defeat":
+        crouch = 3 + f * 3
+        lean = -2 - f
+        leg_l = -4
+        leg_r = 4
+        cape_wave = 3
 
-    cx = 22 + lean
-    gy = 51
+    cx = 21 + lean
+    top_y = bob + crouch
+    gy = 51 - (knees_tuck // 2)
+
+    # Jet/Echo aura behind backpack for double_jump, dodge, heal, rewind, echo_release
+    if action in ("double_jump", "dodge", "pogo") and f < 3:
+        fx_x = cx - 10
+        fx_y = 33 + top_y
+        d.polygon([(fx_x, fx_y - 3), (fx_x - 8 - f, fx_y), (fx_x, fx_y + 4)], fill=hx("cyan"))
+        d.polygon([(fx_x, fx_y - 1), (fx_x - 5, fx_y + 1), (fx_x, fx_y + 2)], fill=hx("cyan_hi"))
+    if action in ("heal", "echo_release", "rewind"):
+        ring_r = 12 + (f % 3) * 2
+        ring_col = "violet_hi" if action == "rewind" else "cyan_hi"
+        d.arc((cx - ring_r, 24 + top_y - ring_r, cx + ring_r, 24 + top_y + ring_r), start=15, end=165, fill=hx(ring_col))
+        d.arc((cx - ring_r, 20 + top_y - ring_r, cx + ring_r, 20 + top_y + ring_r), start=195, end=345, fill=hx("cyan"))
 
     # Trailing crimson scarf/cape behind back
     cape_pts = [
-        (cx - 5, 22 + bob),
-        (cx - 13 - max(0, lean), 29 + bob + cape_wave // 2),
-        (cx - 16 - lean, 40 + bob + cape_wave),
-        (cx - 12 - lean, 43 + bob + cape_wave),
-        (cx - 7, 37 + bob + cape_wave // 2),
-        (cx - 2, 32 + bob),
+        (cx - 5, 22 + top_y),
+        (cx - 13 - max(0, lean), 28 + top_y + cape_wave // 2),
+        (cx - 17 - lean, 38 + top_y + cape_wave),
+        (cx - 12 - lean, 42 + top_y + cape_wave),
+        (cx - 7, 36 + top_y + cape_wave // 2),
+        (cx - 2, 32 + top_y),
     ]
     d.polygon(cape_pts, fill=hx("red_dk"), outline=hx("ink"))
     d.polygon([
-        (cx - 5, 23 + bob),
-        (cx - 12 - max(0, lean), 29 + bob + cape_wave // 2),
-        (cx - 13 - lean, 38 + bob + cape_wave),
-        (cx - 6, 33 + bob),
+        (cx - 5, 23 + top_y),
+        (cx - 12 - max(0, lean), 28 + top_y + cape_wave // 2),
+        (cx - 14 - lean, 37 + top_y + cape_wave),
+        (cx - 6, 33 + top_y),
     ], fill=hx("red"))
-    d.line([(cx - 5, 23 + bob), (cx - 11 - lean, 29 + bob + cape_wave // 2)], fill=hx("red_hi"))
+    d.line([(cx - 5, 23 + top_y), (cx - 11 - lean, 28 + top_y + cape_wave // 2)], fill=hx("red_hi"))
 
     # Brass Aether backpack
-    d.rectangle((cx - 10, 21 + bob, cx - 3, 35 + bob), fill=hx("bronze_dk"), outline=hx("ink"))
-    d.rectangle((cx - 9, 22 + bob, cx - 4, 34 + bob), fill=hx("bronze"))
-    d.rectangle((cx - 8, 24 + bob, cx - 5, 28 + bob), fill=hx("cyan"))
-    d.rectangle((cx - 8, 30 + bob, cx - 5, 32 + bob), fill=hx("gold_hi"))
+    d.rectangle((cx - 10, 21 + top_y, cx - 3, 35 + top_y), fill=hx("bronze_dk"), outline=hx("ink"))
+    d.rectangle((cx - 9, 22 + top_y, cx - 4, 34 + top_y), fill=hx("bronze"))
+    d.rectangle((cx - 8, 24 + top_y, cx - 5, 28 + top_y), fill=hx("cyan_hi" if action in ("heal", "rewind", "double_jump") else "cyan"))
+    d.rectangle((cx - 8, 30 + top_y, cx - 5, 32 + top_y), fill=hx("gold_hi"))
 
     # Far leg
+    knee_bend_r = knees_tuck + crouch // 2
     d.polygon([
-        (cx - 3, 35 + bob), (cx + 2, 35 + bob),
-        (cx + 1 + leg_r, gy - 2), (cx + 4 + leg_r, gy),
-        (cx - 3 + leg_r, gy), (cx - 4 + leg_r, gy - 3),
+        (cx - 3, 34 + top_y), (cx + 2, 34 + top_y),
+        (cx + 1 + leg_r + air_spread, gy - 3 - knee_bend_r // 2),
+        (cx + 4 + leg_r + air_spread, gy),
+        (cx - 3 + leg_r + air_spread, gy),
+        (cx - 4 + leg_r, gy - 4),
     ], fill=hx("shadow"), outline=hx("ink"))
-    d.rectangle((cx - 3 + leg_r, gy - 4, cx + 3 + leg_r, gy - 1), fill=hx("wood_dk"))
+    d.rectangle((cx - 3 + leg_r + air_spread, gy - 4, cx + 3 + leg_r + air_spread, gy - 1), fill=hx("wood_dk"))
 
     # Near leg
     d.polygon([
-        (cx - 2, 35 + bob), (cx + 4, 35 + bob),
-        (cx + 3 + leg_l, gy - 2), (cx + 6 + leg_l, gy),
-        (cx - 2 + leg_l, gy), (cx - 3 + leg_l, gy - 3),
+        (cx - 2, 34 + top_y), (cx + 4, 34 + top_y),
+        (cx + 3 + leg_l - air_spread, gy - 3 - knee_bend_r),
+        (cx + 6 + leg_l - air_spread, gy),
+        (cx - 2 + leg_l - air_spread, gy),
+        (cx - 3 + leg_l, gy - 4),
     ], fill=hx("slate"), outline=hx("ink"))
-    d.rectangle((cx - 1 + leg_l, gy - 7, cx + 3 + leg_l, gy - 4), fill=hx("silver"))
-    d.rectangle((cx - 1 + leg_l, gy - 4, cx + 5 + leg_l, gy - 1), fill=hx("wood"))
-    d.line([(cx - 1 + leg_l, gy), (cx + 5 + leg_l, gy)], fill=hx("silver_dk"))
+    d.rectangle((cx - 1 + leg_l - air_spread, gy - 7, cx + 3 + leg_l - air_spread, gy - 4), fill=hx("silver"))
+    d.rectangle((cx - 1 + leg_l - air_spread, gy - 4, cx + 5 + leg_l - air_spread, gy - 1), fill=hx("wood"))
+    d.line([(cx - 1 + leg_l - air_spread, gy), (cx + 5 + leg_l - air_spread, gy)], fill=hx("silver_dk"))
 
     # Torso armored coat & leather belt
+    torso_fill = "cream" if is_hurt_flash else "wood_dk"
     d.polygon([
-        (cx - 5, 20 + bob), (cx + 5, 20 + bob),
-        (cx + 6, 36 + bob), (cx - 5, 36 + bob),
-    ], fill=hx("wood_dk" if action != "hurt" else "cream"), outline=hx("ink"))
-    d.rectangle((cx - 3, 21 + bob, cx + 4, 34 + bob), fill=hx("silver_dk"))
-    d.rectangle((cx - 2, 22 + bob, cx + 3, 29 + bob), fill=hx("silver"))
-    d.line([(cx - 3, 22 + bob), (cx + 4, 29 + bob)], fill=hx("bronze"))
-    d.line([(cx + 3, 22 + bob), (cx - 3, 29 + bob)], fill=hx("wood"))
-    d.rectangle((cx - 4, 33 + bob, cx + 5, 35 + bob), fill=hx("bronze"))
-    d.rectangle((cx, 33 + bob, cx + 2, 35 + bob), fill=hx("gold_hi"))
+        (cx - 5, 20 + top_y), (cx + 5, 20 + top_y),
+        (cx + 6, 36 + top_y), (cx - 5, 36 + top_y),
+    ], fill=hx(torso_fill), outline=hx("ink"))
+    d.rectangle((cx - 3, 21 + top_y, cx + 4, 34 + top_y), fill=hx("silver_dk"))
+    d.rectangle((cx - 2, 22 + top_y, cx + 3, 29 + top_y), fill=hx("silver"))
+    d.line([(cx - 3, 22 + top_y), (cx + 4, 29 + top_y)], fill=hx("bronze"))
+    d.line([(cx + 3, 22 + top_y), (cx - 3, 29 + top_y)], fill=hx("wood"))
+    d.rectangle((cx - 4, 33 + top_y, cx + 5, 35 + top_y), fill=hx("bronze"))
+    d.rectangle((cx, 33 + top_y, cx + 2, 35 + top_y), fill=hx("gold_hi"))
 
     # Flowing red neck scarf collar
     d.polygon([
-        (cx - 6, 19 + bob), (cx + 6, 19 + bob),
-        (cx + 5, 24 + bob), (cx - 5, 24 + bob),
+        (cx - 6, 19 + top_y), (cx + 6, 19 + top_y),
+        (cx + 5, 24 + top_y), (cx - 5, 24 + top_y),
     ], fill=hx("red"), outline=hx("ink"))
-    d.line([(cx - 4, 20 + bob), (cx + 4, 20 + bob)], fill=hx("red_hi"))
+    d.line([(cx - 4, 20 + top_y), (cx + 4, 20 + top_y)], fill=hx("red_hi"))
 
     # Head & expressive windswept brown hair
     d.polygon([
-        (cx - 4, 11 + bob), (cx + 5, 11 + bob),
-        (cx + 6, 18 + bob), (cx + 1, 20 + bob), (cx - 4, 18 + bob),
+        (cx - 4, 11 + top_y), (cx + 5, 11 + top_y),
+        (cx + 6, 18 + top_y), (cx + 1, 20 + top_y), (cx - 4, 18 + top_y),
     ], fill=hx("skin"), outline=hx("ink"))
-    d.rectangle((cx + 2, 13 + bob, cx + 5, 17 + bob), fill=hx("skin_hi"))
-    d.rectangle((cx + 3, 14 + bob, cx + 4, 15 + bob), fill=hx("ink"))  # eye
+    d.rectangle((cx + 2, 13 + top_y, cx + 5, 17 + top_y), fill=hx("skin_hi"))
+    eye_y = 13 + top_y if action in ("fire_up", "blade_up", "jump") else (15 + top_y if action in ("fire_down", "blade_down", "fall") else 14 + top_y)
+    d.rectangle((cx + 3, eye_y, cx + 4, eye_y + 1), fill=hx("ink"))
     d.polygon([
-        (cx - 7, 14 + bob), (cx - 8, 10 + bob), (cx - 5, 8 + bob),
-        (cx - 4, 5 + bob), (cx + 1, 7 + bob), (cx + 4, 5 + bob),
-        (cx + 7, 9 + bob), (cx + 8, 12 + bob), (cx + 3, 12 + bob),
-        (cx - 1, 14 + bob), (cx - 4, 17 + bob),
+        (cx - 7, 14 + top_y), (cx - 8, 10 + top_y), (cx - 5, 8 + top_y),
+        (cx - 4, 5 + top_y), (cx + 1, 7 + top_y), (cx + 4, 5 + top_y),
+        (cx + 7, 9 + top_y), (cx + 8, 12 + top_y), (cx + 3, 12 + top_y),
+        (cx - 1, 14 + top_y), (cx - 4, 17 + top_y),
     ], fill=hx("hair"), outline=hx("ink"))
-    d.line([(cx - 4, 9 + bob), (cx + 3, 9 + bob)], fill=hx("hair_hi"))
+    d.line([(cx - 4, 9 + top_y), (cx + 3, 9 + top_y)], fill=hx("hair_hi"))
 
     # Shoulder silver pauldron + glowing cyan core
     d.polygon([
-        (cx - 4, 20 + bob), (cx + 2, 20 + bob),
-        (cx + 3, 25 + bob), (cx - 4, 25 + bob),
+        (cx - 4, 20 + top_y), (cx + 2, 20 + top_y),
+        (cx + 3, 25 + top_y), (cx - 4, 25 + top_y),
     ], fill=hx("silver"), outline=hx("ink"))
-    d.rectangle((cx - 2, 21 + bob, cx, 23 + bob), fill=hx("cyan"))
-    d.point((cx - 1, 22 + bob), fill=hx("cyan_hi"))
+    d.rectangle((cx - 2, 21 + top_y, cx, 23 + top_y), fill=hx("cyan_hi" if action in ("heal", "echo_release") else "cyan"))
+    d.point((cx - 1, 22 + top_y), fill=hx("cyan_hi"))
 
-    # Near arm + weapon
-    if action == "blade":
-        angles = [-1.4, -0.7, 0.05, 0.35, 0.15, -0.4]
+    # Near arm + pose-accurate weapon / hand
+    if action in ("blade", "blade_up", "blade_down", "pogo"):
+        if action == "blade":
+            angles = [-1.4, -0.7, 0.05, 0.35, 0.15, -0.4]
+        elif action == "blade_up":
+            angles = [-2.5, -2.0, -1.55, -1.25, -1.4, -1.7]
+        else:
+            angles = [0.6, 1.15, 1.55, 1.85, 1.5, 1.2]
         ang = angles[f % len(angles)]
-        ax0, ay0 = cx + 1, 26 + bob
-        hx1 = int(round(ax0 + math.cos(ang) * 8))
-        hy1 = int(round(ay0 + math.sin(ang) * 8))
+        ax0, ay0 = cx + 1, 25 + top_y
+        hx1 = int(round(ax0 + math.cos(ang) * 7))
+        hy1 = int(round(ay0 + math.sin(ang) * 7))
         d.line([(ax0, ay0), (hx1, hy1)], fill=hx("ink"), width=4)
         d.line([(ax0, ay0), (hx1, hy1)], fill=hx("silver"), width=2)
         bx1 = int(round(hx1 + math.cos(ang) * 15))
         by1 = int(round(hy1 + math.sin(ang) * 15))
         d.line([(hx1, hy1), (bx1, by1)], fill=hx("ink"), width=4)
         d.line([(hx1, hy1), (bx1, by1)], fill=hx("cyan_hi" if f in (2, 3) else "silver_hi"), width=2)
+    elif action == "fire_up":
+        recoil = 2 if f in (0, 1) else 0
+        d.rectangle((cx, 17 + top_y + recoil, cx + 4, 26 + top_y), fill=hx("wood_dk"), outline=hx("ink"))
+        d.rectangle((cx + 1, 7 + top_y + recoil, cx + 4, 19 + top_y + recoil), fill=hx("ink"))
+        d.rectangle((cx + 2, 8 + top_y + recoil, cx + 3, 18 + top_y + recoil), fill=hx("silver"))
+        d.point((cx + 2, 11 + top_y + recoil), fill=hx("cyan_hi"))
+        if f in (0, 1):
+            d.ellipse((cx, 1 + top_y, cx + 5, 7 + top_y), fill=hx("cyan_hi"))
+    elif action == "fire_down":
+        recoil = -2 if f in (0, 1) else 0
+        d.rectangle((cx, 25 + top_y + recoil, cx + 4, 32 + top_y), fill=hx("wood_dk"), outline=hx("ink"))
+        d.rectangle((cx + 1, 30 + top_y + recoil, cx + 4, 42 + top_y + recoil), fill=hx("ink"))
+        d.rectangle((cx + 2, 31 + top_y + recoil, cx + 3, 41 + top_y + recoil), fill=hx("silver"))
+        d.point((cx + 2, 38 + top_y + recoil), fill=hx("cyan_hi"))
+        if f in (0, 1):
+            d.ellipse((cx, 41 + top_y, cx + 5, 47 + top_y), fill=hx("cyan_hi"))
+    elif wall_pose:
+        d.line([(cx + 1, 25 + top_y), (cx - 5, 22 + top_y)], fill=hx("ink"), width=4)
+        d.line([(cx + 1, 25 + top_y), (cx - 5, 22 + top_y)], fill=hx("silver"), width=2)
+    elif action in ("heal", "echo_release"):
+        if action == "heal":
+            d.rectangle((cx - 1, 24 + top_y, cx + 4, 28 + top_y), fill=hx("silver"), outline=hx("ink"))
+            d.ellipse((cx + 1, 22 + top_y, cx + 6, 27 + top_y), fill=hx("cyan_hi"))
+        else:
+            d.line([(cx + 1, 25 + top_y), (cx + 8, 15 + top_y)], fill=hx("ink"), width=4)
+            d.line([(cx + 1, 25 + top_y), (cx + 8, 15 + top_y)], fill=hx("silver"), width=2)
+            d.ellipse((cx + 6, 10 + top_y, cx + 13, 17 + top_y), fill=hx("cyan_hi"))
+    elif action == "hurt":
+        d.line([(cx + 1, 25 + top_y), (cx + 5, 19 + top_y)], fill=hx("ink"), width=4)
+        d.line([(cx + 1, 25 + top_y), (cx + 5, 19 + top_y)], fill=hx("silver"), width=2)
     else:
         recoil = -2 if (action == "fire" and f in (0, 1)) else 0
-        d.rectangle((cx - 1, 25 + bob, cx + 6 + recoil, 29 + bob), fill=hx("wood_dk"), outline=hx("ink"))
-        d.rectangle((cx + 3 + recoil, 26 + bob, cx + 6 + recoil, 28 + bob), fill=hx("silver"))
-        d.point((cx + 4 + recoil, 27 + bob), fill=hx("cyan"))
+        d.rectangle((cx - 1, 25 + top_y, cx + 6 + recoil, 29 + top_y), fill=hx("wood_dk"), outline=hx("ink"))
+        d.rectangle((cx + 3 + recoil, 26 + top_y, cx + 6 + recoil, 28 + top_y), fill=hx("silver"))
+        d.point((cx + 4 + recoil, 27 + top_y), fill=hx("cyan"))
         # Pulse Carbine / Aether Rifle
         gx0 = cx + 5 + recoil
-        d.rectangle((gx0, 24 + bob, gx0 + 13, 28 + bob), fill=hx("ink"))
-        d.rectangle((gx0 + 1, 25 + bob, gx0 + 12, 26 + bob), fill=hx("silver"))
-        d.rectangle((gx0 + 1, 27 + bob, gx0 + 6, 28 + bob), fill=hx("wood_lt"))
-        d.rectangle((gx0 + 7, 25 + bob, gx0 + 10, 26 + bob), fill=hx("cyan_hi"))
+        d.rectangle((gx0, 24 + top_y, gx0 + 13, 28 + top_y), fill=hx("ink"))
+        d.rectangle((gx0 + 1, 25 + top_y, gx0 + 12, 26 + top_y), fill=hx("silver"))
+        d.rectangle((gx0 + 1, 27 + top_y, gx0 + 6, 28 + top_y), fill=hx("wood_lt"))
+        d.rectangle((gx0 + 7, 25 + top_y, gx0 + 10, 26 + top_y), fill=hx("cyan_hi"))
         if action == "fire" and f in (0, 1):
-            d.ellipse((gx0 + 13, 23 + bob, gx0 + 18, 28 + bob), fill=hx("cyan_hi"))
+            d.ellipse((gx0 + 13, 23 + top_y, gx0 + 18, 28 + top_y), fill=hx("cyan_hi"))
     return im
 
 
 def build_aster_sheets() -> None:
-    specs = [("idle", 4), ("run", 8), ("jump", 4), ("blade", 6), ("fire", 4), ("dodge", 4), ("hurt", 3)]
+    specs = [
+        ("idle", 4),
+        ("run", 8),
+        ("turn", 2),
+        ("jump", 4),
+        ("fall", 4),
+        ("double_jump", 4),
+        ("land", 3),
+        ("wall_slide", 3),
+        ("wall_jump", 3),
+        ("dodge", 4),
+        ("blade", 6),
+        ("blade_up", 6),
+        ("blade_down", 6),
+        ("pogo", 4),
+        ("fire", 4),
+        ("fire_up", 4),
+        ("fire_down", 4),
+        ("hurt", 3),
+        ("heal", 4),
+        ("echo_release", 4),
+        ("rewind", 4),
+        ("defeat", 3),
+    ]
+    sheet_preview = Image.new("RGBA", (420, 1320), (22, 32, 46, 255))
+    py = 8
     for action, count in specs:
         sheet = Image.new("RGBA", (48 * count, 56), (0, 0, 0, 0))
         for f in range(count):
             sheet.paste(draw_aster_frame(action, f, count), (48 * f, 0))
         sheet.save(OUT / f"aster_{action}.png")
+        if py + 56 <= sheet_preview.height:
+            sheet_preview.alpha_composite(sheet, (8, py))
+            py += 58
+    sheet_preview.save(PRE / "aster_animations_contact.png")
 
 
 def draw_forager_48x32(f: int) -> Image.Image:

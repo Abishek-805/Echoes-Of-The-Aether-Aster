@@ -244,6 +244,7 @@ func _get_or_build_sfx(kind: String) -> AudioStreamWAV:
 		"dodge":    [0.10, 320.0, 160.0, "noise",  0.20],
 		"step_stone": [0.05, 160.0, 95.0, "noise", 0.14],
 		"step_grass": [0.05, 290.0, 170.0, "noise", 0.12],
+		"step_wood":  [0.055, 210.0, 125.0, "noise", 0.14],
 		"step_metal": [0.06, 460.0, 220.0, "square", 0.13],
 		"step_water": [0.08, 340.0, 520.0, "noise", 0.16],
 	}

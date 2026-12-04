@@ -13,8 +13,11 @@ var moved_during_activation: bool = false
 var saved_shutter_collision: bool = false
 var last_attempt: Dictionary = {}
 func clear_history(body: CharacterBody2D = null) -> void:
-    if body != null and playing:
-        body.set_collision_mask_value(5,saved_shutter_collision)
+    if body != null:
+        if playing:
+            body.set_collision_mask_value(5, saved_shutter_collision)
+        if body.has_method("_on_rewind_finished"):
+            body.call("_on_rewind_finished")
     saved_shutter_collision = false
     history.clear()
     damage_log.clear()
@@ -80,6 +83,8 @@ func begin(body: CharacterBody2D) -> bool:
     playing = true
     recovered = false
     moved_during_activation = false
+    if body.has_method("_on_rewind_started"):
+        body.call("_on_rewind_started")
     last_attempt = {
         "active": true,
         "completed": false,
@@ -129,6 +134,8 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
             last_attempt["completed"] = false
             history.clear()
             playback.clear()
+            if body.has_method("_on_rewind_finished"):
+                body.call("_on_rewind_finished")
             return true
         var destination: Dictionary = playback[maxi(0,index+1)] if blocked else playback[0]
         var eligible: float = 0
@@ -151,4 +158,6 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
         moved_during_activation = false
         history.clear()
         playback.clear()
+        if body.has_method("_on_rewind_finished"):
+            body.call("_on_rewind_finished")
     return true

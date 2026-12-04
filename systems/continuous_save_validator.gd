@@ -29,7 +29,9 @@ static func _derived_capacity(flags: Dictionary) -> float:
 		if not bool(flags[k]):
 			continue
 		var sk := str(k)
-		if sk.begins_with("BP") or sk.begins_with("GOT_CAP"):
+		if sk == "BP05":
+			bonus += 20.0
+		elif sk.begins_with("BP") or sk.begins_with("GOT_CAP"):
 			bonus += 10.0
 	return minf(160.0, 100.0 + bonus)
 

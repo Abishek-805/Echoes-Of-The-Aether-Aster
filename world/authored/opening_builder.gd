@@ -106,9 +106,18 @@ static func build(world: Node2D) -> Dictionary:
 
 	var brook_bridge: StaticBody2D = world._make_gate(Rect2(1760, 304, 320, 16), Color("5e4b3c"))
 	brook_bridge.collision_layer = 8
+	brook_bridge.set_meta("surface_material", "wood")
 	for bridge_shape: Node in brook_bridge.get_children():
 		if bridge_shape is CollisionShape2D:
 			bridge_shape.one_way_collision = true
+	for wood_body_name: String in ["BalconyLanding", "GuildRoof", "WorkshopMaintenanceDeck", "WildsCanopyBough"]:
+		var wb := terrain.get_node_or_null(wood_body_name)
+		if wb != null:
+			wb.set_meta("surface_material", "wood")
+	for stone_body_name: String in ["TownStreetSpan", "TownWildsThreshold"]:
+		var sb := terrain.get_node_or_null(stone_body_name)
+		if sb != null:
+			sb.set_meta("surface_material", "stone")
 	var maintenance_gate: StaticBody2D = world._make_gate(Rect2(1180, 112, 16, 64), Color("706253"))
 	_reskin_gate(brook_bridge, "res://art/runtime/opening_brook_bridge.png", Vector2(1920, 312))
 	_reskin_gate(maintenance_gate, "res://art/runtime/opening_portcullis.png", Vector2(1188, 144))

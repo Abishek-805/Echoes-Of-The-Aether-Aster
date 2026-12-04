@@ -23,6 +23,12 @@ func _ready() -> void:
 	add_child(facade)
 	for body: Node in get_children():
 		if not body is StaticBody2D: continue
+		var mat := "wood"
+		if body.name == "TowerFoundation":
+			mat = "stone"
+		elif body.name in ["HunterRoad", "WarpGardenBank"]:
+			mat = "grass"
+		body.set_meta("surface_material", mat)
 		var visual := Polygon2D.new()
 		visual.polygon = body.get_node("Collision").polygon
 		visual.uv = visual.polygon

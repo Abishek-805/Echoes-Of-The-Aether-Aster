@@ -30,8 +30,10 @@ static func build(terrain: Node2D) -> void:
 	var roof := _patch("res://art/packs/platformer/House Tiles.png",Rect2i(96,32,16,32))
 	var grass := _patch("res://art/packs/high_forest/Tiles.png",Rect2i(0,0,64,16))
 	for name: String in ["MemorialStreet","WorkshopStreet","ServicePassage","WildsBank","WestRecoveryStep","BrookRecovery","WildsRise"]:
-		var shape := terrain.get_node(name+"/Collision") as CollisionPolygon2D
+		var body_node := terrain.get_node(name)
 		var town := name in ["MemorialStreet","WorkshopStreet","ServicePassage"]
+		body_node.set_meta("surface_material", "stone" if town or name == "WestRecoveryStep" or name == "BrookRecovery" else "grass")
+		var shape := terrain.get_node(name+"/Collision") as CollisionPolygon2D
 		_face(terrain,shape.polygon,soil if town else deep_soil,Color("777b80") if town else Color("828579"),-1)
 		var path: PackedVector2Array = shape.polygon
 		var top_count := path.size()-2
@@ -78,6 +80,7 @@ static func _build_guild_stairs(terrain: Node2D, timber: Texture2D) -> void:
 			tread.name = "GuildTread_%03d" % int(flight[0] + float(flight[2]) * index * 24.0)
 			tread.position = Vector2(float(flight[0]) + float(flight[2]) * index * 24.0, float(flight[1]) - float(index) * 16.0 + 8.0)
 			tread.collision_layer = 8
+			tread.set_meta("surface_material", "wood")
 			var shape := CollisionPolygon2D.new()
 			shape.one_way_collision = true
 			shape.polygon = PackedVector2Array([Vector2(-20,-8),Vector2(20,-8),Vector2(20,8),Vector2(-20,8)])

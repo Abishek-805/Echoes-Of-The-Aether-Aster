@@ -232,6 +232,8 @@ func _ready() -> void:
 
 	if persistence_enabled and not PlatformInput.new_run_requested:
 		_load_progress()
+	else:
+		_sync_player_upgrades()
 	PlatformInput.new_run_requested = false
 
 	player.position = _landmark_pos(checkpoint)
@@ -805,7 +807,7 @@ func _interact() -> void:
 		flags["SPILL_OPEN"] = true
 		flags["GOT_DAWN05"] = true
 		flags["BP02"] = true
-		player.capacity += 10.0
+		_sync_player_upgrades()
 		_apply_world_gates()
 		_sfx("pickup")
 		_burst(M05_SPILLWAY_POS, Color("56cdc4"), 12)
@@ -821,7 +823,7 @@ func _interact() -> void:
 		flags["GOT_HP01"] = true
 		flags["GOT_AR06"] = true
 		flags["GOT_MEM02"] = true
-		player.max_hp += 10.0
+		_sync_player_upgrades()
 		player.hp = player.max_hp
 		_apply_world_gates()
 		_sfx("heal")
@@ -871,9 +873,8 @@ func _interact() -> void:
 		flags["BP03"] = true
 		flags["GOT_AR08"] = true
 		flags["GOT_DAWN06"] = true
-		player.max_hp += 10.0
+		_sync_player_upgrades()
 		player.hp = player.max_hp
-		player.capacity += 10.0
 		_apply_world_gates()
 		_sfx("pickup")
 		_burst(M08_LOFT_RELAY_POS, Color("c5a572"), 12)
@@ -917,7 +918,7 @@ func _collect_pickup(p: Dictionary) -> void:
 	match p["kind"]:
 		"shard":
 			flags["GOT_" + p["id"]] = true
-			player.max_hp += 20.0
+			_sync_player_upgrades()
 			player.hp = player.max_hp
 			_sfx("pickup")
 		"lore":
@@ -979,7 +980,7 @@ func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 	gate.visible = not open
 	for child in gate.get_children():
 		if child is CollisionShape2D:
-			child.set_deferred("disabled", open)
+			(child as CollisionShape2D).disabled = open
 
 func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
 	var spd := 440.0
@@ -993,8 +994,9 @@ func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
 			spd = 720.0; radius = 4.2; col = Color("d88cff"); life = 0.85
 		"WPN03":
 			spd = 480.0; radius = 4.5; col = Color("ffd970"); life = 1.05
-	projectiles.append({"pos": origin + dir * 12.0, "vel": dir * spd, "life": life, "dmg": player.weapon_damage, "radius": radius, "col": col, "kind": player.weapon_id})
-	_burst(origin + dir * 14.0, Color("f6d57a") if player.heat >= 70.0 else col, 4)
+	var barrel_pos := origin + Vector2(dir.x * 16.0, -7.0 + dir.y * 10.0)
+	projectiles.append({"pos": barrel_pos, "vel": dir * spd, "life": life, "dmg": player.weapon_damage, "radius": radius, "col": col, "kind": player.weapon_id})
+	_burst(barrel_pos, Color("f6d57a") if player.heat >= 70.0 else col, 4)
 
 func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
 	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
@@ -1005,13 +1007,15 @@ func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
 	return closest.distance_to(pt)
 
 func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
-	var hit_center := origin + aim_dir * 26.0
+	var hit_center := origin + Vector2(0.0, -5.0) + aim_dir * 26.0
 	var hit_any := false
+	var did_pogo := false
 	for c: Dictionary in pogo_crystals:
 		if c["pos"].distance_to(hit_center) < 32.0:
 			c["flash"] = 0.25
 			hit_any = true
-			if aim_dir.y > 0.5:
+			if aim_dir.y > 0.5 and not did_pogo:
+				did_pogo = true
 				player.pogo_bounce()
 				camera.add_trauma(0.14)
 				var gf_p := get_node_or_null("/root/GameFeel")
@@ -1046,7 +1050,8 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 			if a.has_method("hit"):
 				a.call("hit", 18.0, push)
 			hit_any = true
-			if aim_dir.y > 0.5:
+			if aim_dir.y > 0.5 and not did_pogo:
+				did_pogo = true
 				player.pogo_bounce()
 			_burst(a.global_position, Color("b6f3e2"), 10)
 	if hit_any:
@@ -1134,8 +1139,14 @@ func _update_hazards(dt: float) -> void:
 			else:
 				hit_player = player.global_position.distance_to(h["pos"]) < h["radius"]
 			if hit_player:
-				player.damage(h["dmg"])
-				camera.add_trauma(0.35)
+				var was_immune: bool = player.immunity > 0.0 or player.rewind.playing or player.hp <= 0.0
+				var kb_dir: float = signf(player.global_position.x - h["pos"].x)
+				if is_zero_approx(kb_dir):
+					kb_dir = -player.facing
+				var kb_vec: Vector2 = Vector2(kb_dir * 165.0, -115.0) if h["kind"] == "wave" else Vector2(kb_dir * 55.0, -55.0)
+				player.damage(h["dmg"], kb_vec)
+				if not was_immune:
+					camera.add_trauma(0.28)
 		if h["life"] <= 0.0:
 			hazards.remove_at(i)
 
@@ -1208,7 +1219,7 @@ func _on_boss_defeated(token: String, at: Vector2) -> void:
 		flags["GOT_HP04"] = true
 		flags["GOT_MAP06"] = true
 		flags["GOT_MEM05"] = true
-		player.max_hp += 10.0
+		_sync_player_upgrades()
 		player.hp = player.max_hp
 		hud.show_zone("Rift Devourer Defeated — Acquired HP04 (+10 Max HP), MAP06 & MEM05")
 	elif token == "B06":
@@ -1498,6 +1509,7 @@ func _close_modal() -> void:
 	PlatformInput.release_actions()
 
 func _show_modal(title: String, body: String) -> void:
+	PlatformInput.release_actions()
 	for child: Node in _modal_panel.get_child(0).get_children():
 		if child.has_meta("gear_choice"):
 			child.get_parent().remove_child(child)
@@ -1515,11 +1527,12 @@ func _open_inventory() -> void:
 		if id != "RIF01" and not flags.get("OWN_"+id,false):
 			continue
 		var button := Button.new()
-		button.text = id + (" · equipped" if player.weapon_id == id else "")
+		var display_name: String = str(Player.WEAPON_DISPLAY_NAMES.get(id, id))
+		button.text = display_name + (" · equipped" if player.weapon_id == id else "")
 		button.set_meta("gear_choice",true)
 		var selected: String = id
 		button.pressed.connect(func() -> void:
-			player.equip(selected)
+			_equip_weapon(selected)
 			_save_progress()
 			_open_inventory())
 		_modal_panel.get_child(0).add_child(button)
@@ -1527,6 +1540,7 @@ func _open_inventory() -> void:
 	if first != null: first.grab_focus()
 
 func _toggle_pause() -> void:
+	PlatformInput.release_actions()
 	var paused := not _pause_panel.visible
 	_pause_panel.visible = paused
 	get_tree().paused = paused
@@ -1537,6 +1551,7 @@ func _toggle_pause() -> void:
 				break
 
 func _toggle_map() -> void:
+	PlatformInput.release_actions()
 	if _map_view.visible:
 		_map_view.hide()
 		get_tree().paused = false
@@ -1677,10 +1692,31 @@ func _load_progress() -> void:
 		player.overheated = active_heat.get("locked",false)
 		player.since_shot = active_heat.get("since",10.0)
 	player.released = data.get("released_echoes",{}).duplicate(true)
+	_sync_player_upgrades()
 	_apply_world_gates()
 
+func _sync_player_upgrades() -> void:
+	## Idempotently recomputes permanent HP/EE caps and BP01..BP06 combat modifiers without compounding or free healing.
+	var hp_bonus := 0.0
+	for shd_key: String in ["GOT_SHD01", "GOT_SHD02"]:
+		if flags.get(shd_key, false):
+			hp_bonus += 20.0
+	for hp_key: String in ["GOT_HP01", "GOT_HP02", "GOT_HP03", "GOT_HP04"]:
+		if flags.get(hp_key, false):
+			hp_bonus += 10.0
+	player.max_hp = minf(200.0, 100.0 + hp_bonus)
+	player.hp = clampf(player.hp, 0.0, player.max_hp)
+	var cap_bonus := 0.0
+	for bp_cap_key: String in ["BP01", "BP02", "BP03"]:
+		if flags.get(bp_cap_key, false):
+			cap_bonus += 10.0
+	if flags.get("BP05", false):
+		cap_bonus += 20.0
+	player.capacity = minf(160.0, 100.0 + cap_bonus)
+	player.energy = clampf(player.energy, 0.0, player.capacity)
+	player.sync_upgrades(flags)
+
 func _equip_weapon(id: String) -> void:
-	## Equip a weapon and preserve earned BP01 cooling boost across weapon switches.
+	## Equip a primary weapon and preserve earned BP01..BP06 bonuses deterministically without compounding.
+	player.sync_upgrades(flags)
 	player.equip(id)
-	if flags.get("BP01", false):
-		player.weapon_cooling *= 1.15

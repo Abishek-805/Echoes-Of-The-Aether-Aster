@@ -299,8 +299,7 @@ static func try_interact(world: Node2D) -> bool:
 					flags["CACHE_OPEN"] = true
 					flags["GOT_MAP01"] = true
 					flags["BP01"] = true
-					p.capacity = minf(160.0, p.capacity + 10.0)
-					p.weapon_cooling *= 1.15
+					world._sync_player_upgrades()
 					sync_side_stories(world)
 					world._sfx("heal")
 					world._save_progress()
@@ -443,7 +442,8 @@ static func try_interact(world: Node2D) -> bool:
 		flags["GOT_AR13"] = true
 		flags["BP04"] = true
 		flags["OWN_WPN02"] = true
-		p.equip("WPN02")
+		world._equip_weapon("WPN02")
+		world._sync_player_upgrades()
 		world._sfx("pickup")
 		world._burst(M11_ANNEX_POS, Color("f6d57a"), 14)
 		world._save_progress()
@@ -514,7 +514,7 @@ static func try_interact(world: Node2D) -> bool:
 		flags["OVERFLOW_ISOLATED"] = true
 		flags["GOT_HP03"] = true
 		flags["BP05"] = true
-		p.max_hp += 10.0
+		world._sync_player_upgrades()
 		p.hp = p.max_hp
 		world._sfx("heal")
 		world._burst(M13_OVERFLOW_POS, Color("56cdc4"), 12)
@@ -699,7 +699,8 @@ static func try_interact(world: Node2D) -> bool:
 		flags["M15_DONE"] = true
 		flags["BP06"] = true
 		flags["OWN_WPN03"] = true
-		p.equip("WPN03")
+		world._equip_weapon("WPN03")
+		world._sync_player_upgrades()
 		world._sfx("pickup")
 		world._burst(M15_NICHE_POS, Color("f6d57a"), 14)
 		world._save_progress()

@@ -31,14 +31,17 @@ func run_checks() -> void:
 	for tick in range(30): await get_tree().physics_frame
 	await walk(180,286)
 	await capture("r2_town_street_input")
-	# Hold the first jump long enough to mount the porch; the connected stair
-	# then carries the player through the balcony to the roof without air stones.
+	await walk(685)
 	Input.action_press("jump")
-	await walk(250)
+	await walk(640)
 	Input.action_release("jump")
-	for tick in range(40): await get_tree().physics_frame
-	print("PORCH ",world.player.position)
-	await walk(470,142)
+	await capture("r3_switchback_entry")
+	for sx in [616,568,520,470,530,590,650]:
+		Input.action_press("jump")
+		await walk(sx)
+		Input.action_release("jump")
+		for tick in range(12): await get_tree().physics_frame
+	await capture("r3_switchback_landing")
 	await walk(800,46)
 	await capture("r2_orphanage_roof_input")
 	await walk(1100,158)

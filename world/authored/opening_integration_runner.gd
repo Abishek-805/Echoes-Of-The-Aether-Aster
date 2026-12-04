@@ -51,7 +51,11 @@ func run_checks() -> void:
 	add_child(player)
 	for tick in range(30): await get_tree().physics_frame
 	await walk_to(180)
-	for x in [250,360,470,590,710]:
+	await walk_to(685)
+	Input.action_press("jump")
+	await walk_to(640,true)
+	Input.action_release("jump")
+	for x in [616,568,520,470,530,590,650,710]:
 		await walk_to(x,true)
 		for tick in range(30): await get_tree().physics_frame
 		print("TERRACE ",x," at=",player.position)
@@ -78,6 +82,11 @@ func run_checks() -> void:
 	await walk_to(1620,true)
 	await walk_to(1500)
 	await walk_to(1050)
+	Input.action_press("down")
+	Input.action_press("jump")
+	for tick in range(8): await get_tree().physics_frame
+	Input.action_release("jump")
+	Input.action_release("down")
 	for tick in range(30): await get_tree().physics_frame
 	check(player.position.y>380,"Lower service passage must be a reachable route")
 	await walk_to(1630)

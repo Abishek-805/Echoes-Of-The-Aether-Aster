@@ -75,6 +75,11 @@ static func build(world: Node2D) -> Dictionary:
 		terrain.remove_child(right_wall)
 		right_wall.free()
 	world.add_child(terrain)
+	# The old west stair crossed the memorial fountain; the new east switchback
+	# owns this ascent and leaves the street below open.
+	var obsolete_stair := terrain.get_node_or_null("GuildStair0")
+	if obsolete_stair != null:
+		obsolete_stair.queue_free()
 	for hide_name: String in [
 		"MemorialStreet", "WorkshopStreet", "ServicePassage", "WildsBank",
 		"WestRecoveryStep", "BrookRecovery", "WildsRise",
@@ -146,7 +151,12 @@ static func _add_subsurface_chambers(terrain: Node2D) -> void:
 
 	# Subterranean masonry colonnade arches under MemorialStreet -> ServicePassage -> WorkshopStreet
 	for ax: float in [740.0, 900.0, 1060.0, 1210.0, 1340.0, 1490.0]:
-		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(ax, 384), -7, Color(0.76, 0.80, 0.88))
+		_sprite(terrain, "res://art/runtime/opening_arch_bridge.png", Vector2(ax, 384), -7, Color(0.70, 0.76, 0.80))
+	# Alternating occupied alcoves give the utility passage a reason to exist.
+	for station: Vector2 in [Vector2(1010, 405), Vector2(1240, 405), Vector2(1420, 405)]:
+		_sprite_region(terrain, "res://art/packs/platformer/House Tiles.png", Rect2(96,112,48,16), station + Vector2(0,24), -6)
+	_sprite_region(terrain, "res://art/packs/platformer/Alchemy Decor.png", Rect2(0,0,64,48), Vector2(1080,391), -5)
+	_sprite_region(terrain, "res://art/packs/platformer/Decor.png", Rect2(0,0,40,24), Vector2(1330,416), -5)
 
 	# Outer Wilds Brook Gorge subterranean rock shelf under water level (below y=368 so zero navy slab shows above bank)
 	var brook_back := Polygon2D.new()

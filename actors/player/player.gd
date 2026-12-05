@@ -8,24 +8,32 @@ signal landed(impact_speed: float)
 signal jumped(is_double: bool)
 
 const Rewind = preload("res://actors/player/rewind_history.gd")
-const RUN_SPEED := 180.0
-const GROUND_ACCEL := 1800.0
-const GROUND_DECEL := 2200.0
-const AIR_ACCEL := 1250.0
-const AIR_DECEL := 900.0
-const JUMP_VELOCITY := -325.0
-const DOUBLE_JUMP_VELOCITY := -305.0
-const WALL_JUMP_VELOCITY := Vector2(245.0, -335.0)
-const POGO_VELOCITY := -310.0
-const RISE_GRAVITY := 880.0
-const FALL_GRAVITY := 1420.0
+const CombatResolver = preload("res://systems/combat_resolver.gd")
+const RUN_SPEED := 195.0
+const GROUND_ACCEL := 2000.0
+const GROUND_DECEL := 2400.0
+const AIR_ACCEL := 1500.0
+const AIR_DECEL := 1050.0
 const APEX_THRESHOLD := 55.0
 const APEX_HANG := 0.5
-const MAX_FALL_SPEED := 520.0
+const MAX_FALL_SPEED := 560.0
 const COYOTE_TICKS := 6
 const WALL_COYOTE_TICKS := 7
 const BUFFER_TICKS := 7
+const DOWN_BLADE_BUFFER_TICKS := 6
 const NEVER_TICK := -1000000
+
+const JUMP_PROFILES := {
+	"legacy_64":   {"run": 180.0, "jump": -325.0, "double": -305.0, "rise_g": 880.0, "fall_g": 1420.0, "wj_x": 245.0, "wj_y": 335.0},
+	"balanced_85": {"run": 195.0, "jump": -388.0, "double": -355.0, "rise_g": 940.0, "fall_g": 1520.0, "wj_x": 252.0, "wj_y": 360.0},
+	"agile_100":   {"run": 208.0, "jump": -425.0, "double": -388.0, "rise_g": 960.0, "fall_g": 1560.0, "wj_x": 265.0, "wj_y": 385.0},
+}
+
+const POGO_PROFILES := {
+	"legacy_310":   -310.0,
+	"balanced_420": -420.0,
+	"high_455":     -455.0,
+}
 
 # Model B (Preferred trial starting point): reduced EE trigger cost with overheating retained
 const WEAPON_SPECS := {
@@ -47,14 +55,25 @@ const DASH_PROFILES := {
 	"trial_420": {"speed": 420.0, "duration": 0.30, "iframes": 0.24, "cooldown": 0.48},
 }
 
-@export var dash_speed: float = 400.0
-@export var dash_duration: float = 0.28
+@export var dash_speed: float = 420.0
+@export var dash_duration: float = 0.30
 @export var dash_iframe_duration: float = 0.24
-@export var dash_cooldown_duration: float = 0.50
+@export var dash_cooldown_duration: float = 0.48
+@export var run_speed: float = 195.0
+@export var jump_velocity: float = -388.0
+@export var double_jump_velocity: float = -355.0
+@export var rise_gravity: float = 940.0
+@export var fall_gravity: float = 1520.0
+@export var wall_jump_speed_x: float = 252.0
+@export var wall_jump_force_y: float = 360.0
+@export var pogo_velocity: float = -420.0
 @export var allow_same_wall_climb: bool = false
-@export var ledge_mantle_enabled: bool = false
+@export var ledge_hang_enabled: bool = false
 @export var dash_strike_enabled: bool = false
-var dash_profile: String = "trial_400"
+@export var targeting_mode: String = "hybrid"
+var dash_profile: String = "trial_420"
+var jump_profile: String = "balanced_85"
+var pogo_profile: String = "balanced_420"
 var weapon_energy_model: String = "trial_reduced"
 
 const WEAPON_DISPLAY_NAMES := {
@@ -78,7 +97,7 @@ var drop_timer: float = 0.0
 var wall_lock: float = 0.0
 var weapon_id: String = "RIF01"
 var weapon_damage: float = 12.0
-var weapon_cost: float = 2.0
+var weapon_cost: float = 1.0
 var weapon_heat: float = 13.0
 var weapon_interval: float = 0.25
 var weapon_cooling: float = 25.0
@@ -134,6 +153,22 @@ var _last_wall_jump_normal: float = 0.0
 var _last_wall_jump_x: float = 0.0
 var _dash_strike_active: bool = false
 var _was_dodging: bool = false
+var _is_ledge_hanging: bool = false
+var _ledge_normal: float = 0.0
+var _ledge_hang_pos: Vector2 = Vector2.ZERO
+var _ledge_climb_pos: Vector2 = Vector2.ZERO
+var _ledge_regrab_cooldown: float = 0.0
+var _ledge_collider: Object = null
+var _ledge_collider_prev: Vector2 = Vector2.ZERO
+var _down_blade_buffer_ticks: int = 0
+var _blade_swing_id: int = 0
+var _pogoed_swing_id: int = -1
+var _manual_aim_timer: float = 0.0
+var _prev_mouse_pos: Vector2 = Vector2.ZERO
+var locked_target: CharacterBody2D = null
+var target_info: Dictionary = {}
+var target_candidates_provider: Callable = Callable()
+var ui_blocks_combat: bool = false
 
 func _ready() -> void:
 	collision_layer = 2
@@ -163,6 +198,7 @@ func _setup_animations() -> void:
 		["land",         3, 16.0, false],
 		["wall_slide",   3,  8.0, true],
 		["wall_jump",    3, 14.0, false],
+		["ledge_hang",   2,  6.0, true],
 		["ledge_mantle", 3, 14.0, false],
 		["dodge",        4, 16.0, false],
 		["blade",        6, 18.0, false],
@@ -213,6 +249,8 @@ func get_locomotion_state() -> String:
 		return "rewind"
 	if dodge_timer > 0.0:
 		return "dodge"
+	if _is_ledge_hanging:
+		return "ledge_hang"
 	if _mantle_timer > 0.0:
 		return "ledge_mantle"
 	if _is_wall_sliding:
@@ -250,18 +288,18 @@ func get_action_state() -> String:
 
 func can_heal() -> bool:
 	return hp > 0.0 and hp < max_hp and heal_charges > 0 and heal_timer <= 0.0 \
-		and not rewind.playing and dodge_timer <= 0.0 and blade_timer <= 0.0 and hurt_flash <= 0.0
+		and not rewind.playing and not _is_ledge_hanging and dodge_timer <= 0.0 and blade_timer <= 0.0 and hurt_flash <= 0.0
 
 func can_dodge(grounded: bool) -> bool:
 	return hp > 0.0 and not rewind.playing and dodge_timer <= 0.0 and dodge_cooldown <= 0.0 \
-		and blade_timer <= 0.16 and (grounded or air_dodges > 0)
+		and blade_timer <= 0.16 and (grounded or _is_ledge_hanging or air_dodges > 0)
 
 func can_melee() -> bool:
 	var dodge_ok := dodge_timer <= 0.0 or dash_strike_enabled
-	return hp > 0.0 and not rewind.playing and blade_timer <= 0.0 and dodge_ok
+	return hp > 0.0 and not rewind.playing and not _is_ledge_hanging and blade_timer <= 0.0 and dodge_ok
 
 func can_fire() -> bool:
-	return hp > 0.0 and not rewind.playing and heal_timer <= 0.0 and dodge_timer <= 0.0 \
+	return hp > 0.0 and not rewind.playing and not _is_ledge_hanging and heal_timer <= 0.0 and dodge_timer <= 0.0 \
 		and not overheated and shot_timer <= 0.0 and energy >= weapon_cost
 
 func cancel_transient_actions(restore_masks: bool = true) -> void:
@@ -274,11 +312,15 @@ func cancel_transient_actions(restore_masks: bool = true) -> void:
 	hurt_flash = 0.0
 	knockback_vel = Vector2.ZERO
 	_is_wall_sliding = false
+	_is_ledge_hanging = false
+	_ledge_normal = 0.0
+	_ledge_collider = null
 	_last_press_tick = NEVER_TICK
 	_last_wall_tick = NEVER_TICK
 	_last_wall_normal = 0.0
 	_last_wall_jump_normal = 0.0
 	_last_wall_jump_x = 0.0
+	_down_blade_buffer_ticks = 0
 	_turn_timer = 0.0
 	_land_timer = 0.0
 	_double_jump_timer = 0.0
@@ -288,6 +330,7 @@ func cancel_transient_actions(restore_masks: bool = true) -> void:
 	_echo_release_timer = 0.0
 	_defeat_timer = 0.0
 	_dash_strike_active = false
+	_was_dodging = false
 	if restore_masks:
 		set_collision_mask_value(4, true)
 		if not rewind.playing:
@@ -315,6 +358,16 @@ func _physics_process(dt: float) -> void:
 	_double_jump_timer = maxf(0.0, _double_jump_timer - dt)
 	_wall_jump_timer = maxf(0.0, _wall_jump_timer - dt)
 	_mantle_timer = maxf(0.0, _mantle_timer - dt)
+	_ledge_regrab_cooldown = maxf(0.0, _ledge_regrab_cooldown - dt)
+	_manual_aim_timer = maxf(0.0, _manual_aim_timer - dt)
+	if _down_blade_buffer_ticks > 0:
+		_down_blade_buffer_ticks -= 1
+	var cur_mouse := get_global_mouse_position()
+	if cur_mouse.distance_squared_to(_prev_mouse_pos) > 9.0:
+		_prev_mouse_pos = cur_mouse
+		var pi_ptr := get_node_or_null("/root/PlatformInput")
+		if pi_ptr != null and bool(pi_ptr.get("pointer_aim")):
+			_manual_aim_timer = 0.85
 	_pogo_timer = maxf(0.0, _pogo_timer - dt)
 	if blade_timer <= 0.12:
 		_dash_strike_active = false
@@ -402,6 +455,9 @@ func _physics_process(dt: float) -> void:
 			_last_press_tick = _tick
 
 	var direction: float = Input.get_axis("left", "right")
+	if _is_ledge_hanging:
+		_process_ledge_hang(direction, dt)
+		return
 	if direction != 0.0 and dodge_timer <= 0.0:
 		var next_facing := signf(direction)
 		if grounded and absf(velocity.x) > 40.0 and next_facing != facing:
@@ -437,19 +493,19 @@ func _physics_process(dt: float) -> void:
 		else:
 			if _was_dodging:
 				_was_dodging = false
-				if absf(velocity.x) > RUN_SPEED:
-					velocity.x = signf(velocity.x) * RUN_SPEED
+				if absf(velocity.x) > run_speed:
+					velocity.x = signf(velocity.x) * run_speed
 			if heal_timer > 0.0:
 				velocity.x = 0.0
 			else:
-				var target_vx := direction * RUN_SPEED + knockback_vel.x
+				var target_vx := direction * run_speed + knockback_vel.x
 				var reversing := absf(direction) > 0.01 and absf(velocity.x) > 25.0 and signf(direction) != signf(velocity.x)
 				var base_accel := (GROUND_ACCEL if grounded else AIR_ACCEL) * (1.45 if reversing else 1.0)
 				var accel := base_accel if absf(direction) > 0.01 else (GROUND_DECEL if grounded else AIR_DECEL)
 				velocity.x = move_toward(velocity.x, target_vx, accel * dt)
 
 	# Asymmetric Hollow Knight / Silksong gravity with apex hang
-	var gravity := FALL_GRAVITY if velocity.y > 0.0 else RISE_GRAVITY
+	var gravity := fall_gravity if velocity.y > 0.0 else rise_gravity
 	if Input.is_action_pressed("jump") and absf(velocity.y) < APEX_THRESHOLD and not grounded:
 		gravity *= APEX_HANG
 	if dodge_timer > 0.0:
@@ -466,7 +522,7 @@ func _physics_process(dt: float) -> void:
 	var wall_coyote_ok := not grounded and (not is_zero_approx(detected_wall_n) or (_tick - _last_wall_tick) <= WALL_COYOTE_TICKS) and not is_zero_approx(wall_normal_x)
 
 	if jump_buffered and coyote_ok:
-		velocity.y = JUMP_VELOCITY
+		velocity.y = jump_velocity
 		_last_press_tick = NEVER_TICK
 		_last_ground_tick = NEVER_TICK
 		if not Input.is_action_pressed("jump"):
@@ -478,10 +534,10 @@ func _physics_process(dt: float) -> void:
 		var same_wall_repeat := not allow_same_wall_climb \
 			and is_equal_approx(_last_wall_jump_normal, wall_normal_x) \
 			and absf(global_position.x - _last_wall_jump_x) <= 18.0
-		var wj_vel := WALL_JUMP_VELOCITY
+		var wj_vel := Vector2(wall_normal_x * wall_jump_speed_x, -wall_jump_force_y)
 		if same_wall_repeat:
 			# Prevent accidental infinite scaling of a single flat wall while keeping a safe kick-off.
-			wj_vel = Vector2(wall_normal_x * WALL_JUMP_VELOCITY.x * 0.92, -135.0)
+			wj_vel = Vector2(wall_normal_x * wall_jump_speed_x * 0.92, -135.0)
 		else:
 			_last_wall_jump_normal = wall_normal_x
 			_last_wall_jump_x = global_position.x
@@ -503,7 +559,7 @@ func _physics_process(dt: float) -> void:
 		if gf_wj != null:
 			gf_wj.call("spawn_burst", get_parent(), global_position - Vector2(wall_normal_x * 9.0, 0.0), Color("c5ccb8"), 5, 70.0, 2.0)
 	elif jump_buffered and air_jumps > 0:
-		velocity.y = DOUBLE_JUMP_VELOCITY
+		velocity.y = double_jump_velocity
 		air_jumps -= 1
 		_double_jump_timer = 0.22
 		_last_press_tick = NEVER_TICK
@@ -519,14 +575,14 @@ func _physics_process(dt: float) -> void:
 	if Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= 0.5
 
-	if ledge_mantle_enabled and not grounded and velocity.y >= -45.0 and absf(direction) > 0.1 and dodge_timer <= 0.0 and _mantle_timer <= 0.0:
-		_try_ledge_mantle(signf(direction))
-
 	_prev_vy = velocity.y
 	_was_on_floor = grounded
 	if velocity.y < 0.0:
 		_try_corner_correction(dt)
 	move_and_slide()
+	if ledge_hang_enabled and not is_on_floor() and _ledge_regrab_cooldown <= 0.0 and dodge_timer <= 0.0 and hurt_flash <= 0.0 and velocity.y >= -40.0:
+		var pref_dir := signf(direction) if absf(direction) > 0.1 else facing
+		_try_begin_ledge_hang(pref_dir)
 	if dodge_timer > 0.0 and is_on_wall() and not is_zero_approx(get_wall_normal().x) and signf(get_wall_normal().x) == -facing:
 		dodge_timer = 0.0
 	if is_on_wall() and not is_on_floor() and not is_zero_approx(get_wall_normal().x):
@@ -539,10 +595,18 @@ func _physics_process(dt: float) -> void:
 
 	if rewind_unlocked:
 		rewind.record(self, dt)
-	if Input.is_action_pressed("fire") and can_fire():
-		try_fire()
-	if Input.is_action_just_pressed("melee") and can_melee():
-		_perform_blade()
+	_refresh_auto_target(direction)
+	if not _is_pointer_over_ui():
+		if Input.is_action_pressed("fire") and can_fire():
+			try_fire()
+		if Input.is_action_just_pressed("melee"):
+			if can_melee():
+				_perform_blade()
+			elif not is_on_floor() and Input.is_action_pressed("down"):
+				_down_blade_buffer_ticks = DOWN_BLADE_BUFFER_TICKS
+		elif _down_blade_buffer_ticks > 0 and not is_on_floor() and can_melee() and Input.is_action_pressed("down"):
+			_down_blade_buffer_ticks = 0
+			_perform_blade(true)
 	if global_position.y > float(get_meta("fall_limit_y", 450.0)):
 		defeat()
 	_update_visuals()
@@ -567,27 +631,133 @@ func _detect_wall_normal() -> float:
 			return -side_dir
 	return 0.0
 
-func _try_ledge_mantle(dir_sign: float) -> void:
+func _shape_clear_at(center: Vector2) -> bool:
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return false
+	var box := RectangleShape2D.new()
+	box.size = Vector2(17.0, 35.0)
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = box
+	params.transform = Transform2D(0.0, center)
+	params.collision_mask = 1
+	params.exclude = [get_rid()]
+	return space.intersect_shape(params).is_empty()
+
+func _try_begin_ledge_hang(pref_dir: float) -> void:
 	var space := get_world_2d().direct_space_state
 	if space == null:
 		return
-	var shin_ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, 8.0), global_position + Vector2(dir_sign * 13.0, 8.0), 1)
-	shin_ray.exclude = [get_rid()]
-	if space.intersect_ray(shin_ray).is_empty():
+	var dir_sign := signf(pref_dir) if not is_zero_approx(pref_dir) else facing
+	var wall_ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, -6.0), global_position + Vector2(dir_sign * 13.5, -6.0), 1)
+	wall_ray.exclude = [get_rid()]
+	var wh: Dictionary = space.intersect_ray(wall_ray)
+	if wh.is_empty():
 		return
-	var head_ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, -18.0), global_position + Vector2(dir_sign * 13.0, -18.0), 1)
+	var wn := signf((wh.normal as Vector2).x)
+	if absf((wh.normal as Vector2).x) < 0.7 or is_zero_approx(wn):
+		return
+	# Verify clear space above corner edge
+	var head_ray := PhysicsRayQueryParameters2D.create(global_position + Vector2(0.0, -24.0), Vector2(wh.position.x - wn * 6.0, global_position.y - 24.0), 1)
 	head_ray.exclude = [get_rid()]
 	if not space.intersect_ray(head_ray).is_empty():
 		return
-	var step_target := global_position + Vector2(dir_sign * 10.0, -18.0)
-	if test_move(global_transform, step_target - global_position):
+	# Trace exact top surface downward
+	var top_ray := PhysicsRayQueryParameters2D.create(Vector2(wh.position.x - wn * 6.0, global_position.y - 24.0), Vector2(wh.position.x - wn * 6.0, global_position.y + 4.0), 1)
+	top_ray.exclude = [get_rid()]
+	var th: Dictionary = space.intersect_ray(top_ray)
+	if th.is_empty() or (th.normal as Vector2).y > -0.7:
 		return
-	global_position = step_target
-	velocity = Vector2(dir_sign * 50.0, 0.0)
-	_mantle_timer = 0.16
+	var hang_pos := Vector2(wh.position.x + wn * 10.5, th.position.y + 18.0)
+	var climb_pos := Vector2(wh.position.x - wn * 10.0, th.position.y - 19.0)
+	if not _shape_clear_at(hang_pos) or not _shape_clear_at(climb_pos):
+		return
+	_is_ledge_hanging = true
+	_ledge_normal = wn
+	_ledge_hang_pos = hang_pos
+	_ledge_climb_pos = climb_pos
+	_ledge_collider = wh.collider
+	_ledge_collider_prev = (_ledge_collider as Node2D).global_position if _ledge_collider is Node2D else Vector2.ZERO
+	global_position = hang_pos
+	velocity = Vector2.ZERO
+	facing = -wn
 	_is_wall_sliding = false
-	_sfx("jump")
-	_squash(Vector2(0.88, 1.14))
+	wall_lock = 0.0
+	dodge_timer = 0.0
+	_sfx("ledge_grab")
+	_squash(Vector2(0.92, 1.08))
+
+func _begin_ledge_mantle() -> void:
+	_is_ledge_hanging = false
+	_ledge_regrab_cooldown = 0.25
+	var up_delta := Vector2(0.0, _ledge_climb_pos.y - global_position.y)
+	if not test_move(global_transform, up_delta):
+		move_and_collide(up_delta)
+	var over_delta := Vector2(_ledge_climb_pos.x - global_position.x, 0.0)
+	if not test_move(global_transform, over_delta):
+		move_and_collide(over_delta)
+	_mantle_timer = 0.18
+	velocity = Vector2(-_ledge_normal * 45.0, 0.0)
+	_ledge_collider = null
+	_sfx("ledge_mantle")
+	_squash(Vector2(0.90, 1.12))
+
+func _process_ledge_hang(direction: float, dt: float) -> void:
+	# Track optional moving platform support cleanly
+	if is_instance_valid(_ledge_collider) and _ledge_collider is Node2D:
+		var n2 := _ledge_collider as Node2D
+		var delta_m := n2.global_position - _ledge_collider_prev
+		_ledge_collider_prev = n2.global_position
+		_ledge_hang_pos += delta_m
+		_ledge_climb_pos += delta_m
+	global_position = _ledge_hang_pos
+	velocity = Vector2.ZERO
+	facing = -_ledge_normal
+	var push_toward := direction * (-_ledge_normal) > 0.1
+	var push_away := direction * _ledge_normal > 0.1
+	if Input.is_action_just_pressed("down"):
+		_is_ledge_hanging = false
+		_ledge_collider = null
+		_ledge_regrab_cooldown = 0.30
+		velocity = Vector2(_ledge_normal * 20.0, 45.0)
+	elif Input.is_action_just_pressed("dodge") and can_dodge(false):
+		if air_dodges > 0 and not is_on_floor():
+			air_dodges -= 1
+		_is_ledge_hanging = false
+		_ledge_collider = null
+		_ledge_regrab_cooldown = 0.28
+		facing = _ledge_normal if push_away or absf(direction) <= 0.1 else -_ledge_normal
+		dodge_timer = dash_duration
+		dodge_cooldown = dash_cooldown_duration
+		immunity = maxf(immunity, dash_iframe_duration)
+		velocity = Vector2(facing * dash_speed, 0.0)
+		_sfx("dodge")
+	elif Input.is_action_just_pressed("jump") or (_tick - _last_press_tick) <= BUFFER_TICKS:
+		_last_press_tick = NEVER_TICK
+		if push_away:
+			_is_ledge_hanging = false
+			_ledge_collider = null
+			_ledge_regrab_cooldown = 0.28
+			_last_wall_jump_normal = 0.0
+			velocity = Vector2(_ledge_normal * wall_jump_speed_x, -wall_jump_force_y)
+			facing = _ledge_normal
+			wall_lock = 0.12
+			_wall_jump_timer = 0.22
+			_sfx("wall_jump")
+			_squash(Vector2(0.82, 1.22))
+			jumped.emit(false)
+		elif push_toward or Input.is_action_pressed("up") or absf(direction) <= 0.1:
+			_begin_ledge_mantle()
+	elif Input.is_action_just_pressed("up"):
+		_begin_ledge_mantle()
+
+	if rewind_unlocked:
+		rewind.record(self, dt)
+	_prev_vy = 0.0
+	_was_on_floor = false
+	_update_visuals()
+	changed.emit()
+	queue_redraw()
 
 func _try_corner_correction(dt: float) -> void:
 	var motion := Vector2(0.0, velocity.y * dt)
@@ -600,19 +770,20 @@ func _try_corner_correction(dt: float) -> void:
 				global_position.x += sign_x * float(offset_px)
 				return
 
-func _perform_blade() -> void:
+func _perform_blade(force_down: bool = false) -> void:
 	if not can_melee():
 		return
 	heal_timer = 0.0
+	_blade_swing_id += 1
 	_dash_strike_active = dash_strike_enabled and dodge_timer > 0.0
 	if _dash_strike_active:
 		dodge_timer = 0.0
 		velocity.x = facing * maxf(absf(velocity.x), 240.0)
-	blade_timer = 0.36
-	if Input.is_action_pressed("up"):
-		blade_dir = Vector2(0.0, -1.0)
-	elif Input.is_action_pressed("down") and not is_on_floor():
+	blade_timer = 0.34
+	if force_down or (Input.is_action_pressed("down") and not is_on_floor()):
 		blade_dir = Vector2(0.0, 1.0)
+	elif Input.is_action_pressed("up"):
+		blade_dir = Vector2(0.0, -1.0)
 	else:
 		blade_dir = Vector2(facing, 0.0)
 		if is_on_floor() and not _dash_strike_active:
@@ -710,16 +881,27 @@ func _footstep_kind() -> String:
 		return "step_metal"
 	return "step_stone"
 
-func pogo_bounce() -> void:
-	velocity.y = POGO_VELOCITY
+func pogo_bounce(horizontal_dir: float = 0.0, swing_id: int = -1) -> bool:
+	var active_id := swing_id if swing_id >= 0 else _blade_swing_id
+	if _pogoed_swing_id == active_id and swing_id >= 0:
+		return false
+	_pogoed_swing_id = active_id
+	velocity.y = pogo_velocity
+	var steer := horizontal_dir if not is_zero_approx(horizontal_dir) else Input.get_axis("left", "right")
+	if absf(steer) > 0.1:
+		var push_sign := signf(steer)
+		facing = push_sign
+		velocity.x = push_sign * maxf(absf(velocity.x), 205.0)
 	dodge_timer = 0.0
 	wall_lock = 0.0
-	_pogo_timer = 0.22
+	_last_wall_jump_normal = 0.0
+	_pogo_timer = 0.24
 	air_jumps = 1
 	air_dodges = 1
 	dodge_cooldown = 0.0
 	_sfx("pogo")
-	_squash(Vector2(0.84, 1.2))
+	_squash(Vector2(0.84, 1.24))
+	return true
 
 func apply_knockback(impulse: Vector2) -> void:
 	knockback_vel = impulse
@@ -776,6 +958,8 @@ func _update_visuals() -> void:
 			candidates.append_array(["rewind", "dodge"])
 		"dodge":
 			candidates.append("dodge")
+		"ledge_hang":
+			candidates.append_array(["ledge_hang", "wall_slide", "fall"])
 		"ledge_mantle":
 			candidates.append_array(["ledge_mantle", "jump"])
 		"wall_slide":
@@ -826,6 +1010,71 @@ func begin_drop_through() -> bool:
 	_last_ground_tick = NEVER_TICK
 	return true
 
+func _is_pointer_over_ui() -> bool:
+	if ui_blocks_combat:
+		return true
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var hovered: Control = vp.gui_get_hovered_control()
+	if hovered == null:
+		return false
+	return hovered is BaseButton or hovered is Range or hovered is TabBar
+
+func _gather_target_candidates() -> Array:
+	if target_candidates_provider.is_valid():
+		var res: Variant = target_candidates_provider.call()
+		if res is Array:
+			return res
+	var p_node: Node = get_parent()
+	while p_node != null:
+		if p_node.get("actors") is Array:
+			return p_node.get("actors")
+		p_node = p_node.get_parent()
+	return []
+
+func _refresh_auto_target(direction: float = 0.0) -> void:
+	if locked_target != null and not is_instance_valid(locked_target):
+		locked_target = null
+	if targeting_mode == "manual":
+		locked_target = null
+		target_info.clear()
+		return
+	var pref := Vector2(signf(direction) if absf(direction) > 0.1 else facing, -1.0 if Input.is_action_pressed("up") else (1.0 if Input.is_action_pressed("down") else 0.0))
+	var prev_t := locked_target
+	var space := get_world_2d().direct_space_state if get_world_2d() != null else null
+	target_info = CombatResolver.select_ranged_target(space, self, _gather_target_candidates(), pref, locked_target, true)
+	locked_target = target_info.get("target", null) as CharacterBody2D
+	if locked_target != null and locked_target != prev_t and not OS.has_feature("headless"):
+		_sfx("target_lock")
+
+func cycle_target() -> CharacterBody2D:
+	if locked_target != null and not is_instance_valid(locked_target):
+		locked_target = null
+	var space := get_world_2d().direct_space_state if get_world_2d() != null else null
+	locked_target = CombatResolver.cycle_ranged_target(space, self, _gather_target_candidates(), Vector2(facing, 0.0), locked_target)
+	if locked_target != null:
+		target_info = {"target": locked_target, "aim_dir": (locked_target.global_position - global_position).normalized()}
+		_sfx("target_lock")
+	else:
+		target_info.clear()
+	return locked_target
+
+func resolve_aim_direction() -> Vector2:
+	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.22)
+	if stick.length() > 0.15:
+		return stick.normalized()
+	if targeting_mode == "manual" or (targeting_mode == "hybrid" and _manual_aim_timer > 0.0):
+		var pi := get_node_or_null("/root/PlatformInput")
+		if is_instance_valid(pi):
+			var manual := pi.call("aim", global_position, get_global_mouse_position(), facing) as Vector2
+			if manual.length_squared() > 0.01:
+				return manual.normalized()
+	if is_instance_valid(locked_target) and target_info.has("aim_dir"):
+		return (target_info["aim_dir"] as Vector2).normalized()
+	var dpad_aim := Vector2(facing, -1.0 if Input.is_action_pressed("up") else (1.0 if Input.is_action_pressed("down") and not is_on_floor() else 0.0))
+	return dpad_aim.normalized()
+
 func try_fire() -> bool:
 	if not can_fire():
 		return false
@@ -835,13 +1084,13 @@ func try_fire() -> bool:
 	overheated = just_overheated
 	since_shot = 0.0
 	shot_timer = weapon_interval
-	var aim: Vector2 = Vector2(facing, 0.0)
-	var platform_input: Node = get_node_or_null("/root/PlatformInput")
-	if is_instance_valid(platform_input):
-		aim = platform_input.call("aim", global_position, get_global_mouse_position(), facing)
+	_refresh_auto_target(Input.get_axis("left", "right"))
+	var aim: Vector2 = resolve_aim_direction()
 	if aim == Vector2.ZERO:
 		aim = Vector2(facing, 0.0)
 	fire_dir = aim.normalized()
+	if absf(fire_dir.x) > 0.22:
+		facing = signf(fire_dir.x)
 	_squash(Vector2(0.94, 1.04))
 	if just_overheated:
 		_sfx("overheat")
@@ -872,6 +1121,10 @@ func damage(amount: float, knockback_impulse: Vector2 = Vector2.ZERO) -> void:
 		return
 	amount = maxf(1.0, roundf(amount * damage_multiplier))
 	heal_timer = 0.0
+	if _is_ledge_hanging:
+		_is_ledge_hanging = false
+		_ledge_collider = null
+		_ledge_regrab_cooldown = 0.28
 	if drop_timer > 0.0:
 		drop_timer = 0.0
 		set_collision_mask_value(4, true)
@@ -899,6 +1152,8 @@ func defeat() -> void:
 	# Worlds may supply a global fall plane for geography below the legacy screen.
 	rewind.clear_history(self)
 	cancel_transient_actions(true)
+	locked_target = null
+	target_info.clear()
 	collision_mask = 25
 	dodge_cooldown = 0.0
 	shot_timer = 0.0
@@ -966,6 +1221,25 @@ func apply_dash_profile(profile_name: String) -> void:
 	dash_duration = float(p["duration"])
 	dash_iframe_duration = float(p["iframes"])
 	dash_cooldown_duration = float(p["cooldown"])
+
+func apply_jump_profile(profile_name: String) -> void:
+	if not JUMP_PROFILES.has(profile_name):
+		return
+	var p: Dictionary = JUMP_PROFILES[profile_name]
+	jump_profile = profile_name
+	run_speed = float(p["run"])
+	jump_velocity = float(p["jump"])
+	double_jump_velocity = float(p["double"])
+	rise_gravity = float(p["rise_g"])
+	fall_gravity = float(p["fall_g"])
+	wall_jump_speed_x = float(p["wj_x"])
+	wall_jump_force_y = float(p["wj_y"])
+
+func apply_pogo_profile(profile_name: String) -> void:
+	if not POGO_PROFILES.has(profile_name):
+		return
+	pogo_profile = profile_name
+	pogo_velocity = float(POGO_PROFILES[profile_name])
 
 func apply_weapon_energy_model(model_name: String) -> void:
 	if not WEAPON_ENERGY_MODELS.has(model_name):

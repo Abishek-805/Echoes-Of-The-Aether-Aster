@@ -82,7 +82,7 @@ func run_checks() -> void:
 		get_viewport().get_texture().get_image().save_png("res://art/previews/skyhunt_r2_runtime.png")
 	await walk(4060,true)
 	if not await jump_onto_left(3920.0,3810.0,-68.0): failures += 1
-	await walk(3100,true)
+	await walk(3100)
 	await press("interact")
 	check(world.flags.get("GOT_SHD02",false) and player.max_hp >= 120.0,"Physical canopy route must collect SHD02 (+20 Max HP)")
 	if not await jump_onto_right(3810.0,3930.0,-68.0): failures += 1

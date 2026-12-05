@@ -46,7 +46,7 @@ func _ride_sluice_lift_to_entry(start_top_y: float = 432.0) -> bool:
 	Input.action_release("left")
 	if not check(absf(world.player.position.x - 5860.0) < 28.0 and world.player.is_on_floor(), "Aster failed to board Sluice lift at x=5860"):
 		return false
-	var board_ref_y: float = minf(wait_lift_y - 18.0, world.player.position.y)
+	var board_ref_y: float = minf(wait_lift_y - 18.0, expected_player_y)
 	var reached_top := false
 	for _r in range(360):
 		if world.player.position.x > 5868.0:
@@ -78,12 +78,12 @@ func _ride_sluice_lift_to_entry(start_top_y: float = 432.0) -> bool:
 
 func _tower_landing(x: float, surface_y: float) -> void:
 	for tick in range(500):
-		if absf(world.player.position.x - x) < 4.0:
+		if absf(world.player.position.x - x) < 6.0 and world.player.is_on_floor():
 			break
 		var direction := "right" if world.player.position.x < x else "left"
 		Input.action_release("left" if direction == "right" else "right")
 		Input.action_press(direction)
-		if world.player.is_on_floor() and tick % 25 == 0:
+		if world.player.is_on_floor() and tick % 25 == 0 and absf(world.player.position.x - x) >= 48.0:
 			Input.action_press("jump")
 		if tick % 25 == 15:
 			Input.action_release("jump")
@@ -128,6 +128,9 @@ func run_checks() -> void:
 			break
 	Input.action_release("jump")
 	Input.action_release("right")
+	if world.player.position.y < 240.0:
+		if not await walk_to(1160): return finish()
+		await Helper.drop_through_to_y(get_tree(), world, 240.0)
 	if not await _reach("OUT-TRAIL"): return finish()
 	if not await walk_to(1560): return finish()
 	await press("interact") # BRIDGE_OPEN

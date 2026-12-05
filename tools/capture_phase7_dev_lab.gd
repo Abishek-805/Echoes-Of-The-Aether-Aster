@@ -1,6 +1,7 @@
 extends Node2D
-## Captures visual proof screenshots of the Phase VII Gameplay Development Laboratory,
-## Movement Lab wall shafts/dash runway, Combat Lab, Animation Lab 23-clip stage, and Integration loop.
+## Captures visual proof screenshots for Phase VII-A Revision 2 across the
+## Gameplay Development Laboratory: Movement, Tall Wall Shafts, Ledge Climb,
+## Auto-Target Combat, Echo Rewind Lab, 24-Clip Animation Stage, and Integration.
 
 const LabScene = preload("res://dev_lab/dev_lab_hub.tscn")
 
@@ -19,28 +20,44 @@ func _snap(filename: String) -> void:
 func _run() -> void:
 	var lab: Node2D = LabScene.instantiate()
 	add_child(lab)
-	await _wait(12)
+	await _wait(10)
 
-	# 1. Movement Lab (dash runway + hitbox overlay)
-	lab.player.position = Vector2(200, 282)
+	# 1. Movement Lab (runway + jump/dash ticks)
+	lab.warp_scenario("Jump Profiles")
 	await _snap("phase7_lab_01_movement.png")
 
-	# 2. Movement Lab (wall-to-wall climbing shafts view)
-	lab.player.position = Vector2(1040, 282)
-	lab.camera.position = Vector2(1060, 180)
+	# 2. Movement Lab (Two-Building Ledge & Wall Climb scenario + zoomed view)
+	lab.warp_scenario("2-Bldg Ledge")
+	lab.camera_zoom = 0.75
+	lab.camera.zoom = Vector2(0.75, 0.75)
+	lab.player.position = Vector2(2004, 156)
+	lab.camera.position = Vector2(2110, 80)
 	await _snap("phase7_lab_02_wall_shafts.png")
+	lab.camera_zoom = 1.0
+	lab.camera.zoom = Vector2.ONE
 
-	# 3. Combat Lab (Shard Repeater + targets)
+	# 3. Combat Lab (Smart Hybrid/Auto-Aim Target Lock ring + multi enemies)
 	lab._switch_lab("Combat")
 	await _wait(8)
-	lab.player.equip("WPN01")
+	lab.player.equip("RIF01")
+	lab.player.targeting_mode = "auto"
 	lab.player.position = Vector2(180, 282)
+	lab.player.call("_refresh_auto_target", 1.0)
 	Input.action_press("fire")
 	await _wait(3)
 	Input.action_release("fire")
 	await _snap("phase7_lab_03_combat.png")
 
-	# 4. Animation Lab (Blade frame 3 crescent preview)
+	# 4. Dedicated Echo Rewind Lab (recorded trail + timed shutter)
+	lab._switch_lab("Rewind")
+	await _wait(6)
+	Input.action_press("right")
+	for _f in range(28):
+		await get_tree().physics_frame
+	Input.action_release("right")
+	await _snap("phase7_lab_05_rewind.png")
+
+	# 5. Animation Lab (Aster Blade frame 3 + hitbox align guide)
 	lab._switch_lab("Animation")
 	await _wait(6)
 	lab._select_anim_clip("blade")
@@ -49,15 +66,9 @@ func _run() -> void:
 	lab.anim_sprite.frame = 2
 	await _snap("phase7_lab_04_animation.png")
 
-	# 5. Enemy Lab (E02 Stonebound Guard)
-	lab.selected_enemy_id = "E02"
-	lab._switch_lab("Enemies")
-	await _wait(10)
-	await _snap("phase7_lab_05_enemies.png")
-
 	# 6. Integration Arena
 	lab._switch_lab("Integration")
-	await _wait(10)
+	await _wait(8)
 	await _snap("phase7_lab_06_integration.png")
 
 	print("PHASE7_LAB_CAPTURED count=6")

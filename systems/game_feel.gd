@@ -223,12 +223,16 @@ func _get_or_build_sfx(kind: String) -> AudioStreamWAV:
 	if _sfx_cache.has(kind):
 		return _sfx_cache[kind]
 	var specs: Dictionary = {
-		"jump":     [0.11, 240.0, 480.0, "sine",   0.25],
-		"wall_jump":[0.12, 310.0, 620.0, "sine",   0.26],
+		"jump":       [0.11, 240.0, 480.0, "sine",   0.25],
+		"wall_jump":  [0.12, 310.0, 620.0, "sine",   0.26],
+		"ledge_grab": [0.07, 190.0, 130.0, "noise",  0.18],
+		"ledge_mantle":[0.11, 220.0, 390.0, "sine",  0.20],
 		"dash_strike":[0.13, 620.0, 240.0, "square", 0.24],
-		"land":     [0.08, 120.0,  60.0, "noise",  0.22],
-		"slash":    [0.09, 520.0, 180.0, "noise",  0.24],
-		"pogo":     [0.12, 380.0, 760.0, "square", 0.22],
+		"land":       [0.08, 120.0,  60.0, "noise",  0.22],
+		"slash":      [0.09, 520.0, 180.0, "noise",  0.24],
+		"pogo":       [0.12, 380.0, 760.0, "square", 0.22],
+		"pogo_miss":  [0.08, 280.0, 140.0, "noise",  0.15],
+		"target_lock":[0.06, 760.0, 980.0, "sine",   0.14],
 		"shoot":       [0.10, 680.0, 220.0, "square", 0.20],
 		"shoot_wpn01": [0.13, 420.0, 110.0, "noise",  0.26],
 		"shoot_wpn02": [0.16, 1120.0, 320.0, "saw",   0.22],

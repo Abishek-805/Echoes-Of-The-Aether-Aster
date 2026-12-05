@@ -226,7 +226,7 @@ func _run() -> void:
 	world.pogo_crystals.append({"pos": Vector2(208, 128), "flash": 0.0})
 	world.camera.trauma = 0.0
 	world._on_player_blade(wp.global_position, Vector2(0.0, 1.0))
-	check(is_equal_approx(wp.velocity.y, -310.0) and is_equal_approx(world.camera.trauma, 0.38), "Multi-crystal downward blade swing must bounce and apply pogo trauma only once (0.14 + 0.24 = 0.38, not 0.52)")
+	check(is_equal_approx(wp.velocity.y, wp.pogo_velocity) and wp.velocity.y <= -380.0 and is_equal_approx(world.camera.trauma, 0.38), "Multi-crystal downward blade swing must bounce at tuned pogo velocity and apply pogo trauma only once (0.14 + 0.24 = 0.38, not 0.52)")
 
 	# Dialogue / Pause / Map / Inventory input release safety + consistent weapon names
 	Input.action_press("right")

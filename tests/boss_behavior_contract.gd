@@ -20,6 +20,9 @@ func run_checks() -> void:
 	root.add_child(boss)
 	await process_frame
 	boss.set_physics_process(false)
+	boss.position = Vector2.ZERO
+	boss.velocity = Vector2.ZERO
+	boss.arena_bounds = Rect2(-500, -500, 1000, 1000)
 	boss.shockwave.connect(_on_shockwave)
 	boss.hp = 150.0
 	boss.state = "guard"

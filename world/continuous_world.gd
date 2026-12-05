@@ -5,6 +5,7 @@ extends Node2D
 ## Sanctuary rest benches, physical Sluice/Rewind puzzles, and boss encounters.
 
 const Player = preload("res://actors/player/player.gd")
+const CombatResolver = preload("res://systems/combat_resolver.gd")
 const FollowCamera = preload("res://systems/follow_camera.gd")
 const BiomeBackdrop = preload("res://world/biome_backdrop.gd")
 const TilePainter = preload("res://world/tile_painter.gd")
@@ -983,45 +984,29 @@ func _set_gate_open(gate: StaticBody2D, open: bool) -> void:
 			(child as CollisionShape2D).disabled = open
 
 func _on_player_shot(origin: Vector2, dir: Vector2) -> void:
-	var spd := 440.0
-	var radius := 3.5
-	var col := Color("aef9eb")
-	var life := 0.9
-	match player.weapon_id:
-		"WPN01":
-			spd = 390.0; radius = 3.0; col = Color("f6b26b"); life = 0.52
-		"WPN02":
-			spd = 720.0; radius = 4.2; col = Color("d88cff"); life = 0.85
-		"WPN03":
-			spd = 480.0; radius = 4.5; col = Color("ffd970"); life = 1.05
-	var barrel_pos := origin + Vector2(dir.x * 16.0, -7.0 + dir.y * 10.0)
-	projectiles.append({"pos": barrel_pos, "vel": dir * spd, "life": life, "dmg": player.weapon_damage, "radius": radius, "col": col, "kind": player.weapon_id})
-	_burst(barrel_pos, Color("f6d57a") if player.heat >= 70.0 else col, 4)
+	var pr := CombatResolver.create_projectile(player, origin, dir)
+	projectiles.append(pr)
+	_burst(pr["pos"], Color("f6d57a") if player.heat >= 70.0 else pr["col"], 4)
 
 func _actor_hit_distance(a: CharacterBody2D, pt: Vector2) -> float:
-	var half := Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
-	var closest := Vector2(
-		clampf(pt.x, a.global_position.x - half.x, a.global_position.x + half.x),
-		clampf(pt.y, a.global_position.y - half.y, a.global_position.y + half.y)
-	)
-	return closest.distance_to(pt)
+	return CombatResolver.actor_hit_distance(a, pt)
 
 func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
-	var hit_center := origin + Vector2(0.0, -5.0) + aim_dir * 26.0
-	var hit_any := false
+	var space := get_world_2d().direct_space_state
+	var hit_center := origin + Vector2(0.0, -5.0) + aim_dir * 27.0
+	var res := CombatResolver.resolve_melee(space, player, origin, aim_dir, actors, pogo_crystals)
+	var hit_any: bool = bool(res["hit"])
 	var did_pogo := false
-	for c: Dictionary in pogo_crystals:
-		if c["pos"].distance_to(hit_center) < 32.0:
-			c["flash"] = 0.25
-			hit_any = true
-			if aim_dir.y > 0.5 and not did_pogo:
-				did_pogo = true
-				player.pogo_bounce()
+	for hpos: Vector2 in res["hit_positions"]:
+		_burst(hpos, Color("7df2df"), 9)
+	if bool(res["pogo"]):
+		did_pogo = player.pogo_bounce(0.0, player._blade_swing_id)
+		if did_pogo:
+			if int(res["crystals_hit"]) > 0:
 				camera.add_trauma(0.14)
 				var gf_p := get_node_or_null("/root/GameFeel")
 				if gf_p != null:
 					gf_p.call("hit_stop", 0.032, 0.08)
-			_burst(c["pos"], Color("7df2df"), 8)
 	for i in range(crates.size() - 1, -1, -1):
 		var cr: Dictionary = crates[i]
 		if cr["pos"].distance_to(hit_center) < 30.0:
@@ -1034,32 +1019,17 @@ func _on_player_blade(origin: Vector2, aim_dir: Vector2) -> void:
 				_sfx("pickup")
 				crates.remove_at(i)
 				_save_progress()
-	var space := get_world_2d().direct_space_state
-	for raw_a in actors:
-		if not is_instance_valid(raw_a):
-			continue
-		var a := raw_a as CharacterBody2D
-		if a == null:
-			continue
-		if _actor_hit_distance(a, hit_center) < 26.0:
-			var ray := PhysicsRayQueryParameters2D.create(origin, a.global_position, 1)
-			ray.exclude = [player.get_rid(), a.get_rid()]
-			if not space.intersect_ray(ray).is_empty():
-				continue
-			var push := signf(a.global_position.x - origin.x) * 140.0
-			if a.has_method("hit"):
-				a.call("hit", 18.0, push)
-			hit_any = true
-			if aim_dir.y > 0.5 and not did_pogo:
-				did_pogo = true
-				player.pogo_bounce()
-			_burst(a.global_position, Color("b6f3e2"), 10)
 	if hit_any:
 		_sfx("hit")
 		camera.add_trauma(0.24)
 		var gf := get_node_or_null("/root/GameFeel")
 		if gf != null:
 			gf.call("hit_stop", 0.04, 0.05)
+	elif aim_dir.y > 0.5 and not did_pogo:
+		var miss_q := PhysicsRayQueryParameters2D.create(origin, origin + Vector2(0, 34), 1)
+		miss_q.exclude = [player.get_rid()]
+		if space != null and not space.intersect_ray(miss_q).is_empty():
+			_sfx("pogo_miss")
 
 func _update_projectiles(dt: float) -> void:
 	var space := get_world_2d().direct_space_state

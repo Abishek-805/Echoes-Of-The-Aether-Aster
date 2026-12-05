@@ -1,6 +1,8 @@
 extends Node2D
-## Shared arena geometry, combat resolution, and hitbox/telemetry overlay
+## Shared arena geometry, shared-combat glue, and hitbox/telemetry overlay
 ## helper for the internal Phase VII Gameplay Development Laboratory.
+
+const CombatResolver = preload("res://systems/combat_resolver.gd")
 
 static func add_box(parent: Node2D, center: Vector2, size: Vector2, layer: int = 1, one_way: bool = false, tint: Color = Color("324654"), tag: String = "") -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -40,99 +42,69 @@ static func add_world_label(parent: Node2D, at: Vector2, text: String, col: Colo
 	parent.add_child(lbl)
 	return lbl
 
-static func resolve_shot(arena: Node2D, player: CharacterBody2D, origin: Vector2, dir: Vector2, actors: Array, pogo_crystals: Array, tracers: Array) -> void:
-	var spd := 440.0
-	var col := Color("aef9eb")
-	var dist := 420.0
-	match player.weapon_id:
-		"WPN01":
-			spd = 390.0; col = Color("f6b26b"); dist = 240.0
-		"WPN02":
-			spd = 720.0; col = Color("d88cff"); dist = 540.0
-		"WPN03":
-			spd = 480.0; col = Color("ffd970"); dist = 460.0
-	var space := arena.get_world_2d().direct_space_state
-	var start := origin + Vector2(dir.x * 16.0, -7.0 + dir.y * 10.0)
-	var end_pt := start + dir * dist
-	var wall_q := PhysicsRayQueryParameters2D.create(start, end_pt, 1)
-	wall_q.exclude = [player.get_rid()]
-	var wall_hit: Dictionary = space.intersect_ray(wall_q) if space != null else {}
-	if not wall_hit.is_empty():
-		end_pt = wall_hit.position
+static func resolve_shot(player: CharacterBody2D, origin: Vector2, dir: Vector2, projectiles: Array) -> void:
+	projectiles.append(CombatResolver.create_projectile(player, origin, dir))
 
-	var best_actor: Node2D = null
-	var best_t: float = start.distance_to(end_pt)
-	for raw_a in actors:
-		if not is_instance_valid(raw_a):
-			continue
-		var a := raw_a as Node2D
-		var half := Vector2(28.0, 42.0) if a.get("boss_id") != null else Vector2(18.0, 20.0)
-		var rect := Rect2(a.global_position - half, half * 2.0)
-		var seg := end_pt - start
-		var proj := clampf((a.global_position - start).dot(dir), 0.0, best_t)
-		var closest := start + dir * proj
-		if rect.has_point(closest) or rect.grow(4.0).has_point(closest):
-			best_t = proj
-			best_actor = a
-			end_pt = closest
-	if best_actor != null:
-		if best_actor.has_method("hit"):
-			best_actor.call("hit", player.weapon_damage, signf(dir.x) * 80.0)
-		var gf := player.get_node_or_null("/root/GameFeel")
-		if gf != null:
-			gf.call("play_sfx", "hit")
-	tracers.append({"a": start, "b": end_pt, "col": col, "life": 0.12})
+static func step_projectiles(arena: Node2D, player: CharacterBody2D, actors: Array, projectiles: Array, dt: float) -> Dictionary:
+	var hits := 0
+	var misses := 0
+	var dmg_dealt := 0.0
+	var space := arena.get_world_2d().direct_space_state if arena.get_world_2d() != null else null
+	for i in range(projectiles.size() - 1, -1, -1):
+		var pr: Dictionary = projectiles[i]
+		pr["life"] -= dt
+		var prev_pos: Vector2 = pr["pos"]
+		var next_pos: Vector2 = prev_pos + (pr["vel"] as Vector2) * dt
+		if space != null:
+			var wall_q := PhysicsRayQueryParameters2D.create(prev_pos, next_pos, 1)
+			wall_q.exclude = [player.get_rid()]
+			if not space.intersect_ray(wall_q).is_empty():
+				misses += 1
+				projectiles.remove_at(i)
+				continue
+		pr["pos"] = next_pos
+		var hit := false
+		for raw_a in actors:
+			if not is_instance_valid(raw_a):
+				continue
+			var a := raw_a as CharacterBody2D
+			if a != null and (a.get("hp") == null or float(a.get("hp")) > 0.0) and CombatResolver.actor_hit_distance(a, next_pos) < 10.0:
+				var push := signf((pr["vel"] as Vector2).x) * 80.0
+				var hp_before := float(a.get("hp")) if a.get("hp") != null else 0.0
+				if a.has_method("hit"):
+					a.call("hit", pr["dmg"], push)
+				var hp_after := float(a.get("hp")) if a.get("hp") != null else 0.0
+				dmg_dealt += maxf(0.0, hp_before - hp_after)
+				hits += 1
+				var gf := player.get_node_or_null("/root/GameFeel")
+				if gf != null:
+					gf.call("play_sfx", "hit")
+				hit = true
+				break
+		if hit:
+			projectiles.remove_at(i)
+		elif float(pr["life"]) <= 0.0:
+			misses += 1
+			projectiles.remove_at(i)
+	return {"hits": hits, "misses": misses, "damage": dmg_dealt}
 
 static func resolve_blade(arena: Node2D, player: CharacterBody2D, origin: Vector2, aim_dir: Vector2, actors: Array, pogo_crystals: Array, switch_nodes: Array = []) -> Dictionary:
-	var hit_center := origin + Vector2(0.0, -5.0) + aim_dir * 26.0
-	var hit_any := false
-	var did_pogo := false
-	var pogo_count := 0
-	var enemy_hits := 0
-	for c: Dictionary in pogo_crystals:
-		if (c["pos"] as Vector2).distance_to(hit_center) < 34.0:
-			c["flash"] = 0.25
-			hit_any = true
-			pogo_count += 1
-			if aim_dir.y > 0.5 and not did_pogo:
-				did_pogo = true
-				player.pogo_bounce()
-	for s_node: Dictionary in switch_nodes:
-		if (s_node["pos"] as Vector2).distance_to(hit_center) < 34.0:
-			s_node["triggered"] = true
-			hit_any = true
-	var space := arena.get_world_2d().direct_space_state
-	for raw_a in actors:
-		if not is_instance_valid(raw_a):
-			continue
-		var a := raw_a as CharacterBody2D
-		if a == null:
-			continue
-		var half := Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(18.0, 20.0)
-		var closest := Vector2(
-			clampf(hit_center.x, a.global_position.x - half.x, a.global_position.x + half.x),
-			clampf(hit_center.y, a.global_position.y - half.y, a.global_position.y + half.y)
-		)
-		if closest.distance_to(hit_center) < 28.0:
-			if space != null:
-				var ray := PhysicsRayQueryParameters2D.create(origin, a.global_position, 1)
-				ray.exclude = [player.get_rid(), a.get_rid()]
-				if not space.intersect_ray(ray).is_empty():
-					continue
-			var push := signf(a.global_position.x - origin.x) * 140.0
-			var dmg := 24.0 if bool(player.get("_dash_strike_active")) else 18.0
-			if a.has_method("hit"):
-				a.call("hit", dmg, push)
-			hit_any = true
-			enemy_hits += 1
-			if aim_dir.y > 0.5 and not did_pogo:
-				did_pogo = true
-				player.pogo_bounce()
-	if hit_any:
+	var space := arena.get_world_2d().direct_space_state if arena.get_world_2d() != null else null
+	var res := CombatResolver.resolve_melee(space, player, origin, aim_dir, actors, pogo_crystals, switch_nodes)
+	if bool(res["pogo"]):
+		player.pogo_bounce(0.0, int(player.get("_blade_swing_id")))
+	if bool(res["hit"]):
 		var gf := player.get_node_or_null("/root/GameFeel")
 		if gf != null:
 			gf.call("play_sfx", "hit")
-	return {"hit": hit_any, "pogo": did_pogo, "pogo_count": pogo_count, "enemy_hits": enemy_hits}
+	elif aim_dir.y > 0.5 and space != null:
+		var mq := PhysicsRayQueryParameters2D.create(origin, origin + Vector2(0, 34), 1)
+		mq.exclude = [player.get_rid()]
+		if not space.intersect_ray(mq).is_empty():
+			var gf_m := player.get_node_or_null("/root/GameFeel")
+			if gf_m != null:
+				gf_m.call("play_sfx", "pogo_miss")
+	return res
 
 static func draw_debug_overlay(canvas: Node2D, player: CharacterBody2D, actors: Array, show_hitboxes: bool) -> void:
 	if not show_hitboxes or not is_instance_valid(player):
@@ -142,13 +114,20 @@ static func draw_debug_overlay(canvas: Node2D, player: CharacterBody2D, actors: 
 	canvas.draw_line(ppos, ppos + player.velocity * 0.08, Color("ffd970"), 1.5)
 	if player.get("blade_timer") != null and float(player.get("blade_timer")) > 0.12:
 		var bdir: Vector2 = player.get("blade_dir")
-		var hpos: Vector2 = ppos + Vector2(0.0, -5.0) + bdir * 26.0
-		canvas.draw_circle(hpos, 26.0, Color(0.45, 0.95, 1.0, 0.45), false, 1.5)
+		var hpos: Vector2 = ppos + Vector2(0.0, -5.0) + bdir * 27.0
+		canvas.draw_circle(hpos, 31.0 if bdir.y > 0.5 else 27.0, Color(0.45, 0.95, 1.0, 0.45), false, 1.5)
+	var locked: Variant = player.get("locked_target")
+	if is_instance_valid(locked) and locked is Node2D:
+		var lp := (locked as Node2D).global_position
+		canvas.draw_circle(lp, 22.0, Color(0.98, 0.86, 0.35, 0.9), false, 1.8)
+		canvas.draw_line(ppos + Vector2(0, -6), lp, Color(0.45, 0.95, 1.0, 0.35), 1.0)
 	for raw_a in actors:
 		if not is_instance_valid(raw_a):
 			continue
-		var a := raw_a as Node2D
-		var half := Vector2(28.0, 42.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
+		var a := raw_a as CharacterBody2D
+		if a == null:
+			continue
+		var half := CombatResolver.actor_half_extents(a)
 		canvas.draw_rect(Rect2(a.global_position - half, half * 2.0), Color(0.98, 0.44, 0.44, 0.85), false, 1.5)
 		if a.has_method("sees_target"):
 			var sees := bool(a.call("sees_target"))

@@ -93,7 +93,7 @@ func run_checks() -> void:
 	_verify_landmark_edge("PATH-073")
 
 	check(_gate_locked(world._b3["reservoir_court_gate"]), "PATH-076 reservoir court gate must stay locked before RESERVOIR_STABLE")
-	await climb(240.0, [14380.0, 14430.0])
+	await climb(240.0, [14380.0, 14420.0, 14460.0])
 	if not await _reach("RES-SOURCE", 48.0): return finish()
 	await walk_to(14460)
 	await Helper.drop_through_to_y(get_tree(), world, 530.0)

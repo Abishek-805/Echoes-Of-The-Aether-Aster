@@ -1,59 +1,94 @@
 extends Node2D
-## Scenario arena builders for the 8 modules in the Gameplay Development Laboratory.
-## Uses real production player/enemy/boss scripts with isolated developer layouts.
+## Scenario arena builders for the expanded Gameplay Development Laboratory.
+## Uses real production Player, Enemy, Boss, and CombatResolver systems.
 
 const ArenaLib = preload("res://dev_lab/dev_lab_arena.gd")
-const ForagerScript = preload("res://actors/enemies/forager.gd")
 const CampaignEnemyScript = preload("res://actors/enemies/campaign_enemy.gd")
 const CampaignBossScript = preload("res://actors/enemies/campaign_boss.gd")
 const WardenScript = preload("res://actors/enemies/warden.gd")
 
 const SHAFT_GAPS: Array[int] = [48, 64, 80, 96, 112, 128, 160]
+const POGO_GAPS: Array[int] = [48, 64, 80, 96, 112, 128, 160]
 
 static func build_movement_lab(arena: Node2D, pogo_crystals: Array) -> void:
-	# 1. Wide calibrated runway (x = 0..1650, floor top at y=300) + ruler ticks every 20 px from x=80
-	ArenaLib.add_box(arena, Vector2(860, 320), Vector2(1800, 40), 1, false, Color("243440"), "LabFloor")
-	ArenaLib.add_box(arena, Vector2(-12, 120), Vector2(24, 440), 1, false, Color("2e4352"), "LeftBound")
-	ArenaLib.add_world_label(arena, Vector2(40, 276), "DASH RUNWAY (ticks 20px | 68px base | 112px trial)")
-	# Single-wall climb prevention test tower (x=360) + ceiling corner-correction test notch (x=280)
-	ArenaLib.add_box(arena, Vector2(276, 198), Vector2(32, 16), 1, false, Color("3c5666"), "CornerNotch")
-	ArenaLib.add_world_label(arena, Vector2(246, 174), "Corner Notch")
-	ArenaLib.add_box(arena, Vector2(360, 170), Vector2(20, 260), 1, false, Color("425969"), "SingleWallTest")
-	ArenaLib.add_world_label(arena, Vector2(336, 26), "Single Wall")
-	# Ledge mantle prototype shelf (x=470, top y=240) & stacked one-way decks
-	ArenaLib.add_box(arena, Vector2(480, 250), Vector2(72, 20), 1, false, Color("39505f"), "MantleShelf")
-	ArenaLib.add_world_label(arena, Vector2(452, 224), "Mantle Ledge")
-	ArenaLib.add_box(arena, Vector2(610, 232), Vector2(110, 10), 8, true, Color("3a5e64"), "OneWayTop")
-	ArenaLib.add_box(arena, Vector2(610, 272), Vector2(110, 10), 8, true, Color("3a5e64"), "OneWayMid")
-	ArenaLib.add_world_label(arena, Vector2(566, 206), "One-Way S+Space")
-	# Pogo crystal chain across upper shelf (x=720..880)
-	for cx: float in [740.0, 800.0, 860.0]:
-		pogo_crystals.append({"pos": Vector2(cx, 256.0), "flash": 0.0})
-	ArenaLib.add_world_label(arena, Vector2(742, 214), "Down+Melee Pogo")
+	# Ground apron spanning Dash/Jump Runway (x=0..880), Wall Shafts (920..1860),
+	# Two-Building Ledge Tower (1920..2260), and Pogo Chain Canyon (2320..3080)
+	ArenaLib.add_box(arena, Vector2(960, 320), Vector2(2040, 40), 1, false, Color("243440"), "LabFloor")
+	ArenaLib.add_box(arena, Vector2(-12, 60), Vector2(24, 560), 1, false, Color("2e4352"), "LeftBound")
+	ArenaLib.add_world_label(arena, Vector2(60, 278), "DASH & JUMP RUNWAY (ticks 20px | 85px Jump | 126px Dash)")
 
-	# 2. All 7 canonical Wall-to-Wall Climbing Shafts (48, 64, 80, 96, 112, 128, 160 px clear gaps!)
+	# Jump height ruler bars (64 / 85 / 100 / 150 px) & corner-correction ceiling notch
+	ArenaLib.add_box(arena, Vector2(276, 174), Vector2(32, 16), 1, false, Color("3c5666"), "CornerNotch")
+	ArenaLib.add_world_label(arena, Vector2(246, 150), "Corner Notch")
+	ArenaLib.add_box(arena, Vector2(360, 140), Vector2(20, 320), 1, false, Color("425969"), "SingleWallTest")
+	ArenaLib.add_world_label(arena, Vector2(332, -32), "Single Wall")
+
+	# Ledge hang & climb test shelf (x=470) + stacked one-way decks (x=610)
+	ArenaLib.add_box(arena, Vector2(480, 240), Vector2(72, 24), 1, false, Color("39505f"), "MantleShelf")
+	ArenaLib.add_world_label(arena, Vector2(448, 212), "Ledge Hang Shelf")
+	ArenaLib.add_box(arena, Vector2(610, 224), Vector2(110, 10), 8, true, Color("3a5e64"), "OneWayTop")
+	ArenaLib.add_box(arena, Vector2(610, 268), Vector2(110, 10), 8, true, Color("3a5e64"), "OneWayMid")
+	ArenaLib.add_world_label(arena, Vector2(566, 198), "One-Way S+Space")
+	for cx: float in [740.0, 800.0, 860.0]:
+		pogo_crystals.append({"pos": Vector2(cx, 250.0), "flash": 0.0})
+
+	# Tall Full-Height Wall-to-Wall Climbing Shafts (48, 64, 80, 96, 112, 128, 160) reaching y=-120 with top-out landings
 	var cur_x := 940.0
 	for gap: int in SHAFT_GAPS:
-		ArenaLib.add_box(arena, Vector2(cur_x, 120), Vector2(18, 280), 1, false, Color("2f4656"), "ShaftL_%d" % gap)
+		ArenaLib.add_box(arena, Vector2(cur_x, 40), Vector2(18, 440), 1, false, Color("2f4656"), "ShaftL_%d" % gap)
 		var right_x := cur_x + 18.0 + float(gap)
-		ArenaLib.add_box(arena, Vector2(right_x, 120), Vector2(18, 280), 1, false, Color("2f4656"), "ShaftR_%d" % gap)
-		ArenaLib.add_box(arena, Vector2(right_x, -26), Vector2(48, 12), 8, true, Color("3a5e64"), "ShaftTop_%d" % gap)
-		ArenaLib.add_world_label(arena, Vector2(cur_x + 12.0, 268.0), "%dpx" % gap, Color("7eead6"), 10)
-		cur_x = right_x + 48.0
-	ArenaLib.add_box(arena, Vector2(cur_x + 240.0, 320), Vector2(620, 40), 1, false, Color("243440"), "ShaftRunwayExt")
+		ArenaLib.add_box(arena, Vector2(right_x, 40), Vector2(18, 440), 1, false, Color("2f4656"), "ShaftR_%d" % gap)
+		ArenaLib.add_box(arena, Vector2(right_x + 24.0, -174), Vector2(64, 14), 1, false, Color("48697a"), "ShaftLanding_%d" % gap)
+		ArenaLib.add_world_label(arena, Vector2(cur_x + 14.0, 274.0), "%dpx" % gap, Color("7eead6"), 10)
+		cur_x = right_x + 76.0
+
+	# Two-Building Alternating Wall & Ledge Traversal Scenario (x = 1960..2260)
+	ArenaLib.add_box(arena, Vector2(2040, 220), Vector2(72, 160), 1, false, Color("364c5a"), "BldgWestLower")
+	ArenaLib.add_box(arena, Vector2(2180, 140), Vector2(72, 320), 1, false, Color("364c5a"), "BldgEastMid")
+	ArenaLib.add_box(arena, Vector2(2040, 20), Vector2(72, 160), 1, false, Color("455e6e"), "BldgWestUpper")
+	ArenaLib.add_box(arena, Vector2(2180, -100), Vector2(80, 120), 1, false, Color("4e6c7c"), "BldgEastRoof")
+	ArenaLib.add_world_label(arena, Vector2(1996, 122), "2-Building Ledge Climb")
+
+	# Pogo Chain Course (spacings: 48, 64, 80, 96, 112, 128, 160 px over pit)
+	ArenaLib.add_box(arena, Vector2(2360, 320), Vector2(180, 40), 1, false, Color("243440"), "PogoStart")
+	var px := 2470.0
+	for pgap: int in POGO_GAPS:
+		px += float(pgap)
+		pogo_crystals.append({"pos": Vector2(px, 246.0), "flash": 0.0})
+		ArenaLib.add_world_label(arena, Vector2(px - 14.0, 270.0), "%dpx" % pgap, Color("8bf0de"), 8)
+	ArenaLib.add_box(arena, Vector2(px + 120.0, 320), Vector2(180, 40), 1, false, Color("243440"), "PogoEnd")
 
 static func build_combat_lab(arena: Node2D, actors: Array, pogo_crystals: Array, player: CharacterBody2D) -> void:
-	ArenaLib.add_box(arena, Vector2(260, 320), Vector2(560, 40), 1, false, Color("243440"))
-	ArenaLib.add_box(arena, Vector2(-10, 140), Vector2(20, 360), 1, false, Color("2e4352"))
-	ArenaLib.add_box(arena, Vector2(530, 140), Vector2(20, 360), 1, false, Color("2e4352"))
-	ArenaLib.add_box(arena, Vector2(240, 232), Vector2(96, 10), 8, true, Color("3a5e64"))
-	ArenaLib.add_box(arena, Vector2(430, 210), Vector2(120, 10), 8, true, Color("3a5e64"))
-	ArenaLib.add_world_label(arena, Vector2(196, 206), "High Target")
-	pogo_crystals.append({"pos": Vector2(340, 240), "flash": 0.0})
-	ArenaLib.add_world_label(arena, Vector2(316, 198), "Pogo Crystal")
-	# Overhead dummy on upper platform + grounded sparring targets
-	spawn_enemy(arena, actors, "E01", Vector2(240, 210), player)
-	spawn_enemy(arena, actors, "E02", Vector2(450, 282), player)
+	ArenaLib.add_box(arena, Vector2(280, 320), Vector2(600, 40), 1, false, Color("243440"))
+	ArenaLib.add_box(arena, Vector2(-10, 100), Vector2(20, 440), 1, false, Color("2e4352"))
+	ArenaLib.add_box(arena, Vector2(570, 100), Vector2(20, 440), 1, false, Color("2e4352"))
+	ArenaLib.add_box(arena, Vector2(220, 224), Vector2(92, 10), 8, true, Color("3a5e64"))
+	ArenaLib.add_box(arena, Vector2(440, 194), Vector2(110, 10), 8, true, Color("3a5e64"))
+	ArenaLib.add_box(arena, Vector2(332, 272), Vector2(20, 56), 1, false, Color("385060"), "LosPillar")
+	ArenaLib.add_world_label(arena, Vector2(178, 198), "Air Target")
+	ArenaLib.add_world_label(arena, Vector2(304, 228), "LOS Wall")
+	pogo_crystals.append({"pos": Vector2(332, 214), "flash": 0.0})
+	# Multiple active sparring enemies at different heights + behind cover for Hybrid/Auto-Aim tests
+	spawn_enemy(arena, actors, "E01", Vector2(220, 200), player)
+	spawn_enemy(arena, actors, "E01", Vector2(430, 282), player)
+	spawn_enemy(arena, actors, "E02", Vector2(455, 170), player)
+
+static func build_rewind_lab(arena: Node2D, actors: Array, pogo_crystals: Array, switch_nodes: Array) -> Dictionary:
+	ArenaLib.add_box(arena, Vector2(320, 320), Vector2(680, 40), 1, false, Color("243440"), "RewindFloor")
+	ArenaLib.add_box(arena, Vector2(-10, 100), Vector2(20, 440), 1, false, Color("2e4352"))
+	ArenaLib.add_box(arena, Vector2(650, 100), Vector2(20, 440), 1, false, Color("2e4352"))
+	ArenaLib.add_box(arena, Vector2(200, 232), Vector2(100, 10), 8, true, Color("3a5e64"))
+	ArenaLib.add_box(arena, Vector2(460, 200), Vector2(110, 10), 8, true, Color("3a5e64"))
+	var shutter := ArenaLib.add_box(arena, Vector2(360, 250), Vector2(18, 100), 16, false, Color("9a5838"), "RewindShutter")
+	var blocker := ArenaLib.add_box(arena, Vector2(170, 250), Vector2(18, 100), 1, false, Color("6c4452"), "OptionalBlocker")
+	blocker.visible = false
+	blocker.collision_layer = 0
+	switch_nodes.append({"pos": Vector2(480, 272), "triggered": false, "pogoable": false})
+	pogo_crystals.append({"pos": Vector2(310, 210), "flash": 0.0})
+	ArenaLib.add_world_label(arena, Vector2(140, 184), "Upper Rewind Deck")
+	ArenaLib.add_world_label(arena, Vector2(320, 178), "Layer 5 Shutter (Rewind passes)")
+	ArenaLib.add_world_label(arena, Vector2(440, 246), "Hit Timed Switch -> [F] Rewind")
+	return {"gate": shutter, "blocker": blocker, "gate_timer": 0.0, "blocker_on": false, "lift": null, "lift_high": false, "relay_on": false, "seq": []}
 
 static func build_enemy_lab(arena: Node2D, actors: Array, player: CharacterBody2D, enemy_id: String = "E01") -> void:
 	ArenaLib.add_box(arena, Vector2(260, 320), Vector2(560, 40), 1, false, Color("243440"))
@@ -77,7 +112,6 @@ static func build_puzzle_lab(arena: Node2D, pogo_crystals: Array, switch_nodes: 
 	ArenaLib.add_box(arena, Vector2(380, 320), Vector2(820, 40), 1, false, Color("243440"))
 	ArenaLib.add_box(arena, Vector2(-10, 140), Vector2(20, 360), 1, false, Color("2e4352"))
 	ArenaLib.add_box(arena, Vector2(770, 140), Vector2(20, 360), 1, false, Color("2e4352"))
-	# 1. Conduit & Symbol Sequence ([1][2][3]) 2. Hydraulic Lift Deck 3. Timed Rewind Gate 4. Pogo Hit Switch
 	var gate := ArenaLib.add_box(arena, Vector2(560, 250), Vector2(18, 100), 16, false, Color("9a5838"), "RewindGate")
 	var lift := ArenaLib.add_box(arena, Vector2(440, 268), Vector2(72, 12), 8, true, Color("56cdc4"), "HydraulicLift")
 	ArenaLib.add_world_label(arena, Vector2(180, 268), "[E] Relay")
@@ -85,7 +119,7 @@ static func build_puzzle_lab(arena: Node2D, pogo_crystals: Array, switch_nodes: 
 	ArenaLib.add_world_label(arena, Vector2(408, 240), "[E] Valve Lift")
 	ArenaLib.add_world_label(arena, Vector2(512, 184), "Timed Gate ([F] Rewind)")
 	pogo_crystals.append({"pos": Vector2(640, 244), "flash": 0.0})
-	switch_nodes.append({"pos": Vector2(690, 250), "triggered": false})
+	switch_nodes.append({"pos": Vector2(690, 250), "triggered": false, "pogoable": false})
 	ArenaLib.add_world_label(arena, Vector2(648, 218), "Blade Switch")
 	return {"gate": gate, "lift": lift, "gate_timer": 0.0, "lift_high": false, "relay_on": false, "seq": []}
 
@@ -93,7 +127,6 @@ static func build_integration_lab(arena: Node2D, actors: Array, pogo_crystals: A
 	ArenaLib.add_box(arena, Vector2(210, 320), Vector2(440, 40), 1, false, Color("243440"))
 	ArenaLib.add_box(arena, Vector2(710, 320), Vector2(360, 40), 1, false, Color("243440"))
 	ArenaLib.add_box(arena, Vector2(-10, 140), Vector2(20, 360), 1, false, Color("2e4352"))
-	# 80px zigzag wall shaft up to upper combat bridge
 	ArenaLib.add_box(arena, Vector2(220, 160), Vector2(18, 220), 1, false, Color("2f4656"))
 	ArenaLib.add_box(arena, Vector2(318, 150), Vector2(18, 240), 1, false, Color("2f4656"))
 	ArenaLib.add_box(arena, Vector2(430, 120), Vector2(200, 12), 8, true, Color("3a5e64"))
@@ -102,7 +135,7 @@ static func build_integration_lab(arena: Node2D, actors: Array, pogo_crystals: A
 	ArenaLib.add_world_label(arena, Vector2(236, 254), "80px Shaft")
 	pogo_crystals.append({"pos": Vector2(480, 256), "flash": 0.0})
 	var gate := ArenaLib.add_box(arena, Vector2(740, 100), Vector2(18, 90), 16, false, Color("9a5838"), "GoalGate")
-	switch_nodes.append({"pos": Vector2(620, 118), "triggered": false})
+	switch_nodes.append({"pos": Vector2(620, 118), "triggered": false, "pogoable": false})
 	spawn_enemy(arena, actors, "E01", Vector2(460, 96), player)
 	spawn_enemy(arena, actors, "E02", Vector2(720, 282), player)
 	return {"gate": gate, "lift": null, "gate_timer": 0.0, "lift_high": false, "relay_on": false, "seq": []}

@@ -224,6 +224,8 @@ func _get_or_build_sfx(kind: String) -> AudioStreamWAV:
 		return _sfx_cache[kind]
 	var specs: Dictionary = {
 		"jump":     [0.11, 240.0, 480.0, "sine",   0.25],
+		"wall_jump":[0.12, 310.0, 620.0, "sine",   0.26],
+		"dash_strike":[0.13, 620.0, 240.0, "square", 0.24],
 		"land":     [0.08, 120.0,  60.0, "noise",  0.22],
 		"slash":    [0.09, 520.0, 180.0, "noise",  0.24],
 		"pogo":     [0.12, 380.0, 760.0, "square", 0.22],

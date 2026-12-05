@@ -178,6 +178,12 @@ func _build_title_layout() -> void:
 		visible_btns[i].focus_neighbor_top = prev_b.get_path()
 		visible_btns[i].focus_neighbor_bottom = next_b.get_path()
 
+	if OS.is_debug_build() and ResourceLoader.exists("res://dev_lab/dev_lab_hub.tscn"):
+		var lab_btn := _menu_button("Gameplay Dev Lab [F8]", self)
+		lab_btn.position = Vector2(466, 12)
+		lab_btn.custom_minimum_size = Vector2(162, 24)
+		lab_btn.pressed.connect(_open_dev_lab)
+
 func _menu_button(label_text: String, parent: Control) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
@@ -347,7 +353,16 @@ func _on_accessibility() -> void:
 	if menu_script != null:
 		menu_script.call("open_menu", self)
 
+func _open_dev_lab() -> void:
+	if OS.is_debug_build() and ResourceLoader.exists("res://dev_lab/dev_lab_hub.tscn"):
+		get_tree().change_scene_to_file("res://dev_lab/dev_lab_hub.tscn")
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		if OS.is_debug_build() and ResourceLoader.exists("res://dev_lab/dev_lab_hub.tscn"):
+			_open_dev_lab()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("pause"):
 		for m: Control in [_confirm_modal, _settings_modal, _credits_modal]:
 			if is_instance_valid(m) and m.visible:

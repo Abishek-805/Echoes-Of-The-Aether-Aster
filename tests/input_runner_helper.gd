@@ -67,6 +67,10 @@ static func walk_to(tree: SceneTree, world: Node2D, x: float, y_tol: float = 999
 static func climb_steps_to_y(tree: SceneTree, world: Node2D, target_floor_y: float, step_xs: Array) -> void:
 	for sx: float in step_xs:
 		await walk_to(tree, world, sx)
+		for _g in range(45):
+			if world.player.is_on_floor():
+				break
+			await tree.physics_frame
 		var feet_y: float = world.player.position.y + 18.0
 		if feet_y > target_floor_y + 4.0 and world.player.is_on_floor():
 			Input.action_press("jump")

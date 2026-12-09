@@ -16,7 +16,40 @@ static func weapon_range(weapon_id: String) -> float:
 	return float(spec["speed"]) * float(spec["life"])
 
 static func muzzle_position(origin: Vector2, dir: Vector2) -> Vector2:
-	return origin + Vector2(dir.x * 16.0, -7.0 + dir.y * 10.0)
+	var n := dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+	return origin + Vector2(n.x * 16.0, -7.0 + n.y * 10.0)
+
+static func resolve_muzzle_and_aim(origin: Vector2, target_pos: Vector2) -> Dictionary:
+	## Solves barrel muzzle position -> target ray iteratively so close-range and vertical
+	## shots never offset from the player body center instead of the weapon barrel.
+	var shoulder := origin + Vector2(0.0, -5.0)
+	var rough_dir := (target_pos - shoulder)
+	rough_dir = rough_dir.normalized() if rough_dir.length_squared() > 0.001 else Vector2.RIGHT
+	var muzzle := muzzle_position(origin, rough_dir)
+	var to_t := target_pos - muzzle
+	var aim_dir := to_t.normalized() if to_t.length_squared() > 0.001 else rough_dir
+	muzzle = muzzle_position(origin, aim_dir)
+	to_t = target_pos - muzzle
+	aim_dir = to_t.normalized() if to_t.length_squared() > 0.001 else aim_dir
+	return {"muzzle": muzzle, "aim_dir": aim_dir, "dist": muzzle.distance_to(target_pos)}
+
+static func _predicted_target_point(
+	space: PhysicsDirectSpaceState2D,
+	player: CharacterBody2D,
+	a: CharacterBody2D,
+	base_tpos: Vector2,
+	proj_speed: float,
+	lead_moving: bool
+) -> Vector2:
+	if not lead_moving or a.velocity.length_squared() < 25.0 or proj_speed <= 1.0:
+		return base_tpos
+	var dist := player.global_position.distance_to(base_tpos)
+	var t_lead := clampf(dist / proj_speed, 0.0, 0.28)
+	var pred := base_tpos + a.velocity * t_lead
+	var excludes: Array[RID] = [player.get_rid(), a.get_rid()]
+	if has_line_of_sight(space, base_tpos, pred, excludes):
+		return pred
+	return base_tpos
 
 static func actor_half_extents(a: CharacterBody2D) -> Vector2:
 	return Vector2(26.0, 40.0) if a.get("boss_id") != null else Vector2(16.0, 18.0)
@@ -52,21 +85,29 @@ static func select_ranged_target(
 	actors: Array,
 	preferred_dir: Vector2,
 	current_lock: Variant = null,
-	allow_off_axis: bool = true
+	allow_off_axis: bool = true,
+	lead_moving: bool = true
 ) -> Dictionary:
 	## Evaluates visible, alive candidates within equipped weapon range via:
 	## S = 0.45*D + 0.30*A + 0.15*P + 0.10*L
+	## Checks LOS using each candidate's actual barrel muzzle and computes true muzzle-to-target aim_dir.
 	var lock_actor: CharacterBody2D = (current_lock as CharacterBody2D) if (current_lock != null and is_instance_valid(current_lock)) else null
-	var w_range := weapon_range(str(player.get("weapon_id")))
+	var wid := str(player.get("weapon_id"))
+	var w_spec: Dictionary = WEAPON_PROJECTILE_SPECS.get(wid, WEAPON_PROJECTILE_SPECS["RIF01"])
+	var proj_speed := float(w_spec["speed"])
+	var w_range := weapon_range(wid)
 	var ideal_range := clampf(w_range * 0.45, 70.0, 220.0)
 	var aim_ref := preferred_dir.normalized() if preferred_dir.length_squared() > 0.01 else Vector2(float(player.get("facing")), 0.0)
 	var ppos := player.global_position
-	var muzzle := muzzle_position(ppos, aim_ref)
+	var shoulder := ppos + Vector2(0.0, -5.0)
 	var best_actor: CharacterBody2D = null
 	var best_score: float = -1.0
 	var best_metrics: Dictionary = {}
 	var lock_score: float = -1.0
 	var candidates: Array[Dictionary] = []
+	var alive_count: int = 0
+	var in_range_count: int = 0
+	var coarse_limit_sq: float = (w_range + 48.0) * (w_range + 48.0)
 
 	for raw_a in actors:
 		if not is_instance_valid(raw_a):
@@ -74,22 +115,44 @@ static func select_ranged_target(
 		var a := raw_a as CharacterBody2D
 		if a == null or (a.get("hp") != null and float(a.get("hp")) <= 0.0):
 			continue
-		var tpos := a.global_position + Vector2(0.0, -4.0)
-		var dist := muzzle.distance_to(tpos)
+		alive_count += 1
+		if ppos.distance_squared_to(a.global_position) > coarse_limit_sq:
+			continue
+		var base_tpos := a.global_position + Vector2(0.0, -4.0)
+		var target_pt := _predicted_target_point(space, player, a, base_tpos, proj_speed, lead_moving)
+		var geom := resolve_muzzle_and_aim(ppos, target_pt)
+		var muzzle: Vector2 = geom["muzzle"]
+		var aim_dir: Vector2 = geom["aim_dir"]
+		var dist := float(geom["dist"])
 		if dist > w_range or dist < 4.0:
 			continue
-		var to_t := (tpos - muzzle).normalized()
-		if not allow_off_axis and to_t.dot(aim_ref) < 0.25:
+		in_range_count += 1
+		if not allow_off_axis and aim_dir.dot(aim_ref) < 0.25:
 			continue
 		var excludes: Array[RID] = [player.get_rid(), a.get_rid()]
-		if not has_line_of_sight(space, muzzle, tpos, excludes):
+		# Verify both shoulder->muzzle (barrel not buried inside wall) and muzzle->target LOS
+		if not has_line_of_sight(space, shoulder, muzzle, excludes):
+			continue
+		if not has_line_of_sight(space, muzzle, target_pt, excludes):
 			continue
 		var d_norm := 1.0 - clampf(absf(dist - ideal_range) / maxf(1.0, w_range), 0.0, 1.0)
-		var a_norm := clampf(0.5 + 0.5 * to_t.dot(aim_ref), 0.0, 1.0)
+		var a_norm := clampf(0.5 + 0.5 * aim_dir.dot(aim_ref), 0.0, 1.0)
 		var p_norm := _enemy_priority(a)
 		var l_norm := 1.0 if a == lock_actor else 0.0
 		var score := 0.45 * d_norm + 0.30 * a_norm + 0.15 * p_norm + 0.10 * l_norm
-		var entry := {"target": a, "aim_dir": (tpos - ppos).normalized(), "score": score, "D": d_norm, "A": a_norm, "P": p_norm, "L": l_norm, "dist": dist}
+		var entry := {
+			"target": a,
+			"aim_dir": aim_dir,
+			"muzzle": muzzle,
+			"target_pt": target_pt,
+			"score": score,
+			"D": d_norm,
+			"A": a_norm,
+			"P": p_norm,
+			"L": l_norm,
+			"dist": dist,
+			"reason": "auto_score",
+		}
 		candidates.append(entry)
 		if a == lock_actor:
 			lock_score = score
@@ -102,8 +165,40 @@ static func select_ranged_target(
 	if lock_actor != null and lock_score > 0.0 and best_actor != lock_actor and (best_score - lock_score) < 0.08:
 		for entry: Dictionary in candidates:
 			if entry["target"] == lock_actor:
+				entry["reason"] = "retained_hysteresis"
 				return entry
+	if best_metrics.is_empty():
+		var diag := "no_enemies" if alive_count == 0 else ("out_of_range" if in_range_count == 0 else "no_los")
+		return {"reason": diag}
 	return best_metrics
+
+static func diagnose_targeting_state(space: PhysicsDirectSpaceState2D, player: CharacterBody2D, actors: Array) -> String:
+	if str(player.get("targeting_mode")) == "manual":
+		return "manual_mode"
+	var w_range := weapon_range(str(player.get("weapon_id")))
+	var ppos := player.global_position
+	var shoulder := ppos + Vector2(0.0, -5.0)
+	var alive_count := 0
+	var in_range_count := 0
+	for raw_a in actors:
+		if not is_instance_valid(raw_a):
+			continue
+		var a := raw_a as CharacterBody2D
+		if a == null or (a.get("hp") != null and float(a.get("hp")) <= 0.0):
+			continue
+		alive_count += 1
+		var tpos := a.global_position + Vector2(0.0, -4.0)
+		var geom := resolve_muzzle_and_aim(ppos, tpos)
+		if float(geom["dist"]) <= w_range:
+			in_range_count += 1
+			var ex: Array[RID] = [player.get_rid(), a.get_rid()]
+			if has_line_of_sight(space, shoulder, geom["muzzle"], ex) and has_line_of_sight(space, geom["muzzle"], tpos, ex):
+				return "target_ready"
+	if alive_count == 0:
+		return "no_enemies"
+	if in_range_count == 0:
+		return "out_of_range"
+	return "no_los"
 
 static func cycle_ranged_target(
 	space: PhysicsDirectSpaceState2D,
@@ -114,9 +209,8 @@ static func cycle_ranged_target(
 ) -> CharacterBody2D:
 	var lock_actor: CharacterBody2D = (current_lock as CharacterBody2D) if (current_lock != null and is_instance_valid(current_lock)) else null
 	var w_range := weapon_range(str(player.get("weapon_id")))
-	var aim_ref := preferred_dir.normalized() if preferred_dir.length_squared() > 0.01 else Vector2(float(player.get("facing")), 0.0)
 	var ppos := player.global_position
-	var muzzle := muzzle_position(ppos, aim_ref)
+	var shoulder := ppos + Vector2(0.0, -5.0)
 	var valid: Array[CharacterBody2D] = []
 	for raw_a in actors:
 		if not is_instance_valid(raw_a):
@@ -125,7 +219,10 @@ static func cycle_ranged_target(
 		if a == null or (a.get("hp") != null and float(a.get("hp")) <= 0.0):
 			continue
 		var tpos := a.global_position + Vector2(0.0, -4.0)
-		if muzzle.distance_to(tpos) <= w_range and has_line_of_sight(space, muzzle, tpos, [player.get_rid(), a.get_rid()]):
+		var geom := resolve_muzzle_and_aim(ppos, tpos)
+		var muzzle: Vector2 = geom["muzzle"]
+		var ex: Array[RID] = [player.get_rid(), a.get_rid()]
+		if float(geom["dist"]) <= w_range and has_line_of_sight(space, shoulder, muzzle, ex) and has_line_of_sight(space, muzzle, tpos, ex):
 			valid.append(a)
 	if valid.is_empty():
 		return null
@@ -134,19 +231,25 @@ static func cycle_ranged_target(
 	var idx := valid.find(lock_actor)
 	return valid[(idx + 1) % valid.size()]
 
-static func create_projectile(player: CharacterBody2D, origin: Vector2, dir: Vector2) -> Dictionary:
+static func create_projectile(player: CharacterBody2D, origin: Vector2, dir: Vector2, enhanced: bool = false) -> Dictionary:
 	var wid := str(player.get("weapon_id"))
 	var spec: Dictionary = WEAPON_PROJECTILE_SPECS.get(wid, WEAPON_PROJECTILE_SPECS["RIF01"])
+	var is_enh := enhanced or bool(player.get("last_shot_enhanced"))
 	var barrel_pos := muzzle_position(origin, dir)
+	var spd := float(spec["speed"]) * (1.35 if is_enh else 1.0)
+	var dmg := float(player.get("weapon_damage")) * (1.60 if is_enh else 1.0)
+	var rad := float(spec["radius"]) * (1.35 if is_enh else 1.0)
+	var col: Color = Color("7efeff") if is_enh else (spec["color"] as Color)
 	return {
 		"pos": barrel_pos,
 		"start": barrel_pos,
-		"vel": dir.normalized() * float(spec["speed"]),
+		"vel": dir.normalized() * spd,
 		"life": float(spec["life"]),
-		"dmg": float(player.get("weapon_damage")),
-		"radius": float(spec["radius"]),
-		"col": spec["color"],
+		"dmg": dmg,
+		"radius": rad,
+		"col": col,
 		"kind": wid,
+		"enhanced": is_enh,
 	}
 
 static func resolve_melee(

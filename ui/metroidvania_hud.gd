@@ -172,13 +172,27 @@ func update_hud(player: CharacterBody2D, dt: float) -> void:
 		_heat_fill.color = Color("62d2a2")
 		_weapon_label.text = w_name
 	_heal_label.text = "Heal[Q]: %d" % player.heal_charges
+	var pi := get_node_or_null("/root/PlatformInput")
+	var rw_key := str(pi.call("binding_label", "rewind")) if (pi != null and pi.has_method("binding_label")) else "F"
+	var rw_short := rw_key.split(" / ")[0].replace(" (Physical)", "").replace(" - Physical", "").strip_edges()
+	var rw_info: Dictionary = player.rewind.get_readiness(player) if player.rewind.has_method("get_readiness") else {}
 	if not player.rewind_unlocked:
 		_rewind_label.text = ""
 	elif player.rewind.playing:
-		_rewind_label.text = "Rewind: Active"
+		_rewind_label.text = "Rewind[%s]: Active" % rw_short
+		_rewind_label.modulate = Color("89f8ff")
+	elif float(player.get("_rewind_feedback_timer")) > 0.0 and str(player.get("last_rewind_feedback")) != "" and str(player.get("last_rewind_feedback")) != "Rewind Activated":
+		_rewind_label.text = "Rewind: " + str(player.get("last_rewind_feedback"))
+		_rewind_label.modulate = Color("ff8e7a")
+	elif bool(rw_info.get("ready", false)):
+		_rewind_label.text = "Rewind[%s]: Ready" % rw_short
+		_rewind_label.modulate = Color("76ffe6")
 	elif player.rewind.cooldown > 0.0:
-		_rewind_label.text = "Rewind: %.1fs" % player.rewind.cooldown
+		_rewind_label.text = "Rewind[%s]: %.1fs" % [rw_short, player.rewind.cooldown]
+		_rewind_label.modulate = Color("9cb6c9")
 	elif player.energy < player.rewind_cost:
-		_rewind_label.text = "Rewind: Low EE"
+		_rewind_label.text = "Rewind[%s]: Low EE" % rw_short
+		_rewind_label.modulate = Color("f6c270")
 	else:
-		_rewind_label.text = "Rewind[F]: Ready"
+		_rewind_label.text = "Rewind[%s]: %s" % [rw_short, str(rw_info.get("reason", "Wait"))]
+		_rewind_label.modulate = Color("9cb6c9")

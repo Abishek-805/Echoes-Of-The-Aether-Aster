@@ -21,8 +21,10 @@ const SCENARIO_PRESETS := {
 	"Pogo Chains":      {"lab": "Movement", "pos": Vector2(2360, 282)},
 	"Multi Auto-Aim":   {"lab": "Combat",   "pos": Vector2(100, 282)},
 	"Melee & Air":      {"lab": "Combat",   "pos": Vector2(220, 200)},
-	"Echo Rewind":      {"lab": "Rewind",   "pos": Vector2(100, 282)},
-	"Combined Loop":    {"lab": "Integration", "pos": Vector2(100, 282)},
+	"Echo Rewind":      {"lab": "Rewind",   "pos": Vector2(210, 282)},
+	"Guided Rewind":    {"lab": "Rewind",   "pos": Vector2(210, 282)},
+	"Player Flow":      {"lab": "Integration", "pos": Vector2(210, 282)},
+	"Combined Loop":    {"lab": "Integration", "pos": Vector2(210, 282)},
 }
 const ENEMY_IDS: Array[String] = ["E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "V01", "V02", "V03", "V04"]
 const BOSS_IDS: Array[String] = ["B01", "B02", "B03", "B04", "B05", "B06"]
@@ -78,8 +80,11 @@ var damage_dealt_total: float = 0.0
 var ee_spent_total: float = 0.0
 var overheats_count: int = 0
 var input_history: Array[String] = []
+var prev_loco_state: String = "idle"
+var last_transition: String = "idle->idle"
 var selected_enemy_id: String = "E01"
 var selected_boss_id: String = "B01"
+var rewind_bar: ProgressBar
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -122,7 +127,7 @@ func _build_ui() -> void:
 
 	left_dock = PanelContainer.new()
 	left_dock.position = Vector2(6, 36)
-	left_dock.size = Vector2(176, 294)
+	left_dock.size = Vector2(186, 294)
 	left_dock.mouse_filter = Control.MOUSE_FILTER_STOP
 	left_dock.add_theme_stylebox_override("panel", sb)
 	ui_layer.add_child(left_dock)
@@ -132,12 +137,22 @@ func _build_ui() -> void:
 	left_dock.add_child(dock_v)
 
 	telemetry_lbl = Label.new()
-	telemetry_lbl.add_theme_font_size_override("font_size", 8)
+	telemetry_lbl.add_theme_font_size_override("font_size", 7)
 	telemetry_lbl.modulate = Color("9af2e2")
+	telemetry_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	telemetry_lbl.custom_minimum_size = Vector2(174, 0)
 	dock_v.add_child(telemetry_lbl)
 
+	rewind_bar = ProgressBar.new()
+	rewind_bar.min_value = 0.0
+	rewind_bar.max_value = 6.0
+	rewind_bar.value = 0.0
+	rewind_bar.show_percentage = false
+	rewind_bar.custom_minimum_size = Vector2(174, 6)
+	dock_v.add_child(rewind_bar)
+
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(166, 152)
+	scroll.custom_minimum_size = Vector2(176, 120)
 	dock_v.add_child(scroll)
 	context_box = VBoxContainer.new()
 	context_box.add_theme_constant_override("separation", 3)
@@ -202,6 +217,7 @@ func _spawn_player(pos: Vector2) -> void:
 	player.target_candidates_provider = func() -> Array: return actors
 	player.shot.connect(_on_shot)
 	player.blade_directed.connect(_on_blade_directed)
+	player.rewind_feedback.connect(_on_rewind_feedback)
 	player.jumped.connect(func(_dbl: bool) -> void:
 		jump_start_y = player.global_position.y
 		max_jump_apex = 0.0)
@@ -232,7 +248,7 @@ func _rebuild_active_lab(override_spawn: Variant = null) -> void:
 	var saved_pogo: String = player.pogo_profile if is_instance_valid(player) else "balanced_420"
 	var saved_model: String = player.weapon_energy_model if is_instance_valid(player) else "trial_reduced"
 	var saved_wpn: String = player.weapon_id if is_instance_valid(player) else "RIF01"
-	var saved_aim: String = player.targeting_mode if is_instance_valid(player) else "hybrid"
+	var saved_aim: String = player.targeting_mode if is_instance_valid(player) else "auto"
 	var saved_ledge: bool = player.ledge_hang_enabled if is_instance_valid(player) else true
 	var saved_ds: bool = player.dash_strike_enabled if is_instance_valid(player) else false
 	_clear_arena()
@@ -247,6 +263,8 @@ func _rebuild_active_lab(override_spawn: Variant = null) -> void:
 	player.targeting_mode = saved_aim
 	player.ledge_hang_enabled = saved_ledge
 	player.dash_strike_enabled = saved_ds
+	prev_loco_state = player.get_locomotion_state()
+	last_transition = prev_loco_state + "->" + prev_loco_state
 	anim_panel.visible = (active_lab == "Animation")
 	player.visible = (active_lab != "Animation")
 	player.set_physics_process(active_lab != "Animation")
@@ -276,29 +294,42 @@ func _rebuild_active_lab(override_spawn: Variant = null) -> void:
 	camera.position = Vector2(maxf(215.0, spawn_at.x + 20.0), minf(180.0, spawn_at.y - 40.0))
 	queue_redraw()
 
+func _rewind_key_label() -> String:
+	var pi := get_node_or_null("/root/PlatformInput")
+	var raw := str(pi.call("binding_label", "rewind")) if (pi != null and pi.has_method("binding_label")) else "F"
+	var first := raw.split(" / ")[0]
+	return first.replace(" (Physical)", "").replace(" - Physical", "").strip_edges()
+
 func _rebuild_context_controls() -> void:
 	for ch in context_box.get_children():
 		ch.queue_free()
 	match active_lab:
 		"Movement":
 			_add_label("Scenario Warp:")
-			for sc: String in ["Run & Turn", "Jump Profiles", "Dash Compare", "L/R Wall Kicks", "Zigzag Shaft 80", "2-Bldg Ledge", "Pogo Chains"]:
+			for sc: String in ["Run & Turn", "Jump Profiles", "Dash Compare", "L/R Wall Kicks", "Zigzag Shaft 80", "2-Bldg Ledge", "Pogo Chains", "Player Flow"]:
 				_add_btn(sc, func() -> void: warp_scenario(sc))
-			_add_label("Profiles:")
+			_add_label("Jump Profiles:")
 			_add_btn("Jump: Balanced 85", func() -> void: player.apply_jump_profile("balanced_85"))
+			_add_btn("Jump: Compact 75", func() -> void: player.apply_jump_profile("compact_75"))
 			_add_btn("Jump: Agile 100", func() -> void: player.apply_jump_profile("agile_100"))
 			_add_btn("Jump: Legacy 64", func() -> void: player.apply_jump_profile("legacy_64"))
-			_add_btn("Dash: Trial 420", func() -> void: player.apply_dash_profile("trial_420"))
-			_add_btn("Dash: Trial 400", func() -> void: player.apply_dash_profile("trial_400"))
+			_add_label("Dash Profiles & Tuning:")
+			_add_btn("Dash: Trial 420 (0.30s)", func() -> void: player.apply_dash_profile("trial_420"))
+			_add_btn("Dash: Trial 420 (0.27s)", func() -> void: player.apply_dash_profile("trial_420_027"))
+			_add_btn("Dash: Trial 400 (0.28s)", func() -> void: player.apply_dash_profile("trial_400"))
 			_add_btn("Dash: Baseline 310", func() -> void: player.apply_dash_profile("baseline"))
+			_add_row("Spd -20", func() -> void: player.adjust_dash_tuning(-20.0, 0.0),
+				"Spd +20", func() -> void: player.adjust_dash_tuning(20.0, 0.0))
+			_add_row("Dur -.02", func() -> void: player.adjust_dash_tuning(0.0, -0.02),
+				"Dur +.02", func() -> void: player.adjust_dash_tuning(0.0, 0.02))
 			_add_btn("Pogo: Balanced 420", func() -> void: player.apply_pogo_profile("balanced_420"))
 			_add_btn("Pogo: High 455", func() -> void: player.apply_pogo_profile("high_455"))
 			_add_btn("Pogo: Legacy 310", func() -> void: player.apply_pogo_profile("legacy_310"))
 			_add_btn("Toggle Ledge Hang", func() -> void: player.ledge_hang_enabled = not player.ledge_hang_enabled)
 		"Combat":
 			_add_label("Aiming & Target:")
-			_add_row("Hybrid", func() -> void: player.targeting_mode = "hybrid",
-				"Auto", func() -> void: player.targeting_mode = "auto")
+			_add_row("Auto (Def)", func() -> void: player.targeting_mode = "auto",
+				"Hybrid", func() -> void: player.targeting_mode = "hybrid")
 			_add_row("Manual", func() -> void: player.targeting_mode = "manual",
 				"Next [T]", func() -> void: player.cycle_target())
 			_add_label("Weapons:")
@@ -307,10 +338,15 @@ func _rebuild_context_controls() -> void:
 			_add_btn("EE Model A [2/4/5/2]", func() -> void: player.apply_weapon_energy_model("baseline"))
 			_add_btn("EE Model B [1/2/3/1]", func() -> void: player.apply_weapon_energy_model("trial_reduced"))
 			_add_btn("EE Model C [0 Heat]", func() -> void: player.apply_weapon_energy_model("heat_only"))
+			_add_btn("EE Model D [0 / 6 Enh]", func() -> void: player.apply_weapon_energy_model("model_d_enhanced"))
+			_add_btn("Enhanced Shot [G]", func() -> void: player.try_fire_enhanced())
 			_add_btn("Toggle Dash Strike", func() -> void: player.dash_strike_enabled = not player.dash_strike_enabled)
 			_add_btn("Refill HP/EE & Cool", _refill_player)
 		"Rewind":
-			_add_label("Echo Rewind Controls:")
+			var rw_key := _rewind_key_label()
+			_add_label("Echo Rewind [" + rw_key + "]:")
+			_add_btn("Activate Rewind [" + rw_key + "]", func() -> void: player.try_activate_rewind())
+			_add_btn("Guided Rewind", func() -> void: warp_scenario("Guided Rewind"))
 			_add_btn("Unlock Rewind", func() -> void: player.rewind_unlocked = true)
 			_add_btn("Refill 100 EE", func() -> void: player.energy = player.capacity)
 			_add_btn("Reset Cooldown", func() -> void: player.rewind.cooldown = 0.0)
@@ -347,7 +383,9 @@ func _rebuild_context_controls() -> void:
 				_add_btn("SFX: " + sfx, func() -> void:
 					if gf != null: gf.call("play_sfx", sfx))
 		"Integration":
+			_add_btn("Warp: Player Flow", func() -> void: warp_scenario("Player Flow"))
 			_add_btn("Refill & Unlock All", _refill_player)
+			_add_btn("Activate Rewind [F]", func() -> void: player.try_activate_rewind())
 			_add_btn("Reset Loop [R]", _reset_current_lab)
 
 func _add_label(txt: String) -> void:
@@ -469,10 +507,18 @@ func _record_input_tag(tag: String) -> void:
 
 func _on_shot(origin: Vector2, dir: Vector2) -> void:
 	shots_fired_count += 1
-	ee_spent_total += player.weapon_cost
+	if player.last_shot_enhanced and player.weapon_energy_model == "model_d_enhanced":
+		ee_spent_total += player.ENHANCED_SHOT_EE_COST
+	elif player.last_shot_enhanced:
+		ee_spent_total += player.weapon_cost + player.ENHANCED_SHOT_EE_COST
+	else:
+		ee_spent_total += player.weapon_cost
 	if player.overheated:
 		overheats_count += 1
 	ArenaLib.resolve_shot(player, origin, dir, projectiles)
+
+func _on_rewind_feedback(ok: bool, reason: String) -> void:
+	status_msg = ("REWIND OK: " if ok else "REWIND BLOCKED: ") + reason
 
 func _on_blade_directed(origin: Vector2, aim_dir: Vector2) -> void:
 	var res := ArenaLib.resolve_blade(arena_root, player, origin, aim_dir, actors, pogo_crystals, switch_nodes)
@@ -506,12 +552,12 @@ func _process(dt: float) -> void:
 			last_dash_dx = absf(player.global_position.x - dash_start_x)
 		if not player.is_on_floor():
 			max_jump_apex = maxf(max_jump_apex, jump_start_y - player.global_position.y)
-		# Unrestricted vertical + horizontal camera tracking across tall shafts & courses
+		# Unrestricted vertical + horizontal camera tracking (offset left so left_dock stays clear)
 		if active_lab in ["Movement", "Rewind", "Integration"]:
-			camera.position.x = lerpf(camera.position.x, maxf(215.0, player.global_position.x + 20.0), minf(1.0, dt * 8.0))
+			camera.position.x = lerpf(camera.position.x, maxf(160.0, player.global_position.x - 40.0), minf(1.0, dt * 8.0))
 			camera.position.y = lerpf(camera.position.y, clampf(player.global_position.y - 36.0, -560.0, 210.0), minf(1.0, dt * 8.0))
 		else:
-			camera.position = Vector2(215, 180)
+			camera.position = Vector2(180, 180)
 		_update_telemetry()
 	queue_redraw()
 
@@ -554,21 +600,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			left_dock.visible = dock_visible
 
 func _update_telemetry() -> void:
-	var hist_sec := float(player.rewind.history.size()) / 60.0
+	var rw_key := _rewind_key_label()
+	var rw_info: Dictionary = player.rewind.get_readiness(player) if player.rewind.has_method("get_readiness") else {}
+	var hist_sec := float(rw_info.get("history_seconds", float(player.rewind.history.size()) / 60.0))
+	if is_instance_valid(rewind_bar):
+		rewind_bar.value = hist_sec
+	var cur_loco := player.get_locomotion_state()
+	if cur_loco != prev_loco_state:
+		last_transition = "%s->%s" % [prev_loco_state, cur_loco]
+		prev_loco_state = cur_loco
 	var ti: Dictionary = player.target_info
 	var t_score := float(ti.get("score", 0.0))
+	var t_reason := str(ti.get("reason", "-"))
+	var t_name := str(player.locked_target.get("archetype")) if is_instance_valid(player.locked_target) else "none"
+	var rw_state := "ACTIVE" if player.rewind.playing else ("READY" if bool(rw_info.get("ready", false)) else str(rw_info.get("reason", "Locked")))
 	telemetry_lbl.text = (
-		"Pos:(%.0f,%.0f) Vel:(%.0f,%.0f)\n" % [player.global_position.x, player.global_position.y, player.velocity.x, player.velocity.y]
-		+ "Loco:%s Act:%s\n" % [player.get_locomotion_state(), player.get_action_state()]
-		+ "HP:%.0f EE:%.0f Heat:%.0f%% Rw:%.1fs(cd%.0f)\n" % [player.hp, player.energy, player.heat, hist_sec, player.rewind.cooldown]
-		+ "Sh:%d Hit:%d Mis:%d Dmg:%.0f OH:%d\n" % [shots_fired_count, hits_landed_count, misses_count, damage_dealt_total, overheats_count]
-		+ "Dash:%.0f(dx=%.0f) Apex:%.0f Tgt:%.2f\n" % [player.dash_speed, last_dash_dx, max_jump_apex, t_score]
+		"Pos:(%.0f,%.0f) Vel:(%.0f,%.0f) F:%.0f/%.0f\n" % [player.global_position.x, player.global_position.y, player.velocity.x, player.velocity.y, player.facing, player.weapon_facing]
+		+ "St:%s/%s (%s)\n" % [cur_loco, player.get_action_state(), last_transition]
+		+ "HP:%.0f EE:%.0f/%.0f Heat:%.0f%% (%s)\n" % [player.hp, player.energy, player.rewind_cost, player.heat, player.weapon_energy_model.substr(0, 6)]
+		+ "Rw[%s]:%s %.1fs cd%.1f\n" % [rw_key, rw_state, hist_sec, player.rewind.cooldown]
+		+ "Tgt:%s(%s,%.2f,%s)\n" % [t_name, player.targeting_mode, t_score, t_reason]
+		+ "Sh:%d Hit:%d Mis:%d Dmg:%.0f EE:-%.0f OH:%d\n" % [shots_fired_count, hits_landed_count, misses_count, damage_dealt_total, ee_spent_total, overheats_count]
+		+ "J:%s D:%.0f/%.2f(%.0f) Ap:%.0f\n" % [player.jump_profile.substr(0, 7), player.dash_speed, player.dash_duration, last_dash_dx, max_jump_apex]
 		+ "In:[%s]" % ",".join(input_history)
 	)
 	if is_instance_valid(anim_info_lbl) and is_instance_valid(anim_sprite):
 		var cnt := maxi(1, anim_sprite.sprite_frames.get_frame_count(anim_clip))
 		anim_info_lbl.text = "Clip: %s · Frame %d/%d · Speed %.2fx · Flip=%s" % [anim_clip, anim_sprite.frame + 1, cnt, anim_speed_scale, str(anim_flip)]
-	status_lbl.text = status_msg
+	status_lbl.text = "%s | %s:%s | A/D Spc Shf LMB RMB %s:Rw T:Tgt G:Enh R:Rst" % [active_lab, player.jump_profile, player.targeting_mode, rw_key]
 
 func _draw() -> void:
 	draw_set_transform_matrix(arena_root.transform)

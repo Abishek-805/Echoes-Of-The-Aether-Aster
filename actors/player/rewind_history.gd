@@ -12,6 +12,62 @@ var completions: int = 0
 var moved_during_activation: bool = false
 var saved_shutter_collision: bool = false
 var last_attempt: Dictionary = {}
+var last_fail_reason: String = ""
+var last_fail_code: String = ""
+
+func get_readiness(body: CharacterBody2D) -> Dictionary:
+    var hist_sec := float(history.size()) / 60.0
+    var ee_avail := float(body.energy) if body != null else 0.0
+    var ee_req := float(body.rewind_cost) if body != null else 25.0
+    var info := {
+        "ready": false,
+        "code": "",
+        "reason": "",
+        "history_seconds": hist_sec,
+        "cooldown_remaining": cooldown,
+        "ee_available": ee_avail,
+        "ee_required": ee_req,
+        "safe_index": -1,
+    }
+    if body == null:
+        info["code"] = "locked"
+        info["reason"] = "Player unavailable"
+        return info
+    if playing:
+        info["code"] = "playing"
+        info["reason"] = "Already rewinding"
+        return info
+    if not body.rewind_unlocked:
+        info["code"] = "locked"
+        info["reason"] = "Ability locked"
+        return info
+    if cooldown > 0.0:
+        info["code"] = "cooldown"
+        info["reason"] = "Cooldown active (%.1fs)" % cooldown
+        return info
+    if body.energy < body.rewind_cost:
+        info["code"] = "low_ee"
+        info["reason"] = "Insufficient energy (%.0f/%.0f EE)" % [body.energy, body.rewind_cost]
+        return info
+    if history.size() < 15:
+        info["code"] = "low_history"
+        info["reason"] = "Insufficient recorded history (%.2fs / 0.25s)" % hist_sec
+        return info
+    var valid := -1
+    for i in range(history.size()):
+        if safe(body, history[i].at, str(history[i].get("domain", "legacy-screen"))):
+            valid = i
+            break
+    if valid < 0:
+        info["code"] = "no_safe_dest"
+        info["reason"] = "No safe destination"
+        return info
+    info["ready"] = true
+    info["code"] = "ready"
+    info["reason"] = "Ready"
+    info["safe_index"] = valid
+    return info
+
 func clear_history(body: CharacterBody2D = null) -> void:
     if body != null:
         if playing:
@@ -24,7 +80,7 @@ func clear_history(body: CharacterBody2D = null) -> void:
     playback.clear()
     playing = false
     moved_during_activation = false
-    last_attempt = {"active": false, "completed": false, "blocked": false, "id": completions}
+    last_attempt = {"active": false, "completed": false, "blocked": false, "fail_reason": "", "fail_code": "", "id": completions}
 
 func has_history_in_zone(min_x: float, max_x: float, min_y: float, max_y: float, expected_domain: String = "") -> bool:
     for sample: Dictionary in history:
@@ -65,15 +121,17 @@ func safe(body: CharacterBody2D, at: Vector2, domain: String = "") -> bool:
     query.exclude = [body.get_rid()]
     return body.get_world_2d().direct_space_state.intersect_shape(query).is_empty()
 func begin(body: CharacterBody2D) -> bool:
-    if playing or cooldown>0 or body.energy<body.rewind_cost or history.size()<15 or not body.rewind_unlocked:
+    var readiness := get_readiness(body)
+    if not bool(readiness["ready"]):
+        last_fail_code = str(readiness["code"])
+        last_fail_reason = str(readiness["reason"])
+        last_attempt["fail_code"] = last_fail_code
+        last_attempt["fail_reason"] = last_fail_reason
+        last_attempt["blocked"] = (last_fail_code == "blocked_path")
         return false
-    var valid: int = -1
-    for i in range(history.size()):
-        if safe(body,history[i].at,str(history[i].get("domain","legacy-screen"))):
-            valid = i
-            break
-    if valid<0:
-        return false
+    var valid: int = int(readiness["safe_index"])
+    last_fail_code = ""
+    last_fail_reason = ""
     origin = body.global_position
     playback = history.slice(valid)
     cursor = float(playback.size()-1)
@@ -89,6 +147,8 @@ func begin(body: CharacterBody2D) -> bool:
         "active": true,
         "completed": false,
         "blocked": false,
+        "fail_code": "",
+        "fail_reason": "",
         "domain": str(body.get_meta("rewind_domain_id", "legacy-screen")),
         "start_pos": origin,
         "end_pos": origin,
@@ -132,6 +192,10 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
             last_attempt["active"] = false
             last_attempt["blocked"] = true
             last_attempt["completed"] = false
+            last_fail_code = "blocked_path"
+            last_fail_reason = "Blocked return path"
+            last_attempt["fail_code"] = last_fail_code
+            last_attempt["fail_reason"] = last_fail_reason
             history.clear()
             playback.clear()
             if body.has_method("_on_rewind_finished"):
@@ -150,6 +214,11 @@ func tick(body: CharacterBody2D, dt: float) -> bool:
         last_attempt["active"] = false
         last_attempt["blocked"] = blocked
         last_attempt["completed"] = (not blocked) and moved_during_activation and safe(body, body.global_position, str(last_attempt.get("domain", "legacy-screen")))
+        if blocked:
+            last_fail_code = "blocked_path"
+            last_fail_reason = "Blocked return path"
+        last_attempt["fail_code"] = last_fail_code
+        last_attempt["fail_reason"] = last_fail_reason
         last_attempt["end_pos"] = body.global_position
         last_attempt["id"] = completions
         cooldown = body.rewind_delay

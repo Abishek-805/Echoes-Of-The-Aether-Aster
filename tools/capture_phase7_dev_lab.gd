@@ -36,23 +36,28 @@ func _run() -> void:
 	lab.camera_zoom = 1.0
 	lab.camera.zoom = Vector2.ONE
 
-	# 3. Combat Lab (Smart Hybrid/Auto-Aim Target Lock ring + multi enemies)
+	# 3. Combat Lab (Auto-Aim Default + Muzzle Alignment + Retreat Shot + Enemies)
 	lab._switch_lab("Combat")
 	await _wait(8)
 	lab.player.equip("RIF01")
+	lab.player.apply_weapon_energy_model("model_d_enhanced")
 	lab.player.targeting_mode = "auto"
 	lab.player.position = Vector2(180, 282)
 	lab.player.call("_refresh_auto_target", 1.0)
+	Input.action_press("left")
+	for _f in range(6):
+		await get_tree().physics_frame
 	Input.action_press("fire")
 	await _wait(3)
 	Input.action_release("fire")
+	Input.action_release("left")
 	await _snap("phase7_lab_03_combat.png")
 
-	# 4. Dedicated Echo Rewind Lab (recorded trail + timed shutter)
-	lab._switch_lab("Rewind")
+	# 4. Guided Echo Rewind Lab (Rewind Ready [F] + History bar + trail + timed shutter)
+	lab.warp_scenario("Guided Rewind")
 	await _wait(6)
 	Input.action_press("right")
-	for _f in range(28):
+	for _f in range(30):
 		await get_tree().physics_frame
 	Input.action_release("right")
 	await _snap("phase7_lab_05_rewind.png")
@@ -66,8 +71,8 @@ func _run() -> void:
 	lab.anim_sprite.frame = 2
 	await _snap("phase7_lab_04_animation.png")
 
-	# 6. Integration Arena
-	lab._switch_lab("Integration")
+	# 6. Player Flow Arena
+	lab.warp_scenario("Player Flow")
 	await _wait(8)
 	await _snap("phase7_lab_06_integration.png")
 

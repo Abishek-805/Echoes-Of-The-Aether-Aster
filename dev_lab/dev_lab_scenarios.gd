@@ -65,13 +65,14 @@ static func build_combat_lab(arena: Node2D, actors: Array, pogo_crystals: Array,
 	ArenaLib.add_box(arena, Vector2(220, 224), Vector2(92, 10), 8, true, Color("3a5e64"))
 	ArenaLib.add_box(arena, Vector2(440, 194), Vector2(110, 10), 8, true, Color("3a5e64"))
 	ArenaLib.add_box(arena, Vector2(332, 272), Vector2(20, 56), 1, false, Color("385060"), "LosPillar")
-	ArenaLib.add_world_label(arena, Vector2(178, 198), "Air Target")
-	ArenaLib.add_world_label(arena, Vector2(304, 228), "LOS Wall")
+	ArenaLib.add_world_label(arena, Vector2(174, 196), "Air Target (High)")
+	ArenaLib.add_world_label(arena, Vector2(304, 228), "LOS Cover")
+	ArenaLib.add_world_label(arena, Vector2(382, 166), "Moving Skirmisher")
 	pogo_crystals.append({"pos": Vector2(332, 214), "flash": 0.0})
-	# Multiple active sparring enemies at different heights + behind cover for Hybrid/Auto-Aim tests
+	# Mix of stationary, moving, high-perch, and cover-occluded enemies for Auto/Hybrid/Manual & Models A-D
 	spawn_enemy(arena, actors, "E01", Vector2(220, 200), player)
 	spawn_enemy(arena, actors, "E01", Vector2(430, 282), player)
-	spawn_enemy(arena, actors, "E02", Vector2(455, 170), player)
+	spawn_enemy(arena, actors, "E03", Vector2(455, 170), player)
 
 static func build_rewind_lab(arena: Node2D, actors: Array, pogo_crystals: Array, switch_nodes: Array) -> Dictionary:
 	ArenaLib.add_box(arena, Vector2(320, 320), Vector2(680, 40), 1, false, Color("243440"), "RewindFloor")
@@ -85,9 +86,10 @@ static func build_rewind_lab(arena: Node2D, actors: Array, pogo_crystals: Array,
 	blocker.collision_layer = 0
 	switch_nodes.append({"pos": Vector2(480, 272), "triggered": false, "pogoable": false})
 	pogo_crystals.append({"pos": Vector2(310, 210), "flash": 0.0})
+	ArenaLib.add_world_label(arena, Vector2(48, 134), "GUIDED REWIND: 1) Run/Jump 3-6s on Left/Upper Deck -> 2) Dash past Layer 5 Shutter -> 3) Hit Switch / Press [F] to Rewind Back!")
 	ArenaLib.add_world_label(arena, Vector2(140, 184), "Upper Rewind Deck")
 	ArenaLib.add_world_label(arena, Vector2(320, 178), "Layer 5 Shutter (Rewind passes)")
-	ArenaLib.add_world_label(arena, Vector2(440, 246), "Hit Timed Switch -> [F] Rewind")
+	ArenaLib.add_world_label(arena, Vector2(440, 246), "Timed Switch -> Press [F]!")
 	return {"gate": shutter, "blocker": blocker, "gate_timer": 0.0, "blocker_on": false, "lift": null, "lift_high": false, "relay_on": false, "seq": []}
 
 static func build_enemy_lab(arena: Node2D, actors: Array, player: CharacterBody2D, enemy_id: String = "E01") -> void:
@@ -124,20 +126,29 @@ static func build_puzzle_lab(arena: Node2D, pogo_crystals: Array, switch_nodes: 
 	return {"gate": gate, "lift": lift, "gate_timer": 0.0, "lift_high": false, "relay_on": false, "seq": []}
 
 static func build_integration_lab(arena: Node2D, actors: Array, pogo_crystals: Array, switch_nodes: Array, player: CharacterBody2D) -> Dictionary:
-	ArenaLib.add_box(arena, Vector2(210, 320), Vector2(440, 40), 1, false, Color("243440"))
-	ArenaLib.add_box(arena, Vector2(710, 320), Vector2(360, 40), 1, false, Color("243440"))
-	ArenaLib.add_box(arena, Vector2(-10, 140), Vector2(20, 360), 1, false, Color("2e4352"))
-	ArenaLib.add_box(arena, Vector2(220, 160), Vector2(18, 220), 1, false, Color("2f4656"))
-	ArenaLib.add_box(arena, Vector2(318, 150), Vector2(18, 240), 1, false, Color("2f4656"))
-	ArenaLib.add_box(arena, Vector2(430, 120), Vector2(200, 12), 8, true, Color("3a5e64"))
-	ArenaLib.add_box(arena, Vector2(690, 150), Vector2(240, 14), 8, true, Color("3a5e64"))
-	ArenaLib.add_world_label(arena, Vector2(56, 268), "Rest Bench [E]")
-	ArenaLib.add_world_label(arena, Vector2(236, 254), "80px Shaft")
-	pogo_crystals.append({"pos": Vector2(480, 256), "flash": 0.0})
-	var gate := ArenaLib.add_box(arena, Vector2(740, 100), Vector2(18, 90), 16, false, Color("9a5838"), "GoalGate")
-	switch_nodes.append({"pos": Vector2(620, 118), "triggered": false, "pogoable": false})
-	spawn_enemy(arena, actors, "E01", Vector2(460, 96), player)
-	spawn_enemy(arena, actors, "E02", Vector2(720, 282), player)
+	# Dedicated Player Flow course combining Run->Jump->Shoot, Retreat Fire, Dash->Wall->WallJump,
+	# WallSlide->LedgeHang->JumpAway, DownBlade->Pogo->AirDash, Rewind Timed Shutter & Overheat->Melee
+	ArenaLib.add_box(arena, Vector2(220, 320), Vector2(460, 40), 1, false, Color("243440"), "FlowStartFloor")
+	ArenaLib.add_box(arena, Vector2(880, 320), Vector2(460, 40), 1, false, Color("243440"), "FlowEndFloor")
+	ArenaLib.add_box(arena, Vector2(-10, 100), Vector2(20, 440), 1, false, Color("2e4352"))
+	ArenaLib.add_box(arena, Vector2(180, 224), Vector2(110, 10), 8, true, Color("3a5e64"))
+	# 80px Shaft for Dash->WallContact->WallJump leading up to Ledge Corner at x=470
+	ArenaLib.add_box(arena, Vector2(360, 140), Vector2(18, 220), 1, false, Color("2f4656"), "FlowShaftL")
+	ArenaLib.add_box(arena, Vector2(458, 120), Vector2(24, 240), 1, false, Color("2f4656"), "FlowShaftR")
+	ArenaLib.add_box(arena, Vector2(510, 110), Vector2(90, 120), 1, false, Color("3a5364"), "FlowLedgeBlock")
+	# Pogo crystal pit + high exit deck + Layer 5 Rewind shutter
+	pogo_crystals.append({"pos": Vector2(610, 196), "flash": 0.0})
+	pogo_crystals.append({"pos": Vector2(690, 196), "flash": 0.0})
+	ArenaLib.add_box(arena, Vector2(830, 140), Vector2(240, 14), 8, true, Color("3a5e64"), "FlowUpperDeck")
+	var gate := ArenaLib.add_box(arena, Vector2(910, 250), Vector2(18, 100), 16, false, Color("9a5838"), "FlowRewindGate")
+	switch_nodes.append({"pos": Vector2(820, 114), "triggered": false, "pogoable": false})
+	ArenaLib.add_world_label(arena, Vector2(48, 272), "Bench [E] | Run+Shoot / Retreat")
+	ArenaLib.add_world_label(arena, Vector2(368, 252), "Dash->Wall->Kick")
+	ArenaLib.add_world_label(arena, Vector2(474, 34), "Ledge Hang -> Away Jump -> Pogo!")
+	ArenaLib.add_world_label(arena, Vector2(760, 88), "Hit Switch -> [F] Rewind Shutter")
+	spawn_enemy(arena, actors, "E01", Vector2(215, 200), player)
+	spawn_enemy(arena, actors, "E03", Vector2(280, 282), player)
+	spawn_enemy(arena, actors, "E02", Vector2(820, 282), player)
 	return {"gate": gate, "lift": null, "gate_timer": 0.0, "lift_high": false, "relay_on": false, "seq": []}
 
 static func spawn_enemy(arena: Node2D, actors: Array, eid: String, at: Vector2, target: CharacterBody2D) -> CharacterBody2D:

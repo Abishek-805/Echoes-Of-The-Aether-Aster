@@ -203,7 +203,7 @@ func run_checks() -> void:
 	await press("interact") # P07 West
 	if not await walk_to(15080, 24.0, 286.0): return finish()
 	await press("interact") # Rest at canonical REW-VEST checkpoint before Keeper court
-	await climb(208.0, [15100.0, 15135.0])
+	await climb(208.0, [15120.0, 15135.0, 15120.0, 15135.0])
 	if not await walk_to(15135, 24.0, 190.0): return finish()
 	await press("interact") # P07 East
 	if not await walk_to(15230, 30.0, 286.0): return finish()

@@ -1069,7 +1069,7 @@ func _update_projectiles(dt: float) -> void:
 					a.call("hit", pr["dmg"], push)
 					_burst(pr["pos"], Color("69eddb"), 6)
 					_sfx("hit")
-					camera.add_trauma(0.14)
+					camera.add_trauma(0.10 if bool(pr.get("enhanced", false)) else 0.06)
 					hit = true
 					break
 		if hit or pr["life"] <= 0.0:

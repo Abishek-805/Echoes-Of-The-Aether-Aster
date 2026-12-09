@@ -119,8 +119,12 @@ static func draw_debug_overlay(canvas: Node2D, player: CharacterBody2D, actors: 
 	var locked: Variant = player.get("locked_target")
 	if is_instance_valid(locked) and locked is Node2D:
 		var lp := (locked as Node2D).global_position
-		canvas.draw_circle(lp, 22.0, Color(0.98, 0.86, 0.35, 0.9), false, 1.8)
-		canvas.draw_line(ppos + Vector2(0, -6), lp, Color(0.45, 0.95, 1.0, 0.35), 1.0)
+		var ti: Dictionary = player.get("target_info") if player.get("target_info") is Dictionary else {}
+		var aim_pt: Vector2 = ti.get("target_pt", lp + Vector2(0, -4))
+		var muzzle_pt: Vector2 = ti.get("muzzle", CombatResolver.muzzle_position(ppos, (aim_pt - ppos).normalized()))
+		canvas.draw_circle(lp, 20.0, Color(0.98, 0.86, 0.35, 0.9), false, 1.8)
+		canvas.draw_circle(muzzle_pt, 2.5, Color("76ffe6"))
+		canvas.draw_line(muzzle_pt, aim_pt, Color(0.45, 0.95, 1.0, 0.45), 1.2)
 	for raw_a in actors:
 		if not is_instance_valid(raw_a):
 			continue

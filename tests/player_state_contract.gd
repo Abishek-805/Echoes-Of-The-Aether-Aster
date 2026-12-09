@@ -296,5 +296,119 @@ func _run() -> void:
 		if FileAccess.file_exists("user://test_player_state_contract.json" + suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_player_state_contract.json" + suffix))
 
+	# 7. Revision 3 Player-State Transition Matrix + Explicit Rewind Readiness & Failure Reasons
+	var ta := Node2D.new()
+	root.add_child(ta)
+	ta.add_child(_make_box(Vector2(250, 320), Vector2(600, 40), 1))
+	ta.add_child(_make_box(Vector2(420, 180), Vector2(20, 280), 1)) # Wall x=410, top y=40
+	var tp: CharacterBody2D = Player.new()
+	tp.position = Vector2(160, 282)
+	tp.spawn = Vector2(160, 282)
+	tp.ledge_hang_enabled = true
+	tp.set_meta("rewind_domain_id", "transition_matrix")
+	ta.add_child(tp)
+	for _f in range(10):
+		await physics_frame
+
+	# Rewind failure reasons verification
+	var r1: Dictionary = tp.try_activate_rewind()
+	check(not bool(r1["ok"]) and str(r1["reason"]) == "Ability locked", "Locked rewind must explain 'Ability locked'")
+	tp.rewind_unlocked = true
+	tp.energy = 10.0
+	var r2: Dictionary = tp.try_activate_rewind()
+	check(not bool(r2["ok"]) and str(r2["reason"]).begins_with("Insufficient energy"), "Low EE must explain 'Insufficient energy'")
+	tp.energy = 60.0
+	tp.rewind.cooldown = 3.2
+	var r3: Dictionary = tp.try_activate_rewind()
+	check(not bool(r3["ok"]) and str(r3["reason"]).begins_with("Cooldown active"), "Cooldown must explain 'Cooldown active'")
+	tp.rewind.cooldown = 0.0
+	tp.rewind.history.clear()
+	var r4: Dictionary = tp.try_activate_rewind()
+	check(not bool(r4["ok"]) and str(r4["reason"]).begins_with("Insufficient recorded history"), "Short history must explain 'Insufficient recorded history'")
+
+	# Sequence 1: Run -> Jump -> Fire (no movement stall)
+	var prev_st := str(tp.get_locomotion_state())
+	Input.action_press("right")
+	for _f in range(12):
+		await physics_frame
+	Input.action_press("jump")
+	for _f in range(6):
+		await physics_frame
+	Input.action_press("fire")
+	for _f in range(6):
+		await physics_frame
+	print("TRANSITION_AUDIT seq=run_jump_fire prev=", prev_st, " next=", tp.get_locomotion_state(), "/", tp.get_action_state(), " vel=", tp.velocity, " mask=", tp.collision_mask)
+	check(not tp.is_on_floor() and tp.velocity.x > 120.0, "Run -> Jump -> Fire must preserve forward horizontal air speed")
+	Input.action_release("fire")
+	Input.action_release("jump")
+	Input.action_release("right")
+	for _f in range(35):
+		await physics_frame
+
+	# Sequence 2: Air Dash -> Wall contact -> Wall jump
+	tp.position = Vector2(310, 200)
+	tp.velocity = Vector2.ZERO
+	tp.facing = 1.0
+	tp.air_dodges = 1
+	tp.dodge_cooldown = 0.0
+	tp.set("_last_ground_tick", -1000000)
+	prev_st = tp.get_locomotion_state()
+	Input.action_press("right")
+	Input.action_press("dodge")
+	var jumped_wall := false
+	for _f in range(28):
+		await physics_frame
+		if tp.is_on_wall() and not jumped_wall:
+			Input.action_press("jump")
+			jumped_wall = true
+			await physics_frame
+			await physics_frame
+			Input.action_release("jump")
+			break
+	Input.action_release("dodge")
+	Input.action_release("right")
+	print("TRANSITION_AUDIT seq=dash_wall_wj prev=", prev_st, " next=", tp.get_locomotion_state(), " vel=", tp.velocity, " mask=", tp.collision_mask)
+	check(jumped_wall and tp.velocity.x < -120.0 and tp.velocity.y < -220.0, "Dash -> Wall contact -> Wall jump must transition cleanly away from wall")
+
+	# Sequence 3: Melee -> Rewind (fail keeps blade active; success cancels blade cleanly)
+	tp.cancel_transient_actions(true)
+	tp.position = Vector2(200, 282)
+	tp.velocity = Vector2.ZERO
+	tp.rewind.history.clear()
+	for _f in range(22):
+		await physics_frame
+	tp.set_physics_process(false)
+	tp._perform_blade()
+	tp.energy = 5.0
+	var rw_fail: Dictionary = tp.try_activate_rewind()
+	check(not bool(rw_fail["ok"]) and tp.blade_timer > 0.0, "Failed Rewind must NOT cancel active melee slash")
+	tp.energy = 60.0
+	var rw_ok: Dictionary = tp.try_activate_rewind()
+	check(bool(rw_ok["ok"]) and tp.blade_timer == 0.0 and tp.rewind.playing, "Successful Rewind must cancel active melee slash cleanly")
+	tp.set_physics_process(true)
+	for _f in range(55):
+		await physics_frame
+		if not tp.rewind.playing:
+			break
+	print("TRANSITION_AUDIT seq=rewind_land_jump playing=", tp.rewind.playing, " floor=", tp.is_on_floor(), " vel=", tp.velocity, " mask=", tp.collision_mask)
+	# Sequence 4: Rewind -> Land -> Jump
+	for _f in range(15):
+		await physics_frame
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+	check(tp.velocity.y < -250.0, "Rewind -> Land -> Jump must immediately restore responsive ground jumping; got " + str(tp.velocity))
+
+	# Sequence 5: Overheat -> Melee fallback
+	tp.overheated = true
+	tp.heat = 100.0
+	check(not tp.can_fire() and tp.can_melee(), "Overheated weapon must still allow seamless Melee fallback")
+	tp._perform_blade()
+	check(tp.blade_timer > 0.0, "Melee must execute while gun is overheated")
+
+	ta.queue_free()
+	await process_frame
+
 	print("PLAYER_STATE_CONTRACT failures=", failures, " failed_cases=", failed_cases)
 	quit(1 if failures else 0)

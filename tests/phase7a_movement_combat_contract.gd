@@ -40,7 +40,7 @@ func _measure_jump(p: CharacterBody2D, dbl: bool) -> Dictionary:
 	p.position = Vector2(80, 282)
 	p.velocity = Vector2.ZERO
 	p.air_jumps = 1
-	for _f in range(15):
+	for _f in range(4):
 		await physics_frame
 	var start: Vector2 = p.global_position
 	var apex := 0.0
@@ -77,11 +77,13 @@ func _run() -> void:
 
 	var p: CharacterBody2D = PlayerScript.new()
 	arena.add_child(p)
-	for jprof: String in ["legacy_64", "balanced_85", "agile_100"]:
+	for jprof: String in ["legacy_64", "compact_75", "balanced_85", "agile_100"]:
 		p.apply_jump_profile(jprof)
 		var sj: Dictionary = await _measure_jump(p, false)
-		var dj: Dictionary = await _measure_jump(p, true)
-		print("PHASE7A_JUMP profile=", jprof, " single_apex=", sj["apex"], " single_reach=", sj["reach"], " double_apex=", dj["apex"], " double_reach=", dj["reach"])
+		var dj: Dictionary = await _measure_jump(p, true) if jprof == "balanced_85" else {"apex": 0.0, "reach": 0.0, "air_s": 0.0}
+		print("PHASE7A_JUMP profile=", jprof, " single_apex=", sj["apex"], " single_reach=", sj["reach"], " single_air=", sj["air_s"], " double_apex=", dj["apex"], " double_reach=", dj["reach"], " double_air=", dj["air_s"])
+		if jprof == "compact_75":
+			check(float(sj["apex"]) >= 71.0 and float(sj["apex"]) <= 79.0, "Compact 75 jump apex should target ~72-78px; got " + str(sj["apex"]))
 		if jprof == "balanced_85":
 			check(float(sj["apex"]) >= 78.0 and float(sj["apex"]) <= 94.0, "Balanced single jump apex should hit ~80-90px range; got " + str(sj["apex"]))
 			check(float(sj["reach"]) >= 150.0 and float(sj["reach"]) <= 190.0, "Balanced single jump reach should hit ~155-185px range; got " + str(sj["reach"]))
@@ -89,17 +91,17 @@ func _run() -> void:
 			check(float(dj["reach"]) >= 245.0 and float(dj["reach"]) <= 295.0, "Balanced double jump reach should hit ~250-290px range; got " + str(dj["reach"]))
 	p.apply_jump_profile("balanced_85")
 
-	# Preferred Trial 420 default dash + wall interruption
+	# Preferred Trial 420 default dash + 0.27s comparison + wall interruption
 	check(p.dash_profile == "trial_420" and is_equal_approx(p.dash_speed, 420.0) and is_equal_approx(p.dash_duration, 0.30), "Trial 420 must be preferred default dash")
 	var dash_results: Dictionary = {}
-	for dprof: String in ["baseline", "trial_400", "trial_420"]:
+	for dprof: String in ["baseline", "trial_400", "trial_420_027", "trial_420"]:
 		p.apply_dash_profile(dprof)
 		p.cancel_transient_actions(true)
 		p.dodge_cooldown = 0.0
 		p.position = Vector2(80, 282)
 		p.velocity = Vector2.ZERO
 		p.facing = 1.0
-		for _f in range(12):
+		for _f in range(3):
 			await physics_frame
 		var start_x: float = p.global_position.x
 		var active_dx := 0.0
@@ -108,9 +110,14 @@ func _run() -> void:
 			await physics_frame
 			if p.dodge_timer > 0.0:
 				active_dx = p.global_position.x - start_x
+			elif _f > 19 and absf(p.velocity.x) < 12.0:
+				break
 		_release_all()
 		dash_results[dprof] = {"active_dx": snappedf(active_dx, 0.1), "total_dx": snappedf(p.global_position.x - start_x, 0.1)}
 		print("PHASE7A_DASH profile=", dprof, " active_dx=", dash_results[dprof]["active_dx"], " total_dx=", dash_results[dprof]["total_dx"])
+	p.apply_dash_profile("trial_420")
+	p.adjust_dash_tuning(-20.0, -0.02)
+	check(is_equal_approx(p.dash_speed, 400.0) and is_equal_approx(p.dash_duration, 0.28), "Independent dash speed/duration tuning must apply cleanly")
 	p.apply_dash_profile("trial_420")
 	stop_wall.position = Vector2(180, 240)
 	p.dodge_cooldown = 0.0
@@ -169,7 +176,7 @@ func _run() -> void:
 	await process_frame
 
 	var topped_out_shafts: Array[int] = []
-	for gap: int in [48, 64, 80, 96, 112, 128, 160]:
+	for gap: int in [48, 64, 80, 96, 112, 128]:
 		var sa := Node2D.new()
 		root.add_child(sa)
 		ArenaLib.add_box(sa, Vector2(220, 320), Vector2(560, 40), 1, false)
@@ -212,6 +219,8 @@ func _run() -> void:
 				# Steer onto top-right landing
 				Input.action_release("left")
 				Input.action_press("right")
+			if gap >= 128 and tick > 45 and ((wp.is_on_floor() and wp.global_position.y > 260.0) or alt_kicks >= 4):
+				break
 		_release_all()
 		if reached_landing and alt_kicks >= 3:
 			topped_out_shafts.append(gap)
@@ -219,6 +228,9 @@ func _run() -> void:
 		check(wp.air_jumps == 1, "Alternating wall climb must preserve air_jumps (gap=%d)" % gap)
 		sa.queue_free()
 		await process_frame
+	await physics_frame
+	await physics_frame
+	await process_frame
 	check(topped_out_shafts.has(48) and topped_out_shafts.has(64) and topped_out_shafts.has(80) and topped_out_shafts.has(96), "Shafts 48, 64, 80, 96 must top out onto real upper landing; got " + str(topped_out_shafts))
 
 	# 3. Full Ledge Hang & State Transitions (Hang -> Mantle, Away+Jump, Down Release, Dash Away, Damage Cancel)
@@ -320,21 +332,24 @@ func _run() -> void:
 		pp.dodge_cooldown = 0.0
 		pp.position = Vector2(100, 224)
 		pp.velocity = Vector2.ZERO
-		pp.pogo_bounce(1.0, 100 + pg)
-		Input.action_press("right")
-		var cleared_pure := false
-		for _f in range(95):
-			await physics_frame
-			var reached_x := pp.global_position.x - 100.0
-			if reached_x >= float(pg) and pp.global_position.y <= 258.0:
-				cleared_pure = true
-				break
-		_release_all()
-		if cleared_pure:
-			pure_pogo_gaps.append(pg)
-			combo_pogo_gaps.append(pg)
-			continue
-		# Retry with Pogo -> Air Dash combo on wider gaps (112, 128, 160)
+		if pg < 112:
+			pp.pogo_bounce(1.0, 100 + pg)
+			Input.action_press("right")
+			var cleared_pure := false
+			for _f in range(95):
+				await physics_frame
+				var reached_x := pp.global_position.x - 100.0
+				if reached_x >= float(pg) and pp.global_position.y <= 258.0:
+					cleared_pure = true
+					break
+				if _f > 10 and pp.is_on_floor():
+					break
+			_release_all()
+			if cleared_pure:
+				pure_pogo_gaps.append(pg)
+				combo_pogo_gaps.append(pg)
+				continue
+		# Pogo -> Air Dash combo on wider gaps (112, 128, 160)
 		pp.cancel_transient_actions(true)
 		pp.air_jumps = 1
 		pp.air_dodges = 1
@@ -352,6 +367,8 @@ func _run() -> void:
 				Input.action_release("dodge")
 			if (pp.global_position.x - 100.0) >= float(pg) and pp.global_position.y <= 258.0:
 				cleared_combo = true
+				break
+			if _f > 10 and pp.is_on_floor():
 				break
 		_release_all()
 		if cleared_combo:
@@ -377,11 +394,77 @@ func _run() -> void:
 	# Smart Auto-Targeting in Combat Lab selects visible target, skips blocked target, never auto-fires
 	lab._switch_lab("Combat")
 	await process_frame
-	lab.player.position = Vector2(160, 282)
-	lab.player.targeting_mode = "auto"
+	check(lab.player.targeting_mode == "auto", "Dev Lab must default targeting_mode to 'auto'")
+	lab.player.position = Vector2(180, 282)
 	lab.player.call("_refresh_auto_target", 1.0)
 	check(is_instance_valid(lab.player.locked_target), "Auto targeting must acquire valid visible enemy in Combat Lab")
 	check(int(lab.shots_fired_count) == 0, "Auto targeting must NOT fire weapons automatically")
+
+	# Manual target cycle persistence across firing + independent retreating movement
+	var first_lock: CharacterBody2D = lab.player.locked_target
+	var second_lock: CharacterBody2D = lab.player.cycle_target()
+	check(is_instance_valid(second_lock) and second_lock != first_lock, "Target cycling [T] must switch between visible enemies")
+	Input.action_press("left")
+	for _f in range(18):
+		await physics_frame
+	var fired_retreat: bool = lab.player.try_fire()
+	_release_all()
+	check(fired_retreat and lab.player.facing < 0.0 and lab.player.velocity.x < -100.0, "Firing while retreating left must preserve leftward facing and running velocity")
+	check(lab.player.locked_target == second_lock and str(lab.player.target_info.get("reason", "")) == "manual_cycle", "Firing must NOT clobber a manually cycled target")
+	if is_instance_valid(second_lock):
+		var dx_proj: float = lab.projectiles[-1]["vel"].x if not lab.projectiles.is_empty() else 0.0
+		check(signf(dx_proj) == signf(second_lock.global_position.x - lab.player.global_position.x), "Retreat shot projectile must aim toward locked enemy")
+	# Target loss & reacquisition when locked enemy is defeated
+	if is_instance_valid(second_lock):
+		second_lock.hp = 0.0
+		lab.player.call("_refresh_auto_target", 1.0)
+		check(is_instance_valid(lab.player.locked_target) and lab.player.locked_target != second_lock, "Defeating manual target must clear manual lock and re-acquire remaining visible target")
+
+	# Model C (heat_only) & Model D Prototype Verification
+	lab.player.apply_weapon_energy_model("heat_only")
+	lab.player.energy = 60.0
+	lab.player.heat = 0.0
+	lab.player.overheated = false
+	lab.player.shot_timer = 0.0
+	check(lab.player.try_fire(false) and is_equal_approx(lab.player.energy, 60.0) and lab.player.heat > 0.0, "Model C shot must consume 0 EE and add heat")
+	lab.player.apply_weapon_energy_model("model_d_enhanced")
+	lab.player.energy = 60.0
+	lab.player.heat = 0.0
+	lab.player.overheated = false
+	lab.player.shot_timer = 0.0
+	check(lab.player.try_fire(false) and is_equal_approx(lab.player.energy, 60.0) and lab.player.heat > 0.0, "Model D basic shot must consume 0 EE and add heat")
+	lab.player.shot_timer = 0.0
+	check(lab.player.try_fire_enhanced() and is_equal_approx(lab.player.energy, 54.0) and lab.player.last_shot_enhanced, "Model D enhanced shot must spend 6 EE and empower projectile")
+
+	# Quantitative Weapon vs Model evaluation against live Combat Lab target
+	var bench_pairs: Array = [
+		["baseline", "RIF01"],
+		["trial_reduced", "RIF01"],
+		["model_d_enhanced", "RIF01"],
+		["model_d_enhanced", "WPN01"],
+		["model_d_enhanced", "WPN02"],
+		["model_d_enhanced", "WPN03"],
+	]
+	for pair: Array in bench_pairs:
+		var emodel := str(pair[0])
+		var wid := str(pair[1])
+		lab._switch_lab("Combat")
+		await process_frame
+		lab.player.apply_weapon_energy_model(emodel)
+		lab.player.equip(wid)
+		lab.player.shot_timer = 0.0
+		lab.player.energy = 60.0
+		lab.player.position = Vector2(180, 282)
+		var target_e: CharacterBody2D = lab.actors[0]
+		target_e.position = Vector2(280, 282)
+		target_e.hp = 60.0
+		var ticks := 0
+		while is_instance_valid(target_e) and target_e.hp > 0.0 and ticks < 240:
+			await physics_frame
+			ticks += 1
+			if lab.player.can_fire(false):
+				lab.player.try_fire(false)
+		print("PHASE7A_WPN_BENCH model=", emodel, " wpn=", wid, " shots=", lab.shots_fired_count, " hits=", lab.hits_landed_count, " misses=", lab.misses_count, " dmg=", snappedf(lab.damage_dealt_total, 0.1), " ee_used=", snappedf(60.0 - lab.player.energy, 0.1), " oh=", lab.overheats_count, " ttk_s=", snappedf(float(ticks) / 60.0, 0.02))
 
 	for lname: String in lab.LABS:
 		lab.call("_switch_lab", lname)

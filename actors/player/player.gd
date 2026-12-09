@@ -6,6 +6,7 @@ signal blade(origin: Vector2, direction: float)
 signal blade_directed(origin: Vector2, aim_dir: Vector2)
 signal landed(impact_speed: float)
 signal jumped(is_double: bool)
+signal rewind_feedback(ok: bool, reason: String)
 
 const Rewind = preload("res://actors/player/rewind_history.gd")
 const CombatResolver = preload("res://systems/combat_resolver.gd")
@@ -25,6 +26,7 @@ const NEVER_TICK := -1000000
 
 const JUMP_PROFILES := {
 	"legacy_64":   {"run": 180.0, "jump": -325.0, "double": -305.0, "rise_g": 880.0, "fall_g": 1420.0, "wj_x": 245.0, "wj_y": 335.0},
+	"compact_75":  {"run": 195.0, "jump": -362.0, "double": -332.0, "rise_g": 940.0, "fall_g": 1520.0, "wj_x": 252.0, "wj_y": 360.0},
 	"balanced_85": {"run": 195.0, "jump": -388.0, "double": -355.0, "rise_g": 940.0, "fall_g": 1520.0, "wj_x": 252.0, "wj_y": 360.0},
 	"agile_100":   {"run": 208.0, "jump": -425.0, "double": -388.0, "rise_g": 960.0, "fall_g": 1560.0, "wj_x": 265.0, "wj_y": 385.0},
 }
@@ -43,16 +45,20 @@ const WEAPON_SPECS := {
 	"WPN03": [16.0, 1.0, 10.0, 0.35, 27.0, 1],
 }
 
+const ENHANCED_SHOT_EE_COST := 6.0
+
 const WEAPON_ENERGY_MODELS := {
-	"baseline":      {"RIF01": 2.0, "WPN01": 4.0, "WPN02": 5.0, "WPN03": 2.0},
-	"trial_reduced": {"RIF01": 1.0, "WPN01": 2.0, "WPN02": 3.0, "WPN03": 1.0},
-	"heat_only":     {"RIF01": 0.0, "WPN01": 0.0, "WPN02": 0.0, "WPN03": 0.0},
+	"baseline":        {"RIF01": 2.0, "WPN01": 4.0, "WPN02": 5.0, "WPN03": 2.0},
+	"trial_reduced":   {"RIF01": 1.0, "WPN01": 2.0, "WPN02": 3.0, "WPN03": 1.0},
+	"heat_only":       {"RIF01": 0.0, "WPN01": 0.0, "WPN02": 0.0, "WPN03": 0.0},
+	"model_d_enhanced":{"RIF01": 0.0, "WPN01": 0.0, "WPN02": 0.0, "WPN03": 0.0},
 }
 
 const DASH_PROFILES := {
-	"baseline":  {"speed": 310.0, "duration": 0.22, "iframes": 0.22, "cooldown": 0.52},
-	"trial_400": {"speed": 400.0, "duration": 0.28, "iframes": 0.24, "cooldown": 0.50},
-	"trial_420": {"speed": 420.0, "duration": 0.30, "iframes": 0.24, "cooldown": 0.48},
+	"baseline":      {"speed": 310.0, "duration": 0.22, "iframes": 0.22, "cooldown": 0.52},
+	"trial_400":     {"speed": 400.0, "duration": 0.28, "iframes": 0.24, "cooldown": 0.50},
+	"trial_420_027": {"speed": 420.0, "duration": 0.27, "iframes": 0.24, "cooldown": 0.46},
+	"trial_420":     {"speed": 420.0, "duration": 0.30, "iframes": 0.24, "cooldown": 0.48},
 }
 
 @export var dash_speed: float = 420.0
@@ -117,6 +123,7 @@ var dodge_timer: float = 0.0
 var dodge_cooldown: float = 0.0
 var immunity: float = 0.0
 var facing: float = 1.0
+var weapon_facing: float = 1.0
 var spawn: Vector2 = Vector2(65, 270)
 var released: Dictionary = {}
 var hurt_flash: float = 0.0
@@ -169,6 +176,10 @@ var locked_target: CharacterBody2D = null
 var target_info: Dictionary = {}
 var target_candidates_provider: Callable = Callable()
 var ui_blocks_combat: bool = false
+var _manual_target_lock: bool = false
+var last_shot_enhanced: bool = false
+var last_rewind_feedback: String = ""
+var _rewind_feedback_timer: float = 0.0
 
 func _ready() -> void:
 	collision_layer = 2
@@ -298,9 +309,10 @@ func can_melee() -> bool:
 	var dodge_ok := dodge_timer <= 0.0 or dash_strike_enabled
 	return hp > 0.0 and not rewind.playing and not _is_ledge_hanging and blade_timer <= 0.0 and dodge_ok
 
-func can_fire() -> bool:
+func can_fire(enhanced: bool = false) -> bool:
+	var cost := ENHANCED_SHOT_EE_COST if (enhanced and weapon_energy_model == "model_d_enhanced") else (ENHANCED_SHOT_EE_COST + weapon_cost if enhanced else weapon_cost)
 	return hp > 0.0 and not rewind.playing and not _is_ledge_hanging and heal_timer <= 0.0 and dodge_timer <= 0.0 \
-		and not overheated and shot_timer <= 0.0 and energy >= weapon_cost
+		and not overheated and shot_timer <= 0.0 and energy >= cost
 
 func cancel_transient_actions(restore_masks: bool = true) -> void:
 	# Preserves weapon heat/overheat, shot_timer, dodge_cooldown, charges, and EE.
@@ -331,6 +343,7 @@ func cancel_transient_actions(restore_masks: bool = true) -> void:
 	_defeat_timer = 0.0
 	_dash_strike_active = false
 	_was_dodging = false
+	last_shot_enhanced = false
 	if restore_masks:
 		set_collision_mask_value(4, true)
 		if not rewind.playing:
@@ -342,8 +355,35 @@ func _on_rewind_started() -> void:
 func _on_rewind_finished() -> void:
 	set_collision_mask_value(4, true)
 	velocity = Vector2.ZERO
+	knockback_vel = Vector2.ZERO
+	_last_ground_tick = NEVER_TICK
 	_last_press_tick = NEVER_TICK
 	_last_wall_tick = NEVER_TICK
+	_turn_timer = 0.0
+	_land_timer = 0.0
+	_double_jump_timer = 0.0
+	_wall_jump_timer = 0.0
+	_mantle_timer = 0.0
+	_is_wall_sliding = false
+	weapon_facing = facing
+
+func try_activate_rewind() -> Dictionary:
+	var started: bool = rewind.begin(self)
+	if started:
+		last_rewind_feedback = "Rewind Activated"
+		_rewind_feedback_timer = 1.2
+		_sfx("rewind")
+		_update_visuals()
+		changed.emit()
+		queue_redraw()
+		rewind_feedback.emit(true, last_rewind_feedback)
+		return {"ok": true, "code": "ready", "reason": last_rewind_feedback}
+	last_rewind_feedback = rewind.last_fail_reason
+	_rewind_feedback_timer = 2.0
+	_sfx("rewind_fail")
+	changed.emit()
+	rewind_feedback.emit(false, last_rewind_feedback)
+	return {"ok": false, "code": rewind.last_fail_code, "reason": last_rewind_feedback}
 
 func _physics_process(dt: float) -> void:
 	_tick += 1
@@ -360,6 +400,7 @@ func _physics_process(dt: float) -> void:
 	_mantle_timer = maxf(0.0, _mantle_timer - dt)
 	_ledge_regrab_cooldown = maxf(0.0, _ledge_regrab_cooldown - dt)
 	_manual_aim_timer = maxf(0.0, _manual_aim_timer - dt)
+	_rewind_feedback_timer = maxf(0.0, _rewind_feedback_timer - dt)
 	if _down_blade_buffer_ticks > 0:
 		_down_blade_buffer_ticks -= 1
 	var cur_mouse := get_global_mouse_position()
@@ -391,12 +432,10 @@ func _physics_process(dt: float) -> void:
 		changed.emit()
 		queue_redraw()
 		return
-	if Input.is_action_just_pressed("rewind") and rewind.begin(self):
-		_sfx("rewind")
-		_update_visuals()
-		changed.emit()
-		queue_redraw()
-		return
+	if Input.is_action_just_pressed("rewind"):
+		var rew_res := try_activate_rewind()
+		if bool(rew_res["ok"]):
+			return
 	if Input.is_action_just_pressed("heal"):
 		begin_heal()
 	if heal_timer > 0.0:
@@ -597,8 +636,12 @@ func _physics_process(dt: float) -> void:
 		rewind.record(self, dt)
 	_refresh_auto_target(direction)
 	if not _is_pointer_over_ui():
-		if Input.is_action_pressed("fire") and can_fire():
-			try_fire()
+		if Input.is_key_pressed(KEY_G) and weapon_energy_model == "model_d_enhanced" and can_fire(true):
+			try_fire(true)
+		elif Input.is_action_pressed("fire"):
+			var want_enh := Input.is_key_pressed(KEY_ALT) and weapon_energy_model == "model_d_enhanced"
+			if can_fire(want_enh):
+				try_fire(want_enh)
 		if Input.is_action_just_pressed("melee"):
 			if can_melee():
 				_perform_blade()
@@ -911,7 +954,11 @@ func apply_knockback(impulse: Vector2) -> void:
 func _update_visuals() -> void:
 	if not is_instance_valid(art):
 		return
-	art.flip_h = facing < 0.0
+	var loco := get_locomotion_state()
+	var act := get_action_state()
+	var shooting_now := (act == "fire" or since_shot < 0.16)
+	var visual_facing := weapon_facing if (shooting_now and absf(Input.get_axis("left", "right")) <= 0.1) else facing
+	art.flip_h = visual_facing < 0.0
 	if _defeat_timer > 0.0:
 		art.modulate = Color(0.85, 0.90, 0.95, 0.85)
 	elif hurt_flash > 0.0:
@@ -926,33 +973,33 @@ func _update_visuals() -> void:
 		art.modulate = Color.WHITE
 
 	var candidates: Array[String] = []
-	var act := get_action_state()
-	var loco := get_locomotion_state()
-	match act:
-		"defeat":
-			candidates.append_array(["defeat", "hurt"])
-		"hurt":
-			candidates.append("hurt")
-		"heal":
-			candidates.append_array(["heal", "idle"])
-		"pogo":
-			candidates.append_array(["pogo", "blade_down", "blade", "jump"])
-		"blade":
-			if blade_dir.y < -0.5:
-				candidates.append_array(["blade_up", "blade"])
-			elif blade_dir.y > 0.5:
-				candidates.append_array(["blade_down", "blade"])
-			else:
-				candidates.append("blade")
-		"fire":
-			if fire_dir.y < -0.5:
-				candidates.append_array(["fire_up", "fire"])
-			elif fire_dir.y > 0.5:
-				candidates.append_array(["fire_down", "fire"])
-			else:
-				candidates.append("fire")
-		"echo_release":
-			candidates.append_array(["echo_release", "idle"])
+	var keep_loco_during_fire := (act == "fire") and (loco in ["run", "jump", "fall", "double_jump", "wall_slide", "ledge_mantle"])
+	if not keep_loco_during_fire:
+		match act:
+			"defeat":
+				candidates.append_array(["defeat", "hurt"])
+			"hurt":
+				candidates.append("hurt")
+			"heal":
+				candidates.append_array(["heal", "idle"])
+			"pogo":
+				candidates.append_array(["pogo", "blade_down", "blade", "jump"])
+			"blade":
+				if blade_dir.y < -0.5:
+					candidates.append_array(["blade_up", "blade"])
+				elif blade_dir.y > 0.5:
+					candidates.append_array(["blade_down", "blade"])
+				else:
+					candidates.append("blade")
+			"fire":
+				if fire_dir.y < -0.5:
+					candidates.append_array(["fire_up", "fire"])
+				elif fire_dir.y > 0.5:
+					candidates.append_array(["fire_down", "fire"])
+				else:
+					candidates.append("fire")
+			"echo_release":
+				candidates.append_array(["echo_release", "idle"])
 	match loco:
 		"rewind":
 			candidates.append_array(["rewind", "dodge"])
@@ -1036,14 +1083,39 @@ func _gather_target_candidates() -> Array:
 func _refresh_auto_target(direction: float = 0.0) -> void:
 	if locked_target != null and not is_instance_valid(locked_target):
 		locked_target = null
+		_manual_target_lock = false
 	if targeting_mode == "manual":
 		locked_target = null
-		target_info.clear()
+		_manual_target_lock = false
+		target_info = {"reason": "manual_mode"}
 		return
+	var space := get_world_2d().direct_space_state if get_world_2d() != null else null
+	var candidates := _gather_target_candidates()
+	if _manual_target_lock and is_instance_valid(locked_target):
+		var hp_val: Variant = locked_target.get("hp")
+		var alive := (hp_val == null or float(hp_val) > 0.0)
+		var base_tpos := locked_target.global_position + Vector2(0.0, -4.0)
+		var geom := CombatResolver.resolve_muzzle_and_aim(global_position, base_tpos)
+		var w_range := CombatResolver.weapon_range(weapon_id)
+		var ex: Array[RID] = [get_rid(), locked_target.get_rid()]
+		var shoulder := global_position + Vector2(0.0, -5.0)
+		var los_ok := CombatResolver.has_line_of_sight(space, shoulder, geom["muzzle"], ex) and CombatResolver.has_line_of_sight(space, geom["muzzle"], base_tpos, ex)
+		if alive and float(geom["dist"]) <= w_range and los_ok:
+			target_info = {
+				"target": locked_target,
+				"aim_dir": geom["aim_dir"],
+				"muzzle": geom["muzzle"],
+				"target_pt": base_tpos,
+				"score": 1.0,
+				"dist": float(geom["dist"]),
+				"reason": "manual_cycle",
+			}
+			return
+		_manual_target_lock = false
+		locked_target = null
 	var pref := Vector2(signf(direction) if absf(direction) > 0.1 else facing, -1.0 if Input.is_action_pressed("up") else (1.0 if Input.is_action_pressed("down") else 0.0))
 	var prev_t := locked_target
-	var space := get_world_2d().direct_space_state if get_world_2d() != null else null
-	target_info = CombatResolver.select_ranged_target(space, self, _gather_target_candidates(), pref, locked_target, true)
+	target_info = CombatResolver.select_ranged_target(space, self, candidates, pref, locked_target, true, true)
 	locked_target = target_info.get("target", null) as CharacterBody2D
 	if locked_target != null and locked_target != prev_t and not OS.has_feature("headless"):
 		_sfx("target_lock")
@@ -1054,10 +1126,22 @@ func cycle_target() -> CharacterBody2D:
 	var space := get_world_2d().direct_space_state if get_world_2d() != null else null
 	locked_target = CombatResolver.cycle_ranged_target(space, self, _gather_target_candidates(), Vector2(facing, 0.0), locked_target)
 	if locked_target != null:
-		target_info = {"target": locked_target, "aim_dir": (locked_target.global_position - global_position).normalized()}
+		_manual_target_lock = true
+		var tpos := locked_target.global_position + Vector2(0.0, -4.0)
+		var geom := CombatResolver.resolve_muzzle_and_aim(global_position, tpos)
+		target_info = {
+			"target": locked_target,
+			"aim_dir": geom["aim_dir"],
+			"muzzle": geom["muzzle"],
+			"target_pt": tpos,
+			"score": 1.0,
+			"dist": float(geom["dist"]),
+			"reason": "manual_cycle",
+		}
 		_sfx("target_lock")
 	else:
-		target_info.clear()
+		_manual_target_lock = false
+		target_info = {"reason": CombatResolver.diagnose_targeting_state(space, self, _gather_target_candidates())}
 	return locked_target
 
 func resolve_aim_direction() -> Vector2:
@@ -1070,30 +1154,44 @@ func resolve_aim_direction() -> Vector2:
 			var manual := pi.call("aim", global_position, get_global_mouse_position(), facing) as Vector2
 			if manual.length_squared() > 0.01:
 				return manual.normalized()
-	if is_instance_valid(locked_target) and target_info.has("aim_dir"):
-		return (target_info["aim_dir"] as Vector2).normalized()
+	if is_instance_valid(locked_target):
+		var target_pt: Vector2 = target_info.get("target_pt", locked_target.global_position + Vector2(0.0, -4.0))
+		var geom := CombatResolver.resolve_muzzle_and_aim(global_position, target_pt)
+		return (geom["aim_dir"] as Vector2).normalized()
 	var dpad_aim := Vector2(facing, -1.0 if Input.is_action_pressed("up") else (1.0 if Input.is_action_pressed("down") and not is_on_floor() else 0.0))
 	return dpad_aim.normalized()
 
-func try_fire() -> bool:
-	if not can_fire():
+func try_fire(enhanced: bool = false) -> bool:
+	if not can_fire(enhanced):
 		return false
-	energy -= weapon_cost
-	heat = minf(100.0, heat + weapon_heat)
+	var use_enhanced := enhanced
+	var cost := ENHANCED_SHOT_EE_COST if (use_enhanced and weapon_energy_model == "model_d_enhanced") else (ENHANCED_SHOT_EE_COST + weapon_cost if use_enhanced else weapon_cost)
+	var heat_gain := weapon_heat * (1.35 if use_enhanced else 1.0)
+	energy -= cost
+	heat = minf(100.0, heat + heat_gain)
 	var just_overheated := heat >= 100.0
 	overheated = just_overheated
 	since_shot = 0.0
 	shot_timer = weapon_interval
-	_refresh_auto_target(Input.get_axis("left", "right"))
+	last_shot_enhanced = use_enhanced
+	var move_dir := Input.get_axis("left", "right")
+	_refresh_auto_target(move_dir)
 	var aim: Vector2 = resolve_aim_direction()
 	if aim == Vector2.ZERO:
 		aim = Vector2(facing, 0.0)
 	fire_dir = aim.normalized()
-	if absf(fire_dir.x) > 0.22:
+	if absf(fire_dir.x) > 0.15:
+		weapon_facing = signf(fire_dir.x)
+	else:
+		weapon_facing = facing
+	# Preserve movement orientation while running/retreating; only turn idle body toward aim.
+	if absf(move_dir) <= 0.1 and absf(fire_dir.x) > 0.22:
 		facing = signf(fire_dir.x)
 	_squash(Vector2(0.94, 1.04))
 	if just_overheated:
 		_sfx("overheat")
+	elif use_enhanced:
+		_sfx("shoot_enhanced")
 	elif weapon_id == "WPN01":
 		_sfx("shoot_wpn01")
 	elif weapon_id == "WPN02":
@@ -1105,6 +1203,9 @@ func try_fire() -> bool:
 	for pellet in range(pellet_count):
 		shot.emit(global_position, aim.rotated((float(pellet) - float(pellet_count - 1) / 2.0) * 0.07))
 	return true
+
+func try_fire_enhanced() -> bool:
+	return try_fire(true)
 
 func collect(token: String, amount: float) -> bool:
 	if released.has(token):
@@ -1153,7 +1254,9 @@ func defeat() -> void:
 	rewind.clear_history(self)
 	cancel_transient_actions(true)
 	locked_target = null
+	_manual_target_lock = false
 	target_info.clear()
+	weapon_facing = facing
 	collision_mask = 25
 	dodge_cooldown = 0.0
 	shot_timer = 0.0
@@ -1201,6 +1304,15 @@ func _draw() -> void:
 		draw_arc(arc_center, arc_rad, base_angle - 1.25, base_angle + 1.25, 18, tint_outer, 7.5 * t_fade)
 		draw_arc(arc_center, arc_rad - 2.0, base_angle - 1.15, base_angle + 1.15, 16, Color(0.76, 0.98, 0.92, t_fade), 4.5 * t_fade)
 		draw_arc(arc_center, arc_rad - 6.0, base_angle - 0.85, base_angle + 0.85, 12, Color(1.0, 1.0, 1.0, t_fade * 0.95), 2.2)
+	if since_shot < 0.14:
+		var muzzle := CombatResolver.muzzle_position(Vector2.ZERO, fire_dir)
+		var shoulder := Vector2(weapon_facing * 4.0, -6.0)
+		var barrel_col := Color("7efeff") if last_shot_enhanced else Color("a8dce6")
+		draw_line(shoulder, muzzle, barrel_col, 2.2)
+		if since_shot < 0.075:
+			var flash_r := (1.0 - since_shot / 0.075) * (8.5 if last_shot_enhanced else 5.5)
+			draw_circle(muzzle, flash_r, Color(0.45, 0.98, 1.0, 0.72) if last_shot_enhanced else Color(1.0, 0.92, 0.65, 0.72))
+			draw_line(muzzle, muzzle + fire_dir * (flash_r * 2.2), Color.WHITE, 2.0)
 	if is_instance_valid(art):
 		return
 	var coat := Color("34495c") if hurt_flash <= 0.0 else Color.WHITE
@@ -1221,6 +1333,11 @@ func apply_dash_profile(profile_name: String) -> void:
 	dash_duration = float(p["duration"])
 	dash_iframe_duration = float(p["iframes"])
 	dash_cooldown_duration = float(p["cooldown"])
+
+func adjust_dash_tuning(speed_delta: float, duration_delta: float) -> void:
+	dash_profile = "custom"
+	dash_speed = clampf(dash_speed + speed_delta, 240.0, 540.0)
+	dash_duration = clampf(snappedf(dash_duration + duration_delta, 0.01), 0.16, 0.45)
 
 func apply_jump_profile(profile_name: String) -> void:
 	if not JUMP_PROFILES.has(profile_name):
